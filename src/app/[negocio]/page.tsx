@@ -35,6 +35,7 @@ export default async function BusinessHomePage({
     .from('barbers')
     .select('*')
     .eq('business_id', business.id)
+    .eq('active', true)
     .not('slug', 'is', null)
     .order('name')
 

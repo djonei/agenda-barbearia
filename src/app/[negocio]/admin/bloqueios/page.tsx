@@ -413,7 +413,7 @@ export default function BloqueiosPage() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     const barbersRes = await supabase
-      .from('barbers').select('*').eq('business_id', business.id).not('slug', 'is', null).order('name')
+      .from('barbers').select('*').eq('business_id', business.id).eq('active', true).not('slug', 'is', null).order('name')
     const blockedRes = await supabase
       .from('blocked_slots').select('*').in('barber_id', ((barbersRes.data || []) as Barber[]).map((b) => b.id))
     setBarbers((barbersRes.data || []) as Barber[])

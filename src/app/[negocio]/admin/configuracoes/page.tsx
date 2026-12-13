@@ -81,7 +81,7 @@ export default function ConfiguracoesPage() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     const barbersRes = await supabase
-      .from('barbers').select('*').eq('business_id', business.id).not('slug', 'is', null).order('name')
+      .from('barbers').select('*').eq('business_id', business.id).eq('active', true).not('slug', 'is', null).order('name')
     const schedulesRes = await supabase
       .from('barber_schedules').select('*').in('barber_id', ((barbersRes.data || []) as Barber[]).map((b) => b.id))
     const barbersData     = (barbersRes.data    || []) as Barber[]

@@ -2,7 +2,9 @@ export interface Barber {
   id: string
   name: string
   slug: string | null
-  email: string
+  business_id: string
+  staff_id: string | null
+  active: boolean
   avatar_url: string | null
   created_at: string
 }

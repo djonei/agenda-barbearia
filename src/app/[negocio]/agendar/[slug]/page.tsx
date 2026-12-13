@@ -19,6 +19,7 @@ export default async function AgendarBarberPage({ params }: Props) {
     .select('*')
     .eq('business_id', business.id)
     .eq('slug', slug)
+    .eq('active', true)
     .maybeSingle()
 
   if (!barber) notFound()

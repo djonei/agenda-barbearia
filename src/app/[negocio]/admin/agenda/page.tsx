@@ -53,7 +53,7 @@ export default function AgendaPage() {
     setLoading(true)
 
     const barbersRes = await supabase
-      .from('barbers').select('*').eq('business_id', business.id).not('slug', 'is', null).order('name')
+      .from('barbers').select('*').eq('business_id', business.id).eq('active', true).not('slug', 'is', null).order('name')
     const barberIds = ((barbersRes.data || []) as Barber[]).map((b) => b.id)
     const [schedulesRes, servicesRes] = await Promise.all([
       supabase.from('barber_schedules').select('*').in('barber_id', barberIds),
