@@ -1,0 +1,17 @@
+'use client'
+
+import { useBusiness } from '@/components/business-context'
+
+/** Faixa fixa que deixa claro que a página é uma demonstração, não o site oficial do negócio. */
+export default function DemoBanner() {
+  const b = useBusiness()
+  return (
+    <div
+      role="note"
+      className="sticky top-0 z-50 w-full px-4 py-2 text-center text-xs leading-snug"
+      style={{ backgroundColor: '#fff4d6', color: '#5c4400', borderBottom: '1px solid #f0d78c' }}
+    >
+      <strong>Demonstração</strong> criada para {b.name}. Não é o site oficial e os agendamentos aqui não são reais.
+    </div>
+  )
+}

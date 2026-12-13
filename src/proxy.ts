@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// Áreas de cada negócio que exigem login: /<negocio>/admin e /<negocio>/meus-agendamentos
+const PROTECTED = /^\/([a-z0-9-]+)\/(admin|meus-agendamentos)(\/|$)/
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -13,9 +16,7 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           supabaseResponse = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
@@ -25,30 +26,22 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Renova a sessão (cookies) em toda navegação
+  const { data: { user } } = await supabase.auth.getUser()
 
-  const { pathname } = request.nextUrl
+  const { pathname, search } = request.nextUrl
 
-  // Redirect root to /agendar
-  if (pathname === '/') {
-    return NextResponse.redirect(new URL('/agendar', request.url))
+  // /<negocio>/admin → /<negocio>/admin/agenda
+  const adminRoot = pathname.match(/^\/([a-z0-9-]+)\/admin\/?$/)
+  if (adminRoot) {
+    return NextResponse.redirect(new URL(`/${adminRoot[1]}/admin/agenda`, request.url))
   }
 
-  // Redirect /admin to /admin/agenda
-  if (pathname === '/admin') {
-    return NextResponse.redirect(new URL('/admin/agenda', request.url))
-  }
-
-  // Protect /meus-agendamentos — requires any authenticated user
-  if (pathname.startsWith('/meus-agendamentos') && !user) {
-    return NextResponse.redirect(new URL('/login', request.url))
-  }
-
-  // Protect /admin routes — requires authenticated user (barber check happens in layout)
-  if (pathname.startsWith('/admin') && !user) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  const prot = pathname.match(PROTECTED)
+  if (prot && !user) {
+    const url = new URL(`/${prot[1]}/login`, request.url)
+    url.searchParams.set('next', pathname + search)
+    return NextResponse.redirect(url)
   }
 
   return supabaseResponse
@@ -56,6 +49,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|webmanifest)$).*)',
   ],
 }

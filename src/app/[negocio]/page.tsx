@@ -1,0 +1,86 @@
+import { notFound, redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { tenantPath } from '@/lib/business'
+import { getBusiness } from '@/lib/business-server'
+import { getMembershipFor } from '@/lib/staff'
+import type { Barber, Service } from '@/lib/types'
+import UserMenu from '@/components/user-menu'
+import SiteFooter from '@/components/site-footer'
+import BusinessLogo from '@/components/business-logo'
+import BarberCard from './barber-card'
+
+export default async function BusinessHomePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ negocio: string }>
+  searchParams: Promise<{ bypass?: string }>
+}) {
+  const { negocio } = await params
+  const { bypass } = await searchParams
+  const business = await getBusiness(negocio)
+  if (!business) notFound()
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  let isStaff = false
+  if (user) {
+    isStaff = !!(await getMembershipFor(supabase, business.id))
+    // A equipe vai direto para o painel, a não ser que venha pelo link "ver como cliente"
+    if (isStaff && bypass !== '1') redirect(tenantPath(business.slug, '/admin/agenda'))
+  }
+
+  const { data: barbers } = await supabase
+    .from('barbers')
+    .select('*')
+    .eq('business_id', business.id)
+    .not('slug', 'is', null)
+    .order('name')
+
+  const barberList = (barbers || []) as Barber[]
+  const { data: services } = barberList.length
+    ? await supabase
+        .from('services')
+        .select('*')
+        .in('barber_id', barberList.map((b) => b.id))
+        .eq('active', true)
+        .order('price')
+    : { data: [] }
+  const serviceList = (services || []) as Service[]
+
+  return (
+    <main className="min-h-dvh flex flex-col">
+      <header className="flex items-center justify-between px-4 py-4 w-full max-w-3xl mx-auto">
+        <BusinessLogo />
+        <UserMenu isBarber={isStaff} />
+      </header>
+
+      <section className="px-4 pt-8 pb-6 max-w-3xl mx-auto w-full">
+        <h1
+          className="text-5xl mb-2 tracking-wide"
+          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
+        >
+          Agende seu horário
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
+          {business.tagline ? `${business.tagline}. ` : ''}{barberList.length > 1 ? 'Escolha com quem você quer ser atendido.' : 'Escolha o serviço para começar.'}
+        </p>
+      </section>
+
+      <section className="flex-1 px-4 pb-12 max-w-3xl mx-auto w-full">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {barberList.map((barber) => (
+            <BarberCard
+              key={barber.id}
+              barber={barber}
+              services={serviceList.filter((s) => s.barber_id === barber.id)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <SiteFooter />
+    </main>
+  )
+}

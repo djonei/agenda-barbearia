@@ -3,24 +3,31 @@
 :root {
   --color-bg: #0a0a0a;
   --color-surface: #141414;
+  --color-surface-2: #1e1e1e;
+  --color-surface-3: #111111;
   --color-border: #222222;
-  --color-green-primary: #2d7a3a;
-  --color-green-light: #3ea84e;
-  --color-white: #ffffff;
+  --color-primary: #2d7a3a;
+  --color-accent: #3ea84e;
+  --color-on-primary: #ffffff;
+  --color-text: #ffffff;
   --color-gray: #888888;
+  --color-faint: #444444;
   --color-error: #e05252;
+  --color-error-bg: #3a1a1a;
+  --font-heading: var(--font-bebas);
 }
 
 @theme inline {
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
   --color-border: var(--color-border);
-  --color-green-primary: var(--color-green-primary);
-  --color-green-light: var(--color-green-light);
-  --color-white: var(--color-white);
+  --color-primary: var(--color-primary);
+  --color-accent: var(--color-accent);
+  --color-text: var(--color-text);
+  --color-on-primary: var(--color-on-primary);
   --color-gray: var(--color-gray);
   --color-error: var(--color-error);
-  --font-display: var(--font-bebas);
+  --font-display: var(--font-heading);
   --font-body: var(--font-dm-sans);
 }
 
@@ -36,12 +43,11 @@ html {
 
 body {
   background-color: var(--color-bg);
-  background-image: url('/bck-desktop.webp');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
   background-repeat: no-repeat;
-  color: var(--color-white);
+  color: var(--color-text);
   font-family: var(--font-dm-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -50,7 +56,6 @@ body {
 
 @media (max-width: 768px) {
   body {
-    background-image: url('/bck-mobile.webp');
     background-attachment: scroll;
   }
 }

@@ -4,7 +4,7 @@ import { safeNextPath } from '@/lib/safe-redirect'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
-  const next = safeNextPath(searchParams.get('next'))
+  const next = safeNextPath(searchParams.get('next'), '/')
 
   const state = crypto.randomUUID()
 

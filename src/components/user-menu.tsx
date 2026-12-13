@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
+import { useBusiness, useTenantHref } from '@/components/business-context'
 
 interface UserInfo {
   name: string
@@ -17,6 +18,8 @@ interface Props {
 
 export default function UserMenu({ isBarber = false }: Props) {
   const supabase = createClient()
+  const business = useBusiness()
+  const href = useTenantHref()
   const [user, setUser] = useState<UserInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
@@ -51,6 +54,9 @@ export default function UserMenu({ isBarber = false }: Props) {
     window.location.reload()
   }
 
+  // Em demonstração não há login: o visitante só testa o fluxo de agendamento
+  if (business.status === 'demo') return null
+
   if (loading) {
     return <div className="w-20 h-9" />
   }
@@ -58,9 +64,9 @@ export default function UserMenu({ isBarber = false }: Props) {
   if (!user) {
     return (
       <Link
-        href="/login"
+        href={href('/login')}
         className="text-sm font-medium px-4 py-2 rounded-xl"
-        style={{ color: 'var(--color-green-light)', border: '1px solid var(--color-border)' }}
+        style={{ color: 'var(--color-accent)', border: '1px solid var(--color-border)' }}
       >
         Entrar
       </Link>
@@ -80,7 +86,7 @@ export default function UserMenu({ isBarber = false }: Props) {
         >
           <div
             className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold flex-shrink-0"
-            style={{ border: '1px solid var(--color-green-primary)', backgroundColor: '#1e1e1e', color: 'var(--color-green-light)' }}
+            style={{ border: '1px solid var(--color-primary)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-accent)' }}
           >
             {user.avatarUrl ? (
               <Image src={user.avatarUrl} alt={user.name} width={28} height={28} className="rounded-full object-cover w-full h-full" />
@@ -88,7 +94,7 @@ export default function UserMenu({ isBarber = false }: Props) {
               initial
             )}
           </div>
-          <span className="text-sm font-medium max-w-[100px] truncate" style={{ color: 'var(--color-white)' }}>
+          <span className="text-sm font-medium max-w-[100px] truncate" style={{ color: 'var(--color-text)' }}>
             {firstName}
           </span>
           <svg
@@ -114,7 +120,7 @@ export default function UserMenu({ isBarber = false }: Props) {
             <div className="flex items-center gap-3 pb-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
               <div
                 className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold flex-shrink-0"
-                style={{ border: '2px solid var(--color-green-primary)', backgroundColor: '#1e1e1e', color: 'var(--color-green-light)' }}
+                style={{ border: '2px solid var(--color-primary)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-accent)' }}
               >
                 {user.avatarUrl ? (
                   <Image src={user.avatarUrl} alt={user.name} width={40} height={40} className="rounded-full object-cover w-full h-full" />
@@ -123,7 +129,7 @@ export default function UserMenu({ isBarber = false }: Props) {
                 )}
               </div>
               <div className="min-w-0 text-left">
-                <p className="text-sm font-semibold truncate" style={{ color: 'var(--color-white)' }}>
+                <p className="text-sm font-semibold truncate" style={{ color: 'var(--color-text)' }}>
                   {user.name}
                 </p>
                 <p className="text-[11px] truncate" style={{ color: 'var(--color-gray)' }}>
@@ -150,17 +156,17 @@ export default function UserMenu({ isBarber = false }: Props) {
       {/* Secondary link: admin panel for barbers, appointments for clients */}
       {isBarber ? (
         <Link
-          href="/admin/agenda"
+          href={href('/admin/agenda')}
           className="text-xs font-medium hover:underline"
-          style={{ color: 'var(--color-green-light)' }}
+          style={{ color: 'var(--color-accent)' }}
         >
           Administrativo
         </Link>
       ) : (
         <Link
-          href="/meus-agendamentos"
+          href={href('/meus-agendamentos')}
           className="text-xs font-medium hover:underline"
-          style={{ color: 'var(--color-green-light)' }}
+          style={{ color: 'var(--color-accent)' }}
         >
           Meus agendamentos
         </Link>

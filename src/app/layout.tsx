@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Bebas_Neue, DM_Sans } from 'next/font/google'
+import { Bebas_Neue, DM_Sans, Playfair_Display } from 'next/font/google'
 import './globals.css'
 import PWACapture from '@/components/pwa-capture'
 import { Analytics } from '@vercel/analytics/next'
@@ -11,6 +11,12 @@ const bebasNeue = Bebas_Neue({
   display: 'swap',
 })
 
+const playfair = Playfair_Display({
+  variable: '--font-playfair',
+  subsets: ['latin'],
+  display: 'swap',
+})
+
 const dmSans = DM_Sans({
   variable: '--font-dm-sans',
   subsets: ['latin'],
@@ -18,34 +24,8 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  verification: {
-    google: 'y8l2_44-PcsvCl8C106qAIJ1xdb0A_Bewe4zQ_1eL2k',
-  },
-  title: 'Barbearia Brusquense',
-  description: 'Barbearia em Brusque com equipe preparada para oferecer cortes tradicionais e modernos, com atendimento de qualidade.',
-  metadataBase: new URL('https://www.barbeariabrusquense.com.br'),
-  openGraph: {
-    title: 'Barbearia Brusquense',
-    description: 'Barbearia em Brusque com equipe preparada para oferecer cortes tradicionais e modernos, com atendimento de qualidade.',
-    url: 'https://www.barbeariabrusquense.com.br',
-    siteName: 'Barbearia Brusquense',
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Barbearia Brusquense',
-      },
-    ],
-    locale: 'pt_BR',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Barbearia Brusquense',
-    description: 'Barbearia em Brusque com equipe preparada para oferecer cortes tradicionais e modernos, com atendimento de qualidade.',
-    images: ['https://www.barbeariabrusquense.com.br/og-image.jpg'],
-  },
+  title: 'Agenda online',
+  description: 'Agendamento online para barbearias, manicures e salões.',
 }
 
 export const viewport: Viewport = {
@@ -58,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-BR" className={`${bebasNeue.variable} ${dmSans.variable}`}>
+    <html lang="pt-BR" className={`${bebasNeue.variable} ${dmSans.variable} ${playfair.variable}`}>
       <body>
         <PWACapture />
         {children}
