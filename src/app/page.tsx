@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 
 /** Número de WhatsApp de contato comercial (só dígitos, com DDI). Vazio = botões de contato ficam ocultos. */
-const CONTATO_WHATSAPP = ''
+const CONTATO_WHATSAPP = '5547999979000'
 const MENSAGEM_CONTATO = 'Olá! Vi o meunegocio.vip e quero saber como fica a agenda online no meu negócio.'
 
 const SITE_URL = 'https://www.meunegocio.vip'
