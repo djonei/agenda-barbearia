@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { safeNextPath } from '@/lib/safe-redirect'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
-  const next = searchParams.get('next') || '/agendar'
+  const next = safeNextPath(searchParams.get('next'))
 
   const state = crypto.randomUUID()
 

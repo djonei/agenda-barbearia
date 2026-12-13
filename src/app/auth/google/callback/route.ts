@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { safeNextPath } from '@/lib/safe-redirect'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
 
   const cookieStore = await cookies()
   const storedState = cookieStore.get('oauth_state')?.value
-  const next = cookieStore.get('oauth_next')?.value || '/agendar'
+  const next = safeNextPath(cookieStore.get('oauth_next')?.value)
 
   // Limpa cookies de estado
   cookieStore.delete('oauth_state')
