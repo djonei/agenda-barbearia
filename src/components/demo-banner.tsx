@@ -14,7 +14,7 @@ export default function DemoBanner() {
     >
       {b.demo_expires_at ? (
         <>
-          <strong>Demonstração</strong> criada para {b.name}. Não é o site oficial e os agendamentos aqui não são reais.
+          <strong>Demonstração</strong> criada para {b.name} pelo <Link href="/" className="underline">meunegocio.vip</Link>. Não é o site oficial: serviços e preços são exemplos e nenhum agendamento é real.
         </>
       ) : (
         <>
