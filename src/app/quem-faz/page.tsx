@@ -95,9 +95,9 @@ export default function QuemFazPage() {
         <section className="mt-10 md:mt-12">
           <div className="text-base md:text-lg leading-relaxed space-y-4 max-w-2xl mx-auto" style={{ color: C.ink }}>
             <p>
-              Há mais de 10 anos desenvolvo sistemas de automação industrial, onde o sistema não pode parar. Há mais de 4
+              Há mais de 10 anos desenvolvo sistemas de automação industrial, onde o sistema não pode parar. Há mais de 5
               anos sou Product Owner numa empresa de software de gestão, cuidando de produtos de agendamento e operação
-              usados por milhares de clientes.
+              usados por milhões de clientes.
             </p>
             <p>
               O meunegocio.vip junta essas duas experiências: uma agenda simples, feita para a rotina de quem atende com
