@@ -66,6 +66,7 @@ const PERGUNTAS = [
   { p: 'Meu cliente precisa baixar aplicativo?', r: 'Não. Ele abre o link no celular e marca. Quem quiser pode adicionar o site à tela inicial, como um app.' },
   { p: 'Preciso de computador?', r: 'Não. O site e o painel de gestão funcionam no celular.' },
   { p: 'Como o cliente confirma o horário?', r: 'Ele entra com a conta Google em um toque, ou com e-mail e senha. Assim você tem o nome e o contato de quem marcou, e ele pode ver ou cancelar os próprios horários.' },
+  { p: 'E o cliente que não se dá bem com tecnologia?', r: 'Ele continua marcando como hoje, por ligação ou WhatsApp. Você lança o horário no painel em poucos toques, só com o nome dele. O horário fica reservado e sai do site na hora, então ninguém marca por cima e toda a sua agenda fica num lugar só.' },
   { p: 'Posso mudar tudo depois?', r: 'Sim. Serviços, preços, horários, equipe e bloqueios ficam no seu painel, e você muda quando quiser.' },
   { p: 'Já tenho logo e fotos. Dá para usar?', r: 'Sim. As logos desta página foram criadas para quem ainda não tem. Se você já tem a sua, ou fotos do seu espaço, colocamos no site.' },
   { p: 'Preciso entender de tecnologia?', r: 'Não. A gente coloca o site no ar, cuida do endereço e da manutenção. Você só usa a agenda.' },
