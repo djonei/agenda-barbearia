@@ -17,8 +17,7 @@ export interface Plano {
 }
 
 export const PLANOS: Plano[] = [
-  { equipe: '1 profissional', limite: 1, preco: 297 },
-  { equipe: 'Até 2 profissionais', limite: 2, preco: 397 },
+  { equipe: 'Até 2 profissionais', limite: 2, preco: 297 },
   { equipe: '3 a 5 profissionais', limite: 5, preco: 597 },
   { equipe: '6 a 10 profissionais', limite: 10, preco: 797 },
 ]
@@ -31,7 +30,6 @@ export const planoPara = (profissionais: number) => PLANOS.find((p) => profissio
 export const brl = (v: number, cents = !Number.isInteger(v)) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })
 
-export const porMes = (v: number) => brl(Math.round((v / 12) * 100) / 100, true)
 
 export const whatsappLink = (mensagem: string) => `https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent(mensagem)}`
 

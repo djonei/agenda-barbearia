@@ -8,7 +8,7 @@ import { getBusiness } from '@/lib/business-server'
 import { tenantPath } from '@/lib/business'
 import BrandLogo from '@/components/brand-logo'
 import {
-  PLANOS, RENEWAL_RATE, SITE_URL, brl, planoPara, porMes, renovacao, whatsappLink,
+  PLANOS, RENEWAL_RATE, SITE_URL, brl, planoPara, renovacao, whatsappLink,
 } from '@/lib/plans'
 
 export async function generateMetadata({ params }: { params: Promise<{ negocio: string }> }): Promise<Metadata> {
@@ -296,12 +296,12 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
             <div>
               <p className="text-sm opacity-90 mb-1">Plano {indicado.equipe.toLowerCase()}</p>
               <p className="text-5xl font-semibold tabular-nums" style={{ fontFamily: 'var(--font-heading)' }}>{brl(indicado.preco)}</p>
-              <p className="text-sm opacity-90">no primeiro ano · {porMes(indicado.preco)} por mês</p>
+              <p className="text-sm opacity-90">no primeiro ano</p>
             </div>
             <div>
               <p className="text-sm opacity-90 mb-1">Renovação anual</p>
               <p className="text-3xl font-semibold tabular-nums" style={{ fontFamily: 'var(--font-heading)' }}>{brl(renovacao(indicado.preco))}</p>
-              <p className="text-sm opacity-90">{renov}% do primeiro ano · {porMes(renovacao(indicado.preco))} por mês</p>
+              <p className="text-sm opacity-90">{renov}% do primeiro ano</p>
             </div>
             <p className="text-sm opacity-90">
               Calculado para {equipe} {equipe === 1 ? b.staff_label.toLowerCase() : label}, como está nesta demonstração. Se a sua
@@ -311,14 +311,12 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
         </div>
 
         <div className="rounded-2xl overflow-x-auto" style={{ border: '1px solid var(--color-border)' }}>
-          <table className="w-full text-sm min-w-[560px]" style={{ backgroundColor: 'var(--color-surface)' }}>
+          <table className="w-full text-sm min-w-[420px]" style={{ backgroundColor: 'var(--color-surface)' }}>
             <thead>
               <tr style={{ color: 'var(--color-gray)' }}>
                 <th className="text-left font-medium px-5 py-3">Plano</th>
                 <th className="text-right font-medium px-5 py-3">1º ano</th>
-                <th className="text-right font-medium px-5 py-3">por mês</th>
                 <th className="text-right font-medium px-5 py-3">Renovação anual</th>
-                <th className="text-right font-medium px-5 py-3">por mês</th>
               </tr>
             </thead>
             <tbody>
@@ -326,9 +324,7 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
                 <tr key={p.equipe} style={{ borderTop: '1px solid var(--color-border)', color: 'var(--color-text)', fontWeight: p === indicado ? 600 : 400 }}>
                   <td className="px-5 py-3">{p.equipe}{p === indicado && <span style={{ color: 'var(--color-primary)' }}> · indicado</span>}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{brl(p.preco)}</td>
-                  <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--color-gray)' }}>{porMes(p.preco)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{brl(renovacao(p.preco))}</td>
-                  <td className="px-5 py-3 text-right tabular-nums" style={{ color: 'var(--color-gray)' }}>{porMes(renovacao(p.preco))}</td>
                 </tr>
               ))}
             </tbody>

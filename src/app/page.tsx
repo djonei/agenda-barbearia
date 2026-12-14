@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
-import { CONTATO_WHATSAPP, PLANOS, RENEWAL_RATE, SITE_URL, brl, porMes, renovacao } from '@/lib/plans'
+import { CONTATO_WHATSAPP, PLANOS, RENEWAL_RATE, SITE_URL, brl, renovacao } from '@/lib/plans'
 
 const MENSAGEM_CONTATO = 'Olá! Vi o meunegocio.vip e quero saber como fica a agenda online no meu negócio.'
 
@@ -284,7 +284,7 @@ export default function Home() {
           Todos os planos têm tudo. O que muda é quantas pessoas da sua equipe recebem agendamento. A renovação é
           anual e custa {Math.round(RENEWAL_RATE * 100)}% do valor do primeiro ano.
         </p>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+        <div className="grid sm:grid-cols-3 gap-4 mt-10">
           {PLANOS.map((p) => (
             <div key={p.equipe} className="rounded-2xl p-6 flex flex-col" style={{ backgroundColor: '#fff', border: `1px solid ${C.line}` }}>
               <p className="text-sm font-semibold mb-5">{p.equipe}</p>
@@ -294,11 +294,9 @@ export default function Home() {
                 </span>
                 <span className="text-sm ml-1" style={{ color: C.muted }}>/ano</span>
               </p>
-              <p className="text-xs" style={{ color: C.muted }}>no 1º ano · equivale a {porMes(p.preco)} por mês</p>
+              <p className="text-xs" style={{ color: C.muted }}>no 1º ano</p>
               <p className="text-xs mt-3 mb-6 pt-3" style={{ color: C.muted, borderTop: `1px solid ${C.line}` }}>
                 Renovação: <strong style={{ color: C.ink }}>{brl(renovacao(p.preco))}/ano</strong>
-                <br />
-                equivale a {porMes(renovacao(p.preco))} por mês
               </p>
               {whatsappHref && (
                 <a
