@@ -80,6 +80,17 @@ export default function SiteFooter() {
           Política de Privacidade
         </a>
       )}
+
+      <a
+        href={`https://www.meunegocio.vip/?ref=${b.slug}`}
+        target="_blank"
+        rel="noopener"
+        className="mt-3 inline-flex items-center gap-1.5 text-[11px] opacity-70 hover:opacity-100 transition-opacity"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/marca/icone-32.png" alt="" width={16} height={16} className="rounded" />
+        Site criado por <span className="font-semibold">meunegocio.vip</span>
+      </a>
     </footer>
   )
 }
