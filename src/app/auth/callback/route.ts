@@ -13,6 +13,8 @@ export async function GET(request: Request) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
+      // Link de "esqueci a senha": vai direto para a tela de nova senha, mesmo quem é da equipe
+      if (/^\/[a-z0-9-]+\/nova-senha$/.test(next)) return NextResponse.redirect(`${origin}${next}`)
       return NextResponse.redirect(`${origin}${await postLoginPath(supabase, next)}`)
     }
   }

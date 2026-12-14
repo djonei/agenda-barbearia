@@ -166,6 +166,10 @@ function LoginContent() {
             />
           </div>
 
+          <Link href={href('/recuperar-senha')} className="-mt-2 self-end text-xs font-semibold" style={{ color: 'var(--color-accent)' }}>
+            Esqueci a senha
+          </Link>
+
           <button
             type="submit"
             disabled={loading || googleLoading}
