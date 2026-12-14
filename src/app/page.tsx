@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import { C, QuemFazCartao, SectionTitle, Wordmark } from '@/components/marketing'
 import { CONTATO_WHATSAPP, PLANOS, RENEWAL_RATE, SITE_URL, brl, renovacao } from '@/lib/plans'
 
 const MENSAGEM_CONTATO = 'Olá! Vi o meunegocio.vip e quero saber como fica a agenda online no meu negócio.'
@@ -22,16 +23,6 @@ const whatsappHref = CONTATO_WHATSAPP
   ? `https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent(MENSAGEM_CONTATO)}`
   : null
 
-const C = {
-  paper: '#f7f3ec',
-  paper2: '#efe7db',
-  ink: '#1d1a16',
-  muted: '#655c52',
-  line: '#e2d8c9',
-  accent: '#b93d0b',
-  accentSoft: '#f5e1d3',
-  deep: '#1f2a25',
-}
 
 const BENEFICIOS = [
   {
@@ -149,6 +140,7 @@ export default function Home() {
           <a href="#como-funciona" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Como funciona</a>
           <a href="#exemplos" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Exemplos</a>
           <a href="#planos" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Planos</a>
+          <Link href="/quem-faz" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Quem faz</Link>
           {whatsappHref && (
             <a href={whatsappHref} className="rounded-full px-4 py-2 font-semibold" style={{ backgroundColor: C.ink, color: C.paper }}>
               Falar com a gente
@@ -339,6 +331,13 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Quem faz */}
+      <section className="max-w-6xl mx-auto px-5 md:px-8 pb-10">
+        <div className="max-w-xl mx-auto">
+          <QuemFazCartao cor={C.ink} borda={C.line} fundo="#fff" destaque={C.accent} />
+        </div>
+      </section>
+
       {/* Chamada final */}
       <section className="max-w-6xl mx-auto px-5 md:px-8 pb-20">
         <div className="rounded-3xl px-6 py-12 md:px-14 md:py-16 text-center" style={{ backgroundColor: C.accentSoft }}>
@@ -366,31 +365,17 @@ export default function Home() {
       <footer style={{ borderTop: `1px solid ${C.line}` }}>
         <div className="max-w-6xl mx-auto px-5 md:px-8 py-8 flex flex-col sm:flex-row gap-3 items-center justify-between text-xs" style={{ color: C.muted }}>
           <Wordmark small />
-          <p>Agenda online para negócios de Brusque e região · Santa Catarina</p>
+          <p className="text-center sm:text-right">
+            Agenda online para negócios de Brusque e região ·{' '}
+            <Link href="/quem-faz" className="underline">Quem faz</Link>
+          </p>
         </div>
       </footer>
     </div>
   )
 }
 
-function Wordmark({ small = false }: { small?: boolean }) {
-  return (
-    <Link href="/" className={`${small ? 'text-base' : 'text-xl'} font-semibold tracking-tight`} style={{ color: C.ink }}>
-      meunegocio<span style={{ color: C.accent }}>.vip</span>
-    </Link>
-  )
-}
 
-function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
-  return (
-    <div className="max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] mb-4" style={{ color: C.accent }}>{kicker}</p>
-      <h2 className="text-3xl md:text-5xl leading-tight" style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontWeight: 600 }}>
-        {title}
-      </h2>
-    </div>
-  )
-}
 
 /** Ilustração do fluxo do cliente (HTML puro, sem imagem). */
 function PhoneMock() {

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getBusiness } from '@/lib/business-server'
 import { tenantPath } from '@/lib/business'
 import BrandLogo from '@/components/brand-logo'
+import { QuemFazCartao } from '@/components/marketing'
 import {
   PLANOS, RENEWAL_RATE, SITE_URL, brl, planoPara, renovacao, whatsappLink,
 } from '@/lib/plans'
@@ -389,11 +390,14 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
             Vamos colocar a {b.name} no ar?
           </h2>
           <p className="text-sm md:text-base max-w-xl mx-auto mb-8" style={{ color: 'var(--color-gray)' }}>
-            Tire suas dúvidas pelo WhatsApp ou marque uma conversa. Somos de Brusque e podemos ir até você.
+            Tire suas dúvidas pelo WhatsApp ou marque uma conversa. Sou de Brusque e posso ir até você.
           </p>
           <a href={contato} className="inline-block rounded-full px-7 py-4 text-sm font-semibold" style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
             Quero o site da {b.name}
           </a>
+          <div className="max-w-md mx-auto mt-10">
+            <QuemFazCartao cor="var(--color-text)" borda="var(--color-border)" fundo="var(--color-bg)" destaque="var(--color-primary)" />
+          </div>
           <p className="text-xs mt-6" style={{ color: 'var(--color-gray)' }}>
             meunegocio.vip · agenda online para negócios de Brusque e região
           </p>
