@@ -112,7 +112,7 @@ export default function AdminShell({ me, children }: Props) {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 md:ml-60 pb-20 md:pb-0">
+      <div className="flex-1 min-w-0 md:ml-60 pb-20 md:pb-0">
         {/* Mobile top bar */}
         <header
           className="md:hidden sticky top-0 z-10 px-4 py-3 flex items-center justify-between"
