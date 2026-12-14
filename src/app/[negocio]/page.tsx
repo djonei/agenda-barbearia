@@ -99,6 +99,7 @@ export default async function BusinessHomePage({
               key={barber.id}
               barber={barber}
               services={serviceList.filter((s) => s.barber_id === barber.id)}
+              sozinho={barberList.length === 1}
             />
           ))}
         </div>

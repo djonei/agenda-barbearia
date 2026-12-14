@@ -10,10 +10,12 @@ import { useTenantHref } from '@/components/business-context'
 interface Props {
   barber: Barber
   services: Service[]
+  /** Único profissional do negócio: os serviços já abrem visíveis, sem recolher. */
+  sozinho?: boolean
 }
 
-export default function BarberCard({ barber, services }: Props) {
-  const [expanded, setExpanded] = useState(false)
+export default function BarberCard({ barber, services, sozinho = false }: Props) {
+  const [expanded, setExpanded] = useState(sozinho)
   const href = useTenantHref()
 
   return (
@@ -26,8 +28,8 @@ export default function BarberCard({ barber, services }: Props) {
     >
       {/* Avatar + Name */}
       <div
-        className="flex items-center gap-4 cursor-pointer sm:cursor-default"
-        onClick={() => setExpanded((prev) => !prev)}
+        className={`flex items-center gap-4 ${sozinho ? '' : 'cursor-pointer sm:cursor-default'}`}
+        onClick={sozinho ? undefined : () => setExpanded((prev) => !prev)}
       >
         <div
           className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold overflow-hidden flex-shrink-0"
@@ -61,6 +63,7 @@ export default function BarberCard({ barber, services }: Props) {
           </p>
         </div>
         {/* Chevron — mobile only */}
+        {!sozinho && (
         <div
           className="sm:hidden flex-shrink-0 transition-transform duration-200"
           style={{
@@ -72,6 +75,7 @@ export default function BarberCard({ barber, services }: Props) {
             <path d="M6 9l6 6 6-6" />
           </svg>
         </div>
+        )}
       </div>
 
       {/* Services + CTA — always visible on desktop, collapsible on mobile */}
