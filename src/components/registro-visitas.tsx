@@ -12,7 +12,7 @@ const CHAVE_ORIGEM = 'mnv:origem'
 export const CHAVE_INTERNO = 'mnv:interno'
 
 /** Áreas internas: abrir qualquer uma marca o navegador como interno. */
-const AREA_INTERNA = /^\/(prospeccao|[a-z0-9-]+\/admin)(\/|$)/
+const AREA_INTERNA = /^\/(prospeccao|clientes|[a-z0-9-]+\/admin)(\/|$)/
 
 /** Só o domínio de verdade conta: prévias da Vercel e desenvolvimento local ficam fora. */
 export function ehSiteOficial(hostname: string): boolean {

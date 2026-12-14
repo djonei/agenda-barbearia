@@ -26,6 +26,7 @@ import {
   type VisitasNegocio,
 } from '@/lib/prospeccao'
 import RegistroDeVisitas from '@/components/registro-visitas'
+import { MenuAdmin } from '@/components/admin-plataforma'
 
 type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | Fase
 
@@ -129,7 +130,7 @@ export default function Painel({
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#f6f4f0]/95 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 pt-4 pb-3">
           <div className="flex items-baseline justify-between gap-3 mb-3">
-            <h1 className="text-xl font-semibold">Prospecção</h1>
+            <MenuAdmin atual="prospeccao" />
             <p className="text-xs text-stone-500 text-right">
               {contagem.cliente} {contagem.cliente === 1 ? 'cliente' : 'clientes'}
               {fechado > 0 && <> · {brl(fechado)} fechados</>}
