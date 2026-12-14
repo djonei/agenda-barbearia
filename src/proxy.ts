@@ -4,7 +4,35 @@ import { NextResponse, type NextRequest } from 'next/server'
 // Áreas de cada negócio que exigem login: /<negocio>/admin e /<negocio>/meus-agendamentos
 const PROTECTED = /^\/([a-z0-9-]+)\/(admin|meus-agendamentos)(\/|$)/
 
+// Hosts da própria plataforma; qualquer outro é o domínio próprio de um negócio.
+const PLATFORM_HOST = /(^|\.)meunegocio\.vip$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/
+const domainCache = new Map<string, { slug: string | null; at: number }>()
+
+/** Slug do negócio dono do domínio (cache de 5 minutos por instância). */
+async function slugForDomain(host: string): Promise<string | null> {
+  const hit = domainCache.get(host)
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.slug
+  const bare = host.replace(/^www\./, '')
+  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/businesses?select=slug&status=neq.inactive&custom_domain=in.(${encodeURIComponent(bare)},${encodeURIComponent('www.' + bare)})&limit=1`
+  let slug: string | null = null
+  try {
+    const res = await fetch(url, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! } })
+    if (res.ok) slug = ((await res.json()) as { slug: string }[])[0]?.slug ?? null
+  } catch {
+    slug = null
+  }
+  domainCache.set(host, { slug, at: Date.now() })
+  return slug
+}
+
 export async function proxy(request: NextRequest) {
+  // Domínio próprio do negócio: a raiz mostra o site dele (os demais caminhos já levam o slug).
+  const host = (request.headers.get('host') ?? '').split(':')[0].toLowerCase()
+  if (host && !PLATFORM_HOST.test(host) && request.nextUrl.pathname === '/') {
+    const slug = await slugForDomain(host)
+    if (slug) return NextResponse.rewrite(new URL(`/${slug}`, request.url))
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Bebas_Neue, DM_Sans, Playfair_Display } from 'next/font/google'
+import { Bebas_Neue, DM_Sans, Great_Vibes, Playfair_Display } from 'next/font/google'
 import './globals.css'
 import PWACapture from '@/components/pwa-capture'
 import { Analytics } from '@vercel/analytics/next'
@@ -13,6 +13,13 @@ const bebasNeue = Bebas_Neue({
 
 const playfair = Playfair_Display({
   variable: '--font-playfair',
+  subsets: ['latin'],
+  display: 'swap',
+})
+
+const greatVibes = Great_Vibes({
+  weight: '400',
+  variable: '--font-script',
   subsets: ['latin'],
   display: 'swap',
 })
@@ -38,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-BR" className={`${bebasNeue.variable} ${dmSans.variable} ${playfair.variable}`}>
+    <html lang="pt-BR" className={`${bebasNeue.variable} ${dmSans.variable} ${playfair.variable} ${greatVibes.variable}`}>
       <body>
         <PWACapture />
         {children}

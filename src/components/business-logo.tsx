@@ -3,8 +3,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useBusiness, useTenantHref } from '@/components/business-context'
+import BrandLogo from '@/components/brand-logo'
 
-/** Logo do negócio; sem logo cadastrada, mostra o nome em tipografia da marca. */
+/** Logo do negócio; sem logo cadastrada, mostra a logo gerada na variação escolhida. */
 export default function BusinessLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const b = useBusiness()
   const href = useTenantHref()
@@ -15,13 +16,7 @@ export default function BusinessLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
       {b.logo_url ? (
         <Image src={b.logo_url} alt={b.name} width={h * 2.4} height={h} className="object-contain" style={{ height: h, width: 'auto' }} unoptimized />
       ) : (
-        <span
-          className={`${size === 'sm' ? 'text-xl' : 'text-2xl sm:text-3xl'} leading-none tracking-wide truncate`}
-          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
-        >
-          {b.name}
-          <span className="block h-[3px] mt-1 w-10 rounded-full" style={{ backgroundColor: 'var(--color-primary)' }} />
-        </span>
+        <BrandLogo business={b} variant={b.logo_variant ?? 1} size={size} />
       )}
     </Link>
   )

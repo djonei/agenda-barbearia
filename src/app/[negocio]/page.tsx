@@ -65,7 +65,7 @@ export default async function BusinessHomePage({
           Agende seu horário
         </h1>
         <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
-          {business.tagline ? `${business.tagline}. ` : ''}{barberList.length > 1 ? 'Escolha com quem você quer ser atendido.' : 'Escolha o serviço para começar.'}
+          {business.tagline ? `${business.tagline.replace(/[.!?…\s]+$/, '')}. ` : ''}{barberList.length > 1 ? 'Escolha com quem você quer ser atendido.' : 'Escolha o serviço para começar.'}
         </p>
       </section>
 

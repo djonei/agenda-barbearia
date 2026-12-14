@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import { CONTATO_WHATSAPP, PLANOS, RENEWAL_RATE, SITE_URL, brl, porMes, renovacao } from '@/lib/plans'
 
-/** Número de WhatsApp de contato comercial (só dígitos, com DDI). Vazio = botões de contato ficam ocultos. */
-const CONTATO_WHATSAPP = '5547999979000'
 const MENSAGEM_CONTATO = 'Olá! Vi o meunegocio.vip e quero saber como fica a agenda online no meu negócio.'
 
-const SITE_URL = 'https://www.meunegocio.vip'
 const TITLE = 'meunegocio.vip | Agenda online para barbearias, manicures e salões'
 const DESCRIPTION =
   'Seu cliente marca o horário sozinho, pelo celular, a qualquer hora. Site com a sua marca e agenda no painel. Para negócios de Brusque e região.'
@@ -98,23 +96,15 @@ const EXEMPLOS = [
   },
 ]
 
-const PLANOS = [
-  { equipe: '1 profissional', preco: 297 },
-  { equipe: 'Até 2 profissionais', preco: 397 },
-  { equipe: '3 a 5 profissionais', preco: 597 },
-  { equipe: '6 a 10 profissionais', preco: 797 },
-]
-
 const INCLUSO = [
   'Site com o nome, as cores e os serviços do seu negócio',
   'Agendamentos ilimitados, 24 horas por dia',
   'Painel de agenda, equipe, serviços e bloqueios',
   'Montagem feita por nós, sem custo extra',
+  'Suporte e manutenção durante toda a assinatura',
   'Atendimento direto pelo WhatsApp, aqui de Brusque',
 ]
 
-const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })
-const brlMes = (v: number) => (v / 12).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 })
 
 const PERGUNTAS = [
   {
@@ -135,7 +125,7 @@ const PERGUNTAS = [
   },
   {
     p: 'Como funciona o pagamento?',
-    r: 'É um pagamento por ano, de acordo com o tamanho da sua equipe. Sem mensalidade e sem taxa por agendamento.',
+    r: `É um pagamento por ano, de acordo com o tamanho da sua equipe. A partir do segundo ano, a renovação anual custa ${Math.round(RENEWAL_RATE * 100)}% do valor do primeiro. Sem mensalidade e sem taxa por agendamento.`,
   },
   {
     p: 'E se a minha equipe crescer?',
@@ -291,7 +281,8 @@ export default function Home() {
       <section id="planos" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24 scroll-mt-4">
         <SectionTitle kicker="Planos" title="Um pagamento por ano. Sem mensalidade." />
         <p className="text-sm md:text-base mt-4 max-w-xl" style={{ color: C.muted }}>
-          Todos os planos têm tudo. O que muda é quantas pessoas da sua equipe recebem agendamento.
+          Todos os planos têm tudo. O que muda é quantas pessoas da sua equipe recebem agendamento. A renovação é
+          anual e custa {Math.round(RENEWAL_RATE * 100)}% do valor do primeiro ano.
         </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
           {PLANOS.map((p) => (
@@ -303,7 +294,12 @@ export default function Home() {
                 </span>
                 <span className="text-sm ml-1" style={{ color: C.muted }}>/ano</span>
               </p>
-              <p className="text-xs mb-6" style={{ color: C.muted }}>equivale a {brlMes(p.preco)} por mês</p>
+              <p className="text-xs" style={{ color: C.muted }}>no 1º ano · equivale a {porMes(p.preco)} por mês</p>
+              <p className="text-xs mt-3 mb-6 pt-3" style={{ color: C.muted, borderTop: `1px solid ${C.line}` }}>
+                Renovação: <strong style={{ color: C.ink }}>{brl(renovacao(p.preco))}/ano</strong>
+                <br />
+                equivale a {porMes(renovacao(p.preco))} por mês
+              </p>
               {whatsappHref && (
                 <a
                   href={`https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent(`Olá! Tenho interesse no plano para ${p.equipe.toLowerCase()} do meunegocio.vip.`)}`}
