@@ -1,6 +1,10 @@
+import { EventEmitter } from 'node:events'
 import { createClient } from '@supabase/supabase-js'
 import { config } from './config.js'
 import { inicioDeHoje } from './tempo.js'
+
+/** Avisa a janela de acompanhamento que algo mudou. */
+export const mudancas = new EventEmitter()
 
 export const db = createClient(config.supabaseUrl, config.supabaseKey, { auth: { persistSession: false } })
 
@@ -54,6 +58,7 @@ export async function atualizar(id, campos) {
   const { error } = await db.from('prospects').update(campos).eq('id', id)
   falhou(error, 'atualizar prospect')
   cache.em = 0
+  mudancas.emit('mudou')
 }
 
 export function anotar(p, texto) {
@@ -66,6 +71,7 @@ export async function salvarMensagem({ prospectId, direcao, autor, texto, waId }
     .from('prospect_messages')
     .upsert({ prospect_id: prospectId, direction: direcao, author: autor, body: texto, wa_id: waId ?? null }, { onConflict: 'wa_id', ignoreDuplicates: true })
   falhou(error, 'salvar mensagem')
+  mudancas.emit('mudou')
 }
 
 export async function conversa(prospectId, limite = 60) {
@@ -112,4 +118,31 @@ export async function visitasDaDemo(p) {
   const { data, error } = await q
   if (error) return null
   return { total: data.length, viuComoFunciona: data.some((v) => v.path.includes('como-funciona')) }
+}
+
+/** Conversas iniciadas pelo projeto: prospects com mensagens, com a última de cada um. */
+export async function resumoConversas() {
+  const { data, error } = await db
+    .from('prospect_messages')
+    .select('prospect_id, direction, author, body, created_at')
+    .order('created_at', { ascending: false })
+    .limit(3000)
+  falhou(error, 'ler conversas')
+  const ultima = new Map()
+  for (const m of data) if (!ultima.has(m.prospect_id)) ultima.set(m.prospect_id, m)
+  const lista = await prospects({ fresco: true })
+  return lista
+    .filter((p) => ultima.has(p.id))
+    .map((p) => ({
+      id: p.id,
+      nome: p.business?.name ?? p.name.split(/\s+[-|–]\s+/)[0].trim(),
+      ramo: p.category,
+      fase: p.status,
+      demo: p.demo_slug,
+      pausado: p.robo_pausado,
+      teste: p.is_test,
+      nota: (p.notes ?? '').split('\n').filter(Boolean).pop() ?? '',
+      ultima: ultima.get(p.id),
+    }))
+    .sort((a, b) => b.ultima.created_at.localeCompare(a.ultima.created_at))
 }

@@ -16,6 +16,7 @@ import * as banco from './db.js'
 import { decidir, TAREFA_RESPOSTA, tarefaAcompanhamento } from './cerebro.js'
 import { primeiraMensagem } from './mensagens.js'
 import { esperar, hoje, horarioComercial, horarioDeResposta, log, somarDias } from './tempo.js'
+import { abrirJanela, iniciarPainel, notificar } from './painel.js'
 
 const SESSAO = path.join(PASTA, '.sessao-whatsapp')
 
@@ -34,6 +35,8 @@ const ultimaRecebida = new Map()
 /** Última mensagem do cliente já tratada (quando a decisão foi não responder nada). */
 const tratadaAte = new Map()
 let conectado = false
+/** QR code pendente de leitura (aparece na janela). */
+let qrAtual = null
 let ocupado = false
 let proximaPrimeira = 0
 
@@ -370,6 +373,8 @@ async function conectar() {
   sock.ev.on('messages.upsert', aoReceber)
   sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
     if (qr) {
+      qrAtual = qr
+      notificar()
       console.log('\nNo celular: WhatsApp > Configurações > Dispositivos conectados > Conectar dispositivo. Leia este código:\n')
       qrcode.generate(qr, { small: true })
     }
@@ -377,10 +382,13 @@ async function conectar() {
       meuJid = jidNormalizedUser(sock.user.id)
       meuLid = sock.user.lid ? jidNormalizedUser(sock.user.lid) : null
       conectado = true
+      qrAtual = null
+      notificar()
       log(`Conectado ao WhatsApp ${meuJid.split('@')[0]}. Modo ${config.modo.toUpperCase()}.`)
     }
     if (connection === 'close') {
       conectado = false
+      notificar()
       const codigo = lastDisconnect?.error?.output?.statusCode
       if (codigo === DisconnectReason.loggedOut) {
         log('O WhatsApp desconectou este robô. Apagando a sessão; rode de novo e leia o QR code.')
@@ -394,6 +402,40 @@ async function conectar() {
   })
 }
 
+// ---------- Janela de acompanhamento ----------
+
+/** Mensagem escrita pelo Djonei na janela: sai do número dele e o robô deixa a conversa com ele. */
+async function enviarComoDjonei(id, texto) {
+  if (!conectado) throw new Error('WhatsApp desconectado')
+  const p = await banco.prospect(id)
+  if (!p.whatsapp_jid || p.whatsapp_jid === 'sem_whatsapp') throw new Error('contato sem WhatsApp')
+  const r = await enviar(p.whatsapp_jid, texto)
+  await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'djonei', texto, waId: r?.key?.id })
+  await banco.atualizar(p.id, { robo_pausado: true, contacted_at: new Date().toISOString() })
+}
+
+const robo = {
+  estado: () => ({ conectado, numero: meuJid?.split('@')[0] ?? null, modo: config.modo, qr: conectado ? null : qrAtual }),
+  enviar: enviarComoDjonei,
+  pausar: async (id, pausado) => {
+    await banco.atualizar(id, { robo_pausado: pausado })
+    if (!pausado) falhas.delete(id)
+  },
+}
+
+try {
+  await iniciarPainel(robo)
+} catch (e) {
+  if (e.code === 'EADDRINUSE') {
+    // Já tem um robô rodando: só abre a janela dele
+    log('O robô já está rodando. Abrindo a janela de acompanhamento.')
+    abrirJanela()
+    process.exit(0)
+  }
+  throw e
+}
+
 log(`Robô de prospecção do meunegocio.vip, modo ${config.modo.toUpperCase()}${config.modo === 'teste' ? ' (só prospects de teste, a qualquer hora)' : ''}.`)
+abrirJanela()
 await conectar()
 setInterval(ciclo, 20_000)

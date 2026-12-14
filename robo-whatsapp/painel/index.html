@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospecção · meunegocio.vip</title>
+<style>
+  :root {
+    --verde: #15913b; --verde-escuro: #0f7a33; --verde-suave: #dff2e4;
+    --papel: #f5f8f5; --papel2: #e9f1eb; --tinta: #18202a; --cinza: #5b6670; --linha: #d9e3dc;
+    --ambar: #b45309; --ambar-suave: #fdf1dc; --azul-suave: #e3edf9;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--tinta); background: var(--papel); display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
+  .topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--linha); }
+  .marca { font-weight: 700; letter-spacing: -.01em; }
+  .marca span { color: var(--verde); }
+  .marca small { font-weight: 400; color: var(--cinza); margin-left: 8px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; font-size: 13px; background: var(--papel2); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; }
+  .status.ok i { background: var(--verde); }
+  .status.qr i { background: var(--ambar); }
+  .corpo { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+  /* Lista */
+  .lista { display: flex; flex-direction: column; border-right: 1px solid var(--linha); background: #fff; min-height: 0; }
+  .busca { padding: 10px 12px 6px; }
+  .busca input { width: 100%; padding: 8px 12px; border: 1px solid var(--linha); border-radius: 8px; background: var(--papel); font: inherit; outline: none; }
+  .busca input:focus { border-color: var(--verde); }
+  .filtros { display: flex; gap: 6px; padding: 4px 12px 10px; }
+  .filtros button { border: 1px solid var(--linha); background: #fff; border-radius: 999px; padding: 3px 12px; color: var(--cinza); }
+  .filtros button.ativo { background: var(--verde-suave); border-color: var(--verde); color: var(--verde-escuro); font-weight: 600; }
+  .itens { overflow-y: auto; flex: 1; }
+  .item { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--papel2); cursor: pointer; }
+  .item:hover { background: var(--papel); }
+  .item.sel { background: var(--papel2); }
+  .avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--verde-escuro); background: var(--verde-suave); }
+  .item .meio { flex: 1; min-width: 0; }
+  .linha1 { display: flex; justify-content: space-between; gap: 8px; }
+  .nome { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hora { flex: none; font-size: 12px; color: var(--cinza); }
+  .previa { color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .item.espera .previa { color: var(--tinta); font-weight: 600; }
+  .item.espera .hora { color: var(--ambar); font-weight: 600; }
+  .selos { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+  .selo { font-size: 11px; padding: 0 8px; border-radius: 999px; background: var(--papel2); color: var(--cinza); }
+  .selo.voce { background: var(--ambar-suave); color: var(--ambar); font-weight: 600; }
+  .vazio-lista { padding: 32px 20px; color: var(--cinza); text-align: center; }
+  /* Conversa */
+  .conversa { display: flex; flex-direction: column; min-height: 0; background: var(--papel); }
+  .cab { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--linha); }
+  .cab .info { flex: 1; min-width: 0; }
+  .cab .nome { font-size: 15px; }
+  .cab .sub { font-size: 12px; color: var(--cinza); }
+  .cab .sub a { color: var(--verde-escuro); }
+  .botao { border: 1px solid var(--linha); background: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+  .botao.verde { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .botao.ambar { background: var(--ambar-suave); border-color: #f2cf96; color: var(--ambar); }
+  .faixa { padding: 8px 16px; font-size: 13px; background: var(--ambar-suave); color: var(--ambar); border-bottom: 1px solid #f2cf96; }
+  .notas { padding: 6px 16px; font-size: 12px; color: var(--cinza); background: #fff; border-bottom: 1px solid var(--linha); }
+  .notas summary { cursor: pointer; }
+  .notas pre { white-space: pre-wrap; font: inherit; margin: 6px 0 2px; }
+  .mensagens { flex: 1; overflow-y: auto; padding: 16px 8%; display: flex; flex-direction: column; gap: 4px; }
+  .dia { align-self: center; margin: 10px 0 6px; font-size: 12px; color: var(--cinza); background: #fff; border: 1px solid var(--linha); padding: 1px 10px; border-radius: 999px; }
+  .bolha { max-width: 70%; padding: 6px 10px 4px; border-radius: 10px; white-space: pre-wrap; word-wrap: break-word; box-shadow: 0 1px 0 rgba(24,32,42,.06); }
+  .bolha .rodape { display: block; text-align: right; font-size: 11px; color: var(--cinza); margin-top: 2px; }
+  .bolha.in { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+  .bolha.robo { align-self: flex-end; background: var(--verde-suave); border-top-right-radius: 2px; }
+  .bolha.djonei { align-self: flex-end; background: var(--azul-suave); border-top-right-radius: 2px; }
+  .autor { font-size: 11px; font-weight: 600; margin-bottom: 1px; }
+  .robo .autor { color: var(--verde-escuro); }
+  .djonei .autor { color: #2b5a9a; }
+  .escrever { display: flex; gap: 8px; padding: 10px 16px; background: #fff; border-top: 1px solid var(--linha); align-items: flex-end; }
+  .escrever textarea { flex: 1; resize: none; max-height: 140px; padding: 9px 12px; border: 1px solid var(--linha); border-radius: 10px; font: inherit; outline: none; background: var(--papel); }
+  .escrever textarea:focus { border-color: var(--verde); }
+  .nada { flex: 1; display: grid; place-items: center; color: var(--cinza); text-align: center; padding: 24px; }
+  .erro { color: #b42318; font-size: 12px; padding: 0 16px 8px; background: #fff; }
+  /* QR */
+  .modal { position: fixed; inset: 0; background: rgba(18,26,34,.55); display: grid; place-items: center; }
+  .modal[hidden] { display: none; }
+  .modal .caixa { background: #fff; border-radius: 16px; padding: 24px 28px; text-align: center; max-width: 380px; }
+  .modal img { width: 260px; height: 260px; }
+  .modal p { color: var(--cinza); margin: 8px 0 0; }
+  :focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">meunegocio<span>.vip</span><small>Conversas de prospecção</small></div>
+    <div id="status" class="status"><i></i><span>Conectando…</span></div>
+  </header>
+  <div class="corpo">
+    <aside class="lista">
+      <div class="busca"><input id="busca" type="search" placeholder="Buscar negócio" aria-label="Buscar negócio"></div>
+      <div class="filtros" id="filtros">
+        <button data-f="todas" class="ativo">Todas</button>
+        <button data-f="voce">Com você</button>
+        <button data-f="robo">Com o robô</button>
+      </div>
+      <div class="itens" id="itens"></div>
+    </aside>
+    <main class="conversa" id="conversa"><div class="nada">Escolha uma conversa à esquerda.</div></main>
+  </div>
+  <div id="modal" class="modal" hidden>
+    <div class="caixa">
+      <strong>Conecte o WhatsApp</strong>
+      <p>No celular: WhatsApp › Configurações › Dispositivos conectados › Conectar dispositivo. Leia o código:</p>
+      <img id="qr" alt="QR code para conectar o WhatsApp">
+    </div>
+  </div>
+<script>
+const FASES = {
+  novo: 'Novo', demo_criada: 'Demo criada', mensagem_enviada: 'Mensagem enviada', respondeu: 'Respondeu',
+  reuniao: 'Reunião', negociando: 'Negociando', cliente: 'Cliente', perdido: 'Perdido',
+}
+let conversas = []
+let selecionada = null
+let filtro = 'todas'
+let detalhe = null
+
+const $ = (id) => document.getElementById(id)
+function el(tag, cls, texto) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (texto != null) e.textContent = texto
+  return e
+}
+const hora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+function quando(ts) {
+  const d = new Date(ts), hoje = new Date()
+  if (d.toDateString() === hoje.toDateString()) return hora(ts)
+  const ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1)
+  if (d.toDateString() === ontem.toDateString()) return 'ontem'
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+}
+const dia = (ts) => new Date(ts).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })
+const iniciais = (n) => n.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || n[0].toUpperCase()
+const telefone = (n) => n ? n.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : ''
+const aguardandoVoce = (c) => c.pausado && c.ultima.direction === 'in'
+
+async function api(caminho, corpo) {
+  const r = await fetch(caminho, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Robo': '1' }, body: JSON.stringify(corpo) } : undefined)
+  const j = await r.json()
+  if (!r.ok) throw new Error(j.erro || 'falhou')
+  return j
+}
+
+async function carregarEstado() {
+  try {
+    const e = await api('/api/estado')
+    const s = $('status')
+    s.className = 'status' + (e.conectado ? ' ok' : e.qr ? ' qr' : '')
+    s.querySelector('span').textContent = e.conectado
+      ? `Conectado · ${telefone(e.numero)} · modo ${e.modo}`
+      : e.qr ? 'Aguardando leitura do QR code' : 'Desconectado, tentando reconectar…'
+    $('modal').hidden = !e.qr
+    if (e.qr) $('qr').src = e.qr
+  } catch {
+    const s = $('status')
+    s.className = 'status'
+    s.querySelector('span').textContent = 'Robô desligado'
+  }
+}
+
+function desenharLista() {
+  const termo = $('busca').value.trim().toLowerCase()
+  const itens = $('itens')
+  itens.replaceChildren()
+  const lista = conversas
+    .filter((c) => filtro === 'todas' || (filtro === 'voce' ? c.pausado : !c.pausado))
+    .filter((c) => !termo || c.nome.toLowerCase().includes(termo))
+  if (!lista.length) {
+    itens.append(el('div', 'vazio-lista', conversas.length ? 'Nenhuma conversa neste filtro.' : 'Nenhuma conversa ainda. Quando o robô mandar a primeira mensagem, ela aparece aqui.'))
+    return
+  }
+  for (const c of lista) {
+    const item = el('div', 'item' + (c.id === selecionada ? ' sel' : '') + (aguardandoVoce(c) ? ' espera' : ''))
+    item.tabIndex = 0
+    item.onclick = () => abrir(c.id)
+    item.onkeydown = (e) => e.key === 'Enter' && abrir(c.id)
+    item.append(el('div', 'avatar', iniciais(c.nome)))
+    const meio = el('div', 'meio')
+    const l1 = el('div', 'linha1')
+    l1.append(el('span', 'nome', c.nome), el('span', 'hora', quando(c.ultima.created_at)))
+    const quem = c.ultima.direction === 'in' ? '' : c.ultima.author === 'djonei' ? 'Você: ' : 'Robô: '
+    const selos = el('div', 'selos')
+    selos.append(el('span', 'selo', FASES[c.fase] ?? c.fase))
+    if (c.pausado) selos.append(el('span', 'selo voce', aguardandoVoce(c) ? 'responder' : 'com você'))
+    if (c.teste) selos.append(el('span', 'selo', 'teste'))
+    meio.append(l1, el('div', 'previa', quem + c.ultima.body.replace(/\s+/g, ' ')), selos)
+    item.append(meio)
+    itens.append(item)
+  }
+}
+
+async function carregarLista() {
+  try {
+    conversas = await api('/api/conversas')
+    desenharLista()
+  } catch { /* robô desligado: o status mostra */ }
+}
+
+async function abrir(id) {
+  selecionada = id
+  desenharLista()
+  await carregarConversa(true)
+}
+
+async function carregarConversa(rolar) {
+  if (!selecionada) return
+  const area = $('conversa')
+  const antes = area.querySelector('.mensagens')
+  const noFim = !antes || antes.scrollHeight - antes.scrollTop - antes.clientHeight < 60
+  const rascunho = area.querySelector('textarea')?.value ?? ''
+  let d
+  try { d = await api('/api/conversa?id=' + encodeURIComponent(selecionada)) } catch { return }
+  detalhe = d
+  area.replaceChildren()
+
+  const cab = el('div', 'cab')
+  cab.append(el('div', 'avatar', iniciais(d.nome)))
+  const info = el('div', 'info')
+  info.append(el('div', 'nome', d.nome))
+  const sub = el('div', 'sub')
+  sub.append(`${FASES[d.fase] ?? d.fase} · ${d.telefone ?? ''}${d.teste ? ' · teste' : ''}`)
+  if (d.demo) {
+    sub.append(' · ')
+    const a = el('a', null, 'ver demonstração')
+    a.href = `https://www.meunegocio.vip/${d.demo}?interno=1`
+    a.target = '_blank'
+    sub.append(a)
+  }
+  info.append(sub)
+  const alternar = el('button', 'botao ' + (d.pausado ? 'verde' : 'ambar'), d.pausado ? 'Devolver ao robô' : 'Assumir conversa')
+  alternar.onclick = async () => {
+    alternar.disabled = true
+    try { await api('/api/robo', { id: d.id, pausado: !d.pausado }) } catch (e) { alert(e.message) }
+  }
+  cab.append(info, alternar)
+  area.append(cab)
+
+  if (d.pausado) area.append(el('div', 'faixa', 'Conversa com você: o robô não responde este contato até você devolver.'))
+  if (d.notas) {
+    const n = el('details', 'notas')
+    n.append(el('summary', null, 'Anotações'), el('pre', null, d.notas))
+    area.append(n)
+  }
+
+  const msgs = el('div', 'mensagens')
+  let ultimoDia = ''
+  for (const m of d.mensagens) {
+    const dd = dia(m.created_at)
+    if (dd !== ultimoDia) { msgs.append(el('div', 'dia', dd)); ultimoDia = dd }
+    const tipo = m.direction === 'in' ? 'in' : m.author === 'djonei' ? 'djonei' : 'robo'
+    const b = el('div', 'bolha ' + tipo)
+    if (tipo !== 'in') b.append(el('div', 'autor', tipo === 'robo' ? 'robô' : 'você'))
+    b.append(document.createTextNode(m.body))
+    b.append(el('span', 'rodape', hora(m.created_at)))
+    msgs.append(b)
+  }
+  area.append(msgs)
+
+  const erro = el('div', 'erro')
+  const caixa = el('form', 'escrever')
+  const texto = el('textarea')
+  texto.rows = 1
+  texto.value = rascunho
+  texto.placeholder = d.pausado ? 'Escreva uma mensagem' : 'Escreva uma mensagem (o robô deixa esta conversa com você)'
+  texto.oninput = () => { texto.style.height = 'auto'; texto.style.height = texto.scrollHeight + 'px' }
+  texto.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); caixa.requestSubmit() } }
+  const enviar = el('button', 'botao verde', 'Enviar')
+  caixa.onsubmit = async (e) => {
+    e.preventDefault()
+    const t = texto.value.trim()
+    if (!t) return
+    enviar.disabled = true
+    erro.textContent = ''
+    try { await api('/api/enviar', { id: d.id, texto: t }); texto.value = '' }
+    catch (err) { erro.textContent = 'Não enviou: ' + err.message }
+    finally { enviar.disabled = false }
+  }
+  caixa.append(texto, enviar)
+  area.append(caixa, erro)
+  if (rolar || noFim) msgs.scrollTop = msgs.scrollHeight
+  else msgs.scrollTop = antes.scrollTop
+  if (rascunho) texto.focus()
+}
+
+let pendente = null
+function atualizar() {
+  clearTimeout(pendente)
+  pendente = setTimeout(() => { carregarLista(); carregarConversa(false); carregarEstado() }, 300)
+}
+
+$('busca').oninput = desenharLista
+$('filtros').onclick = (e) => {
+  const f = e.target.dataset?.f
+  if (!f) return
+  filtro = f
+  for (const b of $('filtros').children) b.classList.toggle('ativo', b.dataset.f === f)
+  desenharLista()
+}
+
+function ouvir() {
+  const fonte = new EventSource('/api/eventos')
+  fonte.onmessage = atualizar
+  fonte.onerror = () => { carregarEstado() }
+}
+
+carregarEstado(); carregarLista(); ouvir()
+setInterval(() => { carregarEstado(); carregarLista() }, 30000)
+</script>
+</body>
+</html>

@@ -2,7 +2,8 @@
 cd /d "%~dp0"
 call _node24.cmd || exit /b 1
 title Robo de prospeccao - meunegocio.vip
-echo Para parar o robo: feche esta janela ou tecle Ctrl+C.
+echo Robo de prospeccao. A janela de conversas abre sozinha.
+echo Para desligar o robo: feche esta janela.
 echo.
 node --env-file=.env src\index.js
-pause
+if errorlevel 1 pause

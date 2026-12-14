@@ -7,7 +7,7 @@ Roda no computador do Djonei, conectado ao WhatsApp como um aparelho a mais (com
 - Primeiras mensagens: até `LIMITE_DIA` por dia, em horário comercial, com 12 a 30 minutos entre elas. Acompanhamentos 3 e 7 dias depois; sem resposta, marca "Perdido".
 - Quando as regras mandam, passa a conversa para o Djonei: avisa na conversa "você mesmo" do WhatsApp e para de responder aquele contato.
 - Se o Djonei escrever pelo celular numa conversa de prospecção, o robô para de responder ela.
-- Comandos na conversa "você mesmo": `pausar <nome>` e `retomar <nome>`.
+- Comandos na conversa "você mesmo": `pausar <nome>` e `retomar <nome>` (ou pelos botões da janela de conversas).
 
 ## Modos (arquivo `.env`)
 
@@ -18,6 +18,13 @@ Roda no computador do Djonei, conectado ao WhatsApp como um aparelho a mais (com
 
 1. `1-instalar.cmd`: instala e pede a chave secreta do Supabase.
 2. `2-entrar-no-claude.cmd`: login do Claude só para o robô (conta pessoal).
-3. `3-iniciar-robo.cmd`: na primeira vez, mostra o QR code para conectar o WhatsApp.
+3. `3-iniciar-robo.cmd`: liga o robô e abre a janela de conversas (Chrome em modo aplicativo). Na primeira vez, a janela mostra o QR code para conectar o WhatsApp.
+4. `4-criar-atalho.cmd`: cria o atalho "Robo de prospeccao" na área de trabalho (liga o robô com o terminal minimizado).
+
+## Janela de conversas
+
+Endereço local `http://127.0.0.1:3210`, só deste computador. Mostra apenas as conversas de prospecção, atualiza na hora,
+permite escrever (a mensagem sai do WhatsApp do Djonei e o robô deixa a conversa com ele) e devolver a conversa ao robô.
+Clicar no atalho com o robô já ligado só reabre a janela.
 
 Para atualizar: `git pull` na pasta do projeto e iniciar de novo.
