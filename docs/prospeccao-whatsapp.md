@@ -11,7 +11,8 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 ## Limites
 
 - Primeiras mensagens: no máximo 10 por dia, com pelo menos 10 minutos entre uma e outra.
-- Horário: segunda a sexta, 9h às 18h; sábado, 9h às 12h. Nada em domingo e feriado.
+- Horário das primeiras mensagens e dos acompanhamentos: segunda a sexta, 9h às 18h; sábado, 9h às 12h. Nada em domingo e feriado.
+- Quem respondeu recebe resposta na hora, todos os dias, das 8h às 21h (o robô controla isso). Nunca deixar de responder alegando horário.
 - Sem resposta: até 2 acompanhamentos (3 e 7 dias depois da primeira mensagem). Depois disso, fase "Perdido", motivo "Não respondeu".
 - Resposta negativa ou pedido para parar: agradecer em uma frase, encerrar e nunca mais escrever. Fase "Perdido" com o motivo.
 - Escrever só para negócios cadastrados no painel de prospecção (https://www.meunegocio.vip/prospeccao) e só pelo número de vendas.
@@ -39,8 +40,13 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - O cliente agenda pelo celular informando só nome e telefone, sem baixar aplicativo e sem criar conta.
 - Quem não usa o site continua ligando ou mandando mensagem; o dono marca pelo painel e o horário fica reservado do mesmo jeito.
 - Explicação completa, com preços e perguntas comuns: meunegocio.vip/[slug]/como-funciona
+- Os nomes de profissionais, os serviços e os preços da demonstração são exemplos, montados a partir do que é público no Google (nome do negócio, endereço, avaliações). No site de verdade, o próprio dono cadastra a equipe, os serviços, os preços e os horários, e muda quando quiser.
+- Nada foi publicado nem divulgado em nome do negócio: a demonstração só é vista por quem recebe o link.
 
 ## Passa para o Djonei antes de responder
+
+Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sobre os fatos acima, o robô responde.
+
 
 - Desconto, parcelamento, mensalidade ou qualquer condição diferente da tabela.
 - Prazo de entrega, contrato, nota fiscal, domínio próprio.

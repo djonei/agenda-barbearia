@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { execFile } from 'node:child_process'
 import path from 'node:path'
 import pino from 'pino'
 import qrcode from 'qrcode-terminal'
@@ -439,3 +440,14 @@ log(`Robô de prospecção do meunegocio.vip, modo ${config.modo.toUpperCase()}$
 abrirJanela()
 await conectar()
 setInterval(ciclo, 20_000)
+
+// Baixa os ajustes das regras (docs/prospeccao-whatsapp.md) sem precisar de git pull manual.
+// As regras valem na hora; mudança no código do robô só vale depois de religar.
+function atualizarRegras() {
+  execFile('git', ['pull', '--ff-only', '-q'], { cwd: path.resolve(PASTA, '..'), env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true }, (erro, saida, falha) => {
+    if (erro) return log('Não consegui baixar atualizações:', (falha || erro.message).trim().slice(0, 200))
+    if (saida.trim()) log('Atualizações baixadas.', saida.includes('robo-whatsapp/') ? 'Religue o robô para aplicar as mudanças no código.' : '')
+  })
+}
+atualizarRegras()
+setInterval(atualizarRegras, 5 * 60_000)
