@@ -65,6 +65,8 @@ export default async function BusinessHomePage({
         .order('price')
     : { data: [] }
   const serviceList = (services || []) as Service[]
+  // Sobre a foto da capa, um halo na cor do fundo garante a leitura do título e do subtítulo
+  const sombra = business.background_url ? '0 0 14px var(--color-bg), 0 0 4px var(--color-bg)' : undefined
 
   return (
     <main className="relative isolate min-h-dvh flex flex-col">
@@ -81,11 +83,11 @@ export default async function BusinessHomePage({
       <section className="px-4 pt-8 pb-6 max-w-3xl mx-auto w-full text-center">
         <h1
           className="text-5xl mb-2 tracking-wide"
-          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
+          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)', textShadow: sombra }}
         >
           Agende seu horário
         </h1>
-        <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
+        <p className="text-sm" style={{ color: 'var(--color-gray)', textShadow: sombra }}>
           {business.tagline ? `${business.tagline.replace(/[.!?…\s]+$/, '')}. ` : ''}{barberList.length > 1 ? 'Escolha com quem você quer ser atendido.' : 'Escolha o serviço para começar.'}
         </p>
       </section>
