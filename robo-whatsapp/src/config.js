@@ -22,7 +22,7 @@ export const config = {
   modelo: process.env.CLAUDE_MODELO?.trim() || 'sonnet',
   site: 'https://www.meunegocio.vip',
   /** Espera depois da última mensagem do cliente antes de responder (ele pode mandar várias seguidas). */
-  esperaRespostaMs: 40_000,
+  esperaRespostaMs: 20_000,
   /** Intervalo entre primeiras mensagens no modo real (aleatório entre os dois). */
   intervaloPrimeiraMin: [12, 30],
 }

@@ -447,7 +447,7 @@ try {
 log(`Robô de prospecção do meunegocio.vip, modo ${config.modo.toUpperCase()}${config.modo === 'teste' ? ' (só prospects de teste, a qualquer hora)' : ''}.`)
 abrirJanela()
 await conectar()
-setInterval(ciclo, 20_000)
+setInterval(ciclo, 10_000)
 
 // Baixa os ajustes das regras (docs/prospeccao-whatsapp.md) sem precisar de git pull manual.
 // As regras valem na hora; mudança no código do robô só vale depois de religar.
