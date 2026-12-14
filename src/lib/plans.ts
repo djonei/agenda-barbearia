@@ -18,8 +18,8 @@ export interface Plano {
 
 export const PLANOS: Plano[] = [
   { equipe: 'Até 2 profissionais', limite: 2, preco: 297 },
-  { equipe: '3 a 5 profissionais', limite: 5, preco: 597 },
-  { equipe: '6 a 10 profissionais', limite: 10, preco: 797 },
+  { equipe: '3 a 5 profissionais', limite: 5, preco: 447 },
+  { equipe: '6 a 10 profissionais', limite: 10, preco: 597 },
 ]
 
 export const renovacao = (preco: number) => Math.round(preco * RENEWAL_RATE * 100) / 100
