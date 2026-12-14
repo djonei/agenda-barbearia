@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   { href: '/admin/agenda', label: 'Agenda', icon: CalendarIcon },
   { href: '/admin/servicos', label: 'Serviços', icon: ScissorsIcon },
   { href: '/admin/equipe', label: 'Equipe', icon: TeamIcon },
-  { href: '/admin/configuracoes', label: 'Config', icon: SettingsIcon },
+  { href: '/admin/configuracoes', label: 'Meu site', icon: SettingsIcon },
 ]
 
 export default function AdminShell({ me, children }: Props) {

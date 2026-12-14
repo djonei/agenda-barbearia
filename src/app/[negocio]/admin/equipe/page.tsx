@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { useBusiness } from '@/components/business-context'
+import { useBusiness, useTenantHref } from '@/components/business-context'
 import { getMembershipFor } from '@/lib/staff'
 import type { Barber } from '@/lib/types'
 
@@ -22,8 +24,10 @@ export default function EquipePage() {
 
   const [members, setMembers] = useState<Member[]>([])
   const [isOwner, setIsOwner] = useState(false)
+  const [myBarberId, setMyBarberId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [editing, setEditing] = useState<Member | null>(null)
+  const router = useRouter()
+  const href = useTenantHref()
   const [showNew, setShowNew] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -40,6 +44,7 @@ export default function EquipePage() {
         .order('name'),
     ])
     setIsOwner(membership?.role === 'owner')
+    setMyBarberId(membership?.barber_id ?? null)
     setMembers((res.data || []) as Member[])
     setLoading(false)
   }, [supabase, business.id])
@@ -184,11 +189,12 @@ export default function EquipePage() {
                   </p>
                 </div>
 
-                {isOwner && (
+                {(isOwner || m.id === myBarberId) && (
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <button
-                      onClick={() => { setNotice(null); setEditing(m) }}
+                    <Link
+                      href={href(`/admin/equipe/${m.id}`)}
                       aria-label={`Editar ${m.name}`}
+                      title="Dados, foto e horários"
                       className="p-2 rounded-lg"
                       style={{ color: 'var(--color-accent)', border: '1px solid var(--color-border)' }}
                     >
@@ -196,7 +202,8 @@ export default function EquipePage() {
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                       </svg>
-                    </button>
+                    </Link>
+                    {isOwner && (
                     <button
                       onClick={() => toggleActive(m)}
                       disabled={busyId === m.id}
@@ -205,7 +212,8 @@ export default function EquipePage() {
                     >
                       {m.active ? 'Desativar' : 'Ativar'}
                     </button>
-                    {!isOwnerRow && (
+                    )}
+                    {isOwner && !isOwnerRow && (
                       <button
                         onClick={() => remove(m)}
                         disabled={busyId === m.id}
@@ -229,7 +237,7 @@ export default function EquipePage() {
       )}
 
       <p className="text-xs mt-6" style={{ color: 'var(--color-gray)' }}>
-        Foto e horários de cada pessoa ficam em Config; serviços e preços, em Serviços.
+        Toque no lápis para mudar dados, foto e horários de atendimento. Serviços e preços ficam em Serviços.
       </p>
 
       {showNew && (
@@ -238,18 +246,8 @@ export default function EquipePage() {
           label={label}
           members={members.filter((m) => m.active)}
           onClose={() => setShowNew(false)}
-          onSaved={(msg) => { setShowNew(false); setNotice(msg); fetchData() }}
+          onCreated={(id) => router.push(href(`/admin/equipe/${id}`))}
           limitMessage={limitMessage}
-        />
-      )}
-      {editing && (
-        <MemberModal
-          businessId={business.id}
-          label={label}
-          member={editing}
-          members={[]}
-          onClose={() => setEditing(null)}
-          onSaved={(msg) => { setEditing(null); setNotice(msg); fetchData() }}
         />
       )}
     </div>
@@ -267,26 +265,21 @@ function Tag({ children }: { children: React.ReactNode }) {
 function MemberModal({
   businessId,
   label,
-  member,
   members,
   onClose,
-  onSaved,
+  onCreated,
   limitMessage,
 }: {
   businessId: string
   label: string
-  member?: Member
   members: Member[]
   onClose: () => void
-  onSaved: (message: string) => void
+  onCreated: (id: string) => void
   limitMessage?: string
 }) {
   const supabase = createClient()
-  const isEditing = !!member
-  const ownerAccess = member?.staff?.role === 'owner'
-
-  const [name, setName] = useState(member?.name || '')
-  const [email, setEmail] = useState(member?.staff?.email || '')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [copyFrom, setCopyFrom] = useState<string>(members[0]?.id || '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -298,55 +291,24 @@ function MemberModal({
     if (cleanEmail && !EMAIL_RE.test(cleanEmail)) { setError('E-mail inválido.'); return }
     setSaving(true)
     setError(null)
-
-    try {
-      if (!isEditing) {
-        const { error: rpcError } = await supabase.rpc('add_professional', {
-          p_business: businessId,
-          p_name: cleanName,
-          p_email: cleanEmail || null,
-          p_copy_from: copyFrom || null,
-        })
-        if (rpcError) throw rpcError
-        onSaved(`${cleanName} foi adicionado e já aparece no site, com horário padrão (seg–sex 9h–19h, sáb 9h–17h). Ajuste em Config se precisar.`)
-        return
-      }
-
-      const m = member!
-      if (cleanName !== m.name) {
-        const { error: e } = await supabase.from('barbers').update({ name: cleanName }).eq('id', m.id)
-        if (e) throw e
-      }
-
-      if (!ownerAccess && cleanEmail !== (m.staff?.email || '')) {
-        if (m.staff_id && cleanEmail) {
-          const { error: e } = await supabase.from('business_staff').update({ email: cleanEmail }).eq('id', m.staff_id)
-          if (e) throw e
-        } else if (m.staff_id && !cleanEmail) {
-          const { error: e1 } = await supabase.from('barbers').update({ staff_id: null }).eq('id', m.id)
-          if (e1) throw e1
-          await supabase.from('business_staff').delete().eq('id', m.staff_id).eq('role', 'staff')
-        } else if (cleanEmail) {
-          const { data, error: e1 } = await supabase
-            .from('business_staff')
-            .insert({ business_id: businessId, email: cleanEmail, role: 'staff' })
-            .select('id')
-            .single()
-          if (e1) throw e1
-          const { error: e2 } = await supabase.from('barbers').update({ staff_id: data.id }).eq('id', m.id)
-          if (e2) throw e2
-        }
-      }
-      onSaved(`${cleanName} foi atualizado.`)
-    } catch (e) {
-      const code = (e as { code?: string })?.code
+    const { data, error: rpcError } = await supabase.rpc('add_professional', {
+      p_business: businessId,
+      p_name: cleanName,
+      p_email: cleanEmail || null,
+      p_copy_from: copyFrom || null,
+    })
+    if (rpcError || !data) {
+      const code = rpcError?.code
       setError(
         code === '23505' ? 'Esse e-mail já tem acesso a este painel.'
           : code === 'PL001' ? (limitMessage ?? 'Limite do plano atingido.')
           : 'Não foi possível salvar. Tente novamente.',
       )
       setSaving(false)
+      return
     }
+    // Abre a página da pessoa, para conferir foto e horários
+    onCreated(data as string)
   }
 
   const inputStyle = {
@@ -363,7 +325,7 @@ function MemberModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-2xl tracking-wide mb-4" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-          {isEditing ? `Editar ${label.toLowerCase()}` : `Adicionar ${label.toLowerCase()}`}
+          Adicionar {label.toLowerCase()}
         </h2>
 
         <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Nome (como aparece no site)</label>
@@ -383,18 +345,15 @@ function MemberModal({
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          disabled={ownerAccess}
           placeholder="pessoa@gmail.com"
-          className="w-full rounded-xl px-4 py-3 text-sm mb-1 outline-none disabled:opacity-60"
+          className="w-full rounded-xl px-4 py-3 text-sm mb-1 outline-none"
           style={inputStyle}
         />
         <p className="text-[11px] mb-4" style={{ color: 'var(--color-gray)' }}>
-          {ownerAccess
-            ? 'Este é o acesso do dono e não pode ser alterado aqui.'
-            : 'Com e-mail, a pessoa entra com a conta Google dela e vê a agenda. Sem e-mail, só aparece no site.'}
+          Com e-mail, a pessoa entra com a conta Google dela e vê a agenda. Sem e-mail, só aparece no site.
         </p>
 
-        {!isEditing && members.length > 0 && (
+        {members.length > 0 && (
           <>
             <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Serviços e preços</label>
             <select
@@ -431,7 +390,7 @@ function MemberModal({
             className="flex-1 rounded-xl py-3 text-sm font-semibold disabled:opacity-60"
             style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
           >
-            {saving ? 'Salvando…' : 'Salvar'}
+            {saving ? 'Salvando…' : 'Adicionar'}
           </button>
         </div>
       </div>

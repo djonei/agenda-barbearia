@@ -1,0 +1,554 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { useBusiness, useTenantHref } from '@/components/business-context'
+import { getMembershipFor, type StaffMembership } from '@/lib/staff'
+import { DAY_NAMES } from '@/lib/constants'
+import type { Barber, BarberSchedule } from '@/lib/types'
+
+interface Member extends Barber {
+  staff: { email: string; role: 'owner' | 'staff' } | null
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * Página de um profissional: dados (só o dono), foto e horários de atendimento.
+ * O dono edita qualquer pessoa; quem não é dono só abre a própria página.
+ */
+export default function ProfissionalPage() {
+  const { id } = useParams<{ id: string }>()
+  const [supabase] = useState(() => createClient())
+  const business = useBusiness()
+  const href = useTenantHref()
+  const label = business.staff_label || 'Profissional'
+
+  const [member, setMember] = useState<Member | null>(null)
+  const [membership, setMembership] = useState<StaffMembership | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [versao, setVersao] = useState(0)
+
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const [m, res] = await Promise.all([
+        getMembershipFor(supabase, business.id),
+        supabase
+          .from('barbers')
+          .select('*, staff:business_staff(email, role)')
+          .eq('id', id)
+          .eq('business_id', business.id)
+          .maybeSingle(),
+      ])
+      if (!vivo) return
+      setMembership(m)
+      setMember((res.data as Member) ?? null)
+      setLoading(false)
+    })()
+    return () => { vivo = false }
+  }, [supabase, business.id, id, versao])
+
+  const isOwner = membership?.role === 'owner'
+  const isSelf = !!membership?.barber_id && membership.barber_id === id
+
+  const voltar = (
+    <Link href={href('/admin/equipe')} className="inline-flex items-center gap-1 text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+      Equipe
+    </Link>
+  )
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <span className="inline-block w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (!member || (!isOwner && !isSelf)) {
+    return (
+      <div className="px-4 py-4 max-w-3xl mx-auto">
+        {voltar}
+        <p className="rounded-xl p-6 text-center text-sm" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-gray)' }}>
+          {member ? 'Você só pode editar o seu próprio cadastro.' : `${label} não encontrado.`}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="px-4 py-4 max-w-3xl mx-auto pb-32">
+      {voltar}
+      <div className="flex items-center gap-2 mb-6 flex-wrap">
+        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+          {member.name}
+        </h1>
+        {member.staff?.role === 'owner' && <Tag>DONO</Tag>}
+        {!member.active && <Tag>INATIVO</Tag>}
+      </div>
+
+      <Foto member={member} onChange={(url) => setMember({ ...member, avatar_url: url })} />
+
+      {isOwner && <Dados key={versao} member={member} onSaved={() => setVersao((v) => v + 1)} />}
+
+      <Horarios barberId={member.id} />
+
+      <Link
+        href={href('/admin/bloqueios')}
+        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+        style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        Folgas e bloqueios
+      </Link>
+    </div>
+  )
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--color-faint)', color: 'var(--color-gray)' }}>
+      {children}
+    </span>
+  )
+}
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-3 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+const inputStyle = {
+  backgroundColor: 'var(--color-surface-2)',
+  border: '1px solid var(--color-border)',
+  color: 'var(--color-text)',
+}
+
+/* ---------- Foto ---------- */
+
+// Reduz a imagem para no máximo maxSize × maxSize, em WebP
+async function resizeImage(file: File, maxSize = 256): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const canvas = document.createElement('canvas')
+      let { width, height } = img
+      if (width > height) {
+        if (width > maxSize) { height = Math.round((height * maxSize) / width); width = maxSize }
+      } else {
+        if (height > maxSize) { width = Math.round((width * maxSize) / height); height = maxSize }
+      }
+      canvas.width = width
+      canvas.height = height
+      canvas.getContext('2d')!.drawImage(img, 0, 0, width, height)
+      canvas.toBlob(
+        (blob) => { if (blob) resolve(blob); else reject(new Error('Falha ao converter imagem')) },
+        'image/webp',
+        0.85,
+      )
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Falha ao carregar imagem')) }
+    img.src = url
+  })
+}
+
+function Foto({ member, onChange }: { member: Member; onChange: (url: string) => void }) {
+  const [supabase] = useState(() => createClient())
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function enviar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setEnviando(true)
+    setErro(null)
+    try {
+      const resized = await resizeImage(file)
+      const path = `${member.id}/${Date.now()}.webp`
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, resized, { contentType: 'image/webp', upsert: true })
+      if (upErr) throw upErr
+      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
+      const { error: updErr } = await supabase.from('barbers').update({ avatar_url: publicUrl }).eq('id', member.id)
+      if (updErr) throw updErr
+      onChange(publicUrl)
+    } catch {
+      setErro('Erro ao enviar a foto. Tente novamente.')
+    } finally {
+      setEnviando(false)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  return (
+    <Secao titulo="Foto">
+      <div className="flex items-center gap-4">
+        <div
+          className="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-3xl font-bold flex-shrink-0"
+          style={{ backgroundColor: 'var(--color-surface-2)', border: '2px solid var(--color-primary)', color: 'var(--color-accent)' }}
+        >
+          {member.avatar_url ? (
+            <Image src={member.avatar_url} alt={member.name} width={80} height={80} className="object-cover w-full h-full" />
+          ) : (
+            member.name.charAt(0).toUpperCase()
+          )}
+        </div>
+        <div>
+          <button
+            onClick={() => inputRef.current?.click()}
+            disabled={enviando}
+            className="rounded-xl px-4 py-2 text-xs font-semibold min-h-[40px] disabled:opacity-60"
+            style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+          >
+            {enviando ? 'Enviando…' : member.avatar_url ? 'Trocar foto' : 'Enviar foto'}
+          </button>
+          <p className="text-[11px] mt-1" style={{ color: 'var(--color-gray)' }}>Aparece no site, no cartão de quem atende.</p>
+          {erro && <p className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{erro}</p>}
+        </div>
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={enviar} />
+      </div>
+    </Secao>
+  )
+}
+
+/* ---------- Dados (só o dono) ---------- */
+
+function Dados({ member, onSaved }: { member: Member; onSaved: () => void }) {
+  const [supabase] = useState(() => createClient())
+  const ownerAccess = member.staff?.role === 'owner'
+  const [name, setName] = useState(member.name)
+  const [email, setEmail] = useState(member.staff?.email || '')
+  const [saving, setSaving] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvo, setSalvo] = useState(false)
+  const mudou = name.trim() !== member.name || email.trim().toLowerCase() !== (member.staff?.email || '')
+
+  async function salvar() {
+    const cleanName = name.trim()
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanName) { setErro('Informe o nome.'); return }
+    if (cleanEmail && !EMAIL_RE.test(cleanEmail)) { setErro('E-mail inválido.'); return }
+    setSaving(true)
+    setErro(null)
+    setSalvo(false)
+    try {
+      if (cleanName !== member.name) {
+        const { error } = await supabase.from('barbers').update({ name: cleanName }).eq('id', member.id)
+        if (error) throw error
+      }
+      if (!ownerAccess && cleanEmail !== (member.staff?.email || '')) {
+        if (member.staff_id && cleanEmail) {
+          const { error } = await supabase.from('business_staff').update({ email: cleanEmail }).eq('id', member.staff_id)
+          if (error) throw error
+        } else if (member.staff_id && !cleanEmail) {
+          const { error } = await supabase.from('barbers').update({ staff_id: null }).eq('id', member.id)
+          if (error) throw error
+          await supabase.from('business_staff').delete().eq('id', member.staff_id).eq('role', 'staff')
+        } else if (cleanEmail) {
+          const { data, error } = await supabase
+            .from('business_staff')
+            .insert({ business_id: member.business_id, email: cleanEmail, role: 'staff' })
+            .select('id')
+            .single()
+          if (error) throw error
+          const { error: e2 } = await supabase.from('barbers').update({ staff_id: data.id }).eq('id', member.id)
+          if (e2) throw e2
+        }
+      }
+      setSalvo(true)
+      onSaved()
+    } catch (e) {
+      const code = (e as { code?: string })?.code
+      setErro(code === '23505' ? 'Esse e-mail já tem acesso a este painel.' : 'Não foi possível salvar. Tente novamente.')
+    }
+    setSaving(false)
+  }
+
+  return (
+    <Secao titulo="Dados">
+      <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Nome (como aparece no site)</label>
+      <input
+        value={name}
+        onChange={(e) => { setName(e.target.value); setSalvo(false) }}
+        maxLength={60}
+        className="w-full rounded-xl px-4 py-3 text-sm mb-4 outline-none"
+        style={inputStyle}
+      />
+      <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>E-mail de acesso ao painel (opcional)</label>
+      <input
+        type="email"
+        value={email}
+        onChange={(e) => { setEmail(e.target.value); setSalvo(false) }}
+        disabled={ownerAccess}
+        placeholder="pessoa@gmail.com"
+        className="w-full rounded-xl px-4 py-3 text-sm mb-1 outline-none disabled:opacity-60"
+        style={inputStyle}
+      />
+      <p className="text-[11px] mb-3" style={{ color: 'var(--color-gray)' }}>
+        {ownerAccess
+          ? 'Este é o acesso do dono e não pode ser alterado aqui.'
+          : 'Com e-mail, a pessoa entra com a conta Google dela, vê a agenda e ajusta a própria foto e os horários. Sem e-mail, só aparece no site.'}
+      </p>
+      {erro && (
+        <p className="text-xs mb-3 px-3 py-2 rounded-lg" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>{erro}</p>
+      )}
+      <div className="flex items-center gap-3">
+        <button
+          onClick={salvar}
+          disabled={saving || !mudou}
+          className="rounded-xl px-6 py-2 text-sm font-semibold min-h-[40px] disabled:opacity-50"
+          style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+        >
+          {saving ? 'Salvando…' : 'Salvar dados'}
+        </button>
+        {salvo && <span className="text-xs" style={{ color: 'var(--color-gray)' }}>Salvo.</span>}
+      </div>
+    </Secao>
+  )
+}
+
+/* ---------- Horários de atendimento ---------- */
+
+// start_time / end_time do dia derivam dos períodos da manhã e da tarde
+function computeStartEnd(s: Partial<BarberSchedule>): { start_time: string; end_time: string } {
+  const starts: string[] = []
+  const ends: string[] = []
+  if (s.morning_active && s.morning_start) starts.push(s.morning_start.substring(0, 5))
+  if (s.morning_active && s.morning_end) ends.push(s.morning_end.substring(0, 5))
+  if (s.afternoon_active && s.afternoon_start) starts.push(s.afternoon_start.substring(0, 5))
+  if (s.afternoon_active && s.afternoon_end) ends.push(s.afternoon_end.substring(0, 5))
+  const start_time = starts.length > 0 ? starts.reduce((a, b) => (a < b ? a : b)) : '09:00'
+  const end_time = ends.length > 0 ? ends.reduce((a, b) => (a > b ? a : b)) : '19:00'
+  return { start_time, end_time }
+}
+
+const TRACK = ['active', 'morning_active', 'morning_start', 'morning_end', 'afternoon_active', 'afternoon_start', 'afternoon_end', 'slot_duration_minutes', 'start_time', 'end_time'] as const
+
+function Horarios({ barberId }: { barberId: string }) {
+  const [supabase] = useState(() => createClient())
+  const [salvos, setSalvos] = useState<BarberSchedule[]>([])
+  const [locais, setLocais] = useState<BarberSchedule[]>([])
+  const [carregando, setCarregando] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [versao, setVersao] = useState(0)
+
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const { data } = await supabase.from('barber_schedules').select('*').eq('barber_id', barberId)
+      if (!vivo) return
+      const lista = (data || []) as BarberSchedule[]
+      setSalvos(lista)
+      setLocais(lista.map((s) => ({ ...s, ...computeStartEnd(s) })))
+      setCarregando(false)
+    })()
+    return () => { vivo = false }
+  }, [supabase, barberId, versao])
+
+  const alterado = locais.some((l) => {
+    const s = salvos.find((x) => x.id === l.id)
+    if (!s) return true
+    return TRACK.some((k) => String(l[k] ?? '').substring(0, 5) !== String(s[k] ?? '').substring(0, 5))
+  })
+
+  function alterar(dow: number, changes: Partial<BarberSchedule>) {
+    setLocais((prev) => {
+      const idx = prev.findIndex((s) => s.day_of_week === dow)
+      if (idx !== -1) {
+        const updated = { ...prev[idx], ...changes }
+        const next = [...prev]
+        next[idx] = { ...updated, ...computeStartEnd(updated) }
+        return next
+      }
+      const base: BarberSchedule = {
+        id: `new-${barberId}-${dow}`,
+        barber_id: barberId,
+        day_of_week: dow,
+        active: true,
+        morning_active: true,
+        morning_start: '09:00',
+        morning_end: '12:00',
+        afternoon_active: true,
+        afternoon_start: '13:00',
+        afternoon_end: '19:00',
+        slot_duration_minutes: 30,
+        start_time: '09:00',
+        end_time: '19:00',
+        ...changes,
+      }
+      return [...prev, { ...base, ...computeStartEnd(base) }]
+    })
+  }
+
+  async function salvar() {
+    setSaving(true)
+    setErro(null)
+    try {
+      for (const l of locais) {
+        const s = salvos.find((x) => x.id === l.id)
+        if (l.id.startsWith('new-')) {
+          const { id: _id, ...rest } = l // eslint-disable-line @typescript-eslint/no-unused-vars
+          const { error } = await supabase.from('barber_schedules').insert(rest)
+          if (error) throw error
+        } else if (s && TRACK.some((k) => String(l[k] ?? '').substring(0, 5) !== String(s[k] ?? '').substring(0, 5))) {
+          const { error } = await supabase.from('barber_schedules').update({
+            active: l.active,
+            morning_active: l.morning_active,
+            morning_start: l.morning_start,
+            morning_end: l.morning_end,
+            afternoon_active: l.afternoon_active,
+            afternoon_start: l.afternoon_start,
+            afternoon_end: l.afternoon_end,
+            slot_duration_minutes: l.slot_duration_minutes,
+            start_time: l.start_time,
+            end_time: l.end_time,
+          }).eq('id', l.id)
+          if (error) throw error
+        }
+      }
+      setVersao((v) => v + 1)
+    } catch {
+      setErro('Erro ao salvar. Tente novamente.')
+    }
+    setSaving(false)
+  }
+
+  return (
+    <Secao titulo="Horários de atendimento">
+      {carregando ? (
+        <div className="flex items-center justify-center py-8">
+          <span className="inline-block w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {[0, 1, 2, 3, 4, 5, 6].map((dow) => (
+            <DayScheduleRow key={dow} dayOfWeek={dow} schedule={locais.find((s) => s.day_of_week === dow)} onChange={(c) => alterar(dow, c)} />
+          ))}
+        </div>
+      )}
+
+      {alterado && (
+        <div
+          className="fixed bottom-16 md:bottom-0 left-0 md:left-60 right-0 z-30 flex items-center justify-between gap-3 px-4 md:px-6 py-3"
+          style={{ backgroundColor: 'var(--color-surface)', borderTop: '1px solid var(--color-border)', boxShadow: '0 -4px 24px rgba(0,0,0,0.3)' }}
+        >
+          <p className="text-xs md:text-sm" style={{ color: erro ? 'var(--color-error)' : 'var(--color-gray)' }}>
+            {erro ?? 'Horários alterados.'}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { setLocais(salvos.map((s) => ({ ...s, ...computeStartEnd(s) }))); setErro(null) }}
+              className="px-4 py-2 rounded-xl text-sm min-h-[40px]"
+              style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}
+            >
+              Descartar
+            </button>
+            <button
+              onClick={salvar}
+              disabled={saving}
+              className="px-5 py-2 rounded-xl text-sm font-semibold min-h-[40px] disabled:opacity-60"
+              style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+            >
+              {saving ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        </div>
+      )}
+    </Secao>
+  )
+}
+
+function DayScheduleRow({
+  dayOfWeek,
+  schedule,
+  onChange,
+}: {
+  dayOfWeek: number
+  schedule: BarberSchedule | undefined
+  onChange: (changes: Partial<BarberSchedule>) => void
+}) {
+  const active = schedule?.active ?? false
+  const morningActive = schedule?.morning_active ?? true
+  const afternoonActive = schedule?.afternoon_active ?? true
+  const campo = 'w-full rounded-lg px-2 py-1.5 text-xs outline-none'
+  const campoStyle = { backgroundColor: 'var(--color-surface-3)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
+
+  const periodo = (
+    titulo: string,
+    ativo: boolean,
+    chaveAtivo: 'morning_active' | 'afternoon_active',
+    chaveInicio: 'morning_start' | 'afternoon_start',
+    chaveFim: 'morning_end' | 'afternoon_end',
+    padraoInicio: string,
+    padraoFim: string,
+  ) => (
+    <div className="rounded-lg p-2" style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', opacity: ativo ? 1 : 0.5 }}>
+      <label className="flex items-center gap-2 cursor-pointer mb-2">
+        <input type="checkbox" checked={ativo} onChange={(e) => onChange({ [chaveAtivo]: e.target.checked })} className="w-3.5 h-3.5" />
+        <span className="text-xs font-medium" style={{ color: 'var(--color-gray)' }}>{titulo}</span>
+      </label>
+      {ativo && (
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[10px] mb-0.5" style={{ color: 'var(--color-gray)' }}>Início</label>
+            <input type="time" value={schedule?.[chaveInicio]?.substring(0, 5) ?? padraoInicio} onChange={(e) => onChange({ [chaveInicio]: e.target.value })} className={campo} style={campoStyle} />
+          </div>
+          <div>
+            <label className="block text-[10px] mb-0.5" style={{ color: 'var(--color-gray)' }}>Fim</label>
+            <input type="time" value={schedule?.[chaveFim]?.substring(0, 5) ?? padraoFim} onChange={(e) => onChange({ [chaveFim]: e.target.value })} className={campo} style={campoStyle} />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
+  return (
+    <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', opacity: active ? 1 : 0.6 }}>
+      <div className="flex items-center justify-between mb-2">
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={active} onChange={(e) => onChange({ active: e.target.checked })} className="w-4 h-4" />
+          <span className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{DAY_NAMES[dayOfWeek]}</span>
+        </label>
+        {active && (
+          <div className="flex items-center gap-1.5">
+            <label className="text-[10px]" style={{ color: 'var(--color-gray)' }}>Intervalo</label>
+            <select
+              value={schedule?.slot_duration_minutes ?? 30}
+              onChange={(e) => onChange({ slot_duration_minutes: parseInt(e.target.value) })}
+              className="rounded-lg px-2 py-1 text-xs outline-none"
+              style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+            >
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+            </select>
+          </div>
+        )}
+      </div>
+      {active && (
+        <div className="flex flex-col gap-2 mt-1">
+          {periodo('Manhã', morningActive, 'morning_active', 'morning_start', 'morning_end', '09:00', '12:00')}
+          {periodo('Tarde', afternoonActive, 'afternoon_active', 'afternoon_start', 'afternoon_end', '13:00', '19:00')}
+        </div>
+      )}
+    </div>
+  )
+}
