@@ -18,7 +18,7 @@ function CapaDoTopo({ url }: { url: string }) {
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 35%, transparent) 0%, color-mix(in srgb, var(--color-bg) 50%, transparent) 55%, var(--color-bg) 100%)',
+            'linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 40%, transparent) 0%, color-mix(in srgb, var(--color-bg) 62%, transparent) 50%, var(--color-bg) 100%)',
         }}
       />
     </div>
