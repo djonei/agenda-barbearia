@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 import { DAY_NAMES } from '@/lib/constants'
@@ -296,6 +297,8 @@ export default function ConfiguracoesPage() {
         </div>
       ) : (
         <>
+          <ModoAgendamento />
+
           {/* Bloqueios link */}
           <div className="mb-4">
             <Link
@@ -527,3 +530,98 @@ function DayScheduleRow({
   )
 }
 
+
+/* ---------- Como o cliente confirma o horário ---------- */
+
+function ModoAgendamento() {
+  const supabase = createClient()
+  const router = useRouter()
+  const business = useBusiness()
+  const [modo, setModo] = useState({ guest: business.booking_guest, account: business.booking_account })
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvo, setSalvo] = useState(false)
+
+  async function alterar(campo: 'guest' | 'account', valor: boolean) {
+    const novo = { ...modo, [campo]: valor }
+    if (!novo.guest && !novo.account) return
+    const anterior = modo
+    setModo(novo)
+    setSalvando(true)
+    setErro(null)
+    setSalvo(false)
+    const { error } = await supabase
+      .from('businesses')
+      .update({ booking_guest: novo.guest, booking_account: novo.account })
+      .eq('id', business.id)
+    setSalvando(false)
+    if (error) {
+      setModo(anterior)
+      setErro('Não foi possível salvar. Tente de novo.')
+      return
+    }
+    setSalvo(true)
+    router.refresh()
+  }
+
+  const opcoes = [
+    {
+      campo: 'guest' as const,
+      titulo: 'Só nome e telefone',
+      texto: 'O cliente escolhe o horário e informa o nome e o telefone. É o jeito mais rápido e o que menos faz o cliente desistir.',
+    },
+    {
+      campo: 'account' as const,
+      titulo: 'Com conta (Google ou e-mail e senha)',
+      texto: 'O cliente entra com a conta Google ou cria uma senha. Com conta, ele pode ver e cancelar os próprios horários pelo site.',
+    },
+  ]
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-1 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        Como o cliente confirma o horário
+      </h2>
+      <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+        Marque uma ou as duas opções. Com as duas, o cliente escolhe na hora de confirmar.
+      </p>
+      <div className="flex flex-col gap-2">
+        {opcoes.map((o) => {
+          const marcado = modo[o.campo]
+          const unico = marcado && !(o.campo === 'guest' ? modo.account : modo.guest)
+          return (
+            <label
+              key={o.campo}
+              className="flex items-start gap-3 rounded-xl p-4"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                border: `1px solid ${marcado ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                cursor: unico || salvando ? 'default' : 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={marcado}
+                disabled={unico || salvando}
+                onChange={(e) => alterar(o.campo, e.target.checked)}
+                className="mt-0.5 w-4 h-4 shrink-0"
+                style={{ accentColor: 'var(--color-primary)' }}
+              />
+              <span>
+                <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{o.titulo}</span>
+                <span className="block text-xs mt-0.5" style={{ color: 'var(--color-gray)' }}>{o.texto}</span>
+                {unico && (
+                  <span className="block text-[11px] mt-1" style={{ color: 'var(--color-gray)' }}>
+                    Para desmarcar esta, marque a outra antes.
+                  </span>
+                )}
+              </span>
+            </label>
+          )
+        })}
+      </div>
+      {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
+      {salvo && !erro && <p className="text-xs mt-2" style={{ color: 'var(--color-gray)' }}>Salvo.</p>}
+    </section>
+  )
+}

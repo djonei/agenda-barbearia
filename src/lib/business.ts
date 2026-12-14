@@ -35,6 +35,10 @@ export interface Business {
   /** Domínios .com.br livres na última consulta ao Registro.br. */
   domain_suggestions: string[] | null
   domains_checked_at: string | null
+  /** Cliente pode agendar informando só nome e telefone. */
+  booking_guest: boolean
+  /** Cliente pode agendar entrando com Google ou e-mail e senha. */
+  booking_account: boolean
 }
 
 export function isDemo(b: Pick<Business, 'status'>): boolean {

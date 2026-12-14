@@ -65,7 +65,7 @@ const INCLUSO = [
 const PERGUNTAS = [
   { p: 'Meu cliente precisa baixar aplicativo?', r: 'Não. Ele abre o link no celular e marca. Quem quiser pode adicionar o site à tela inicial, como um app.' },
   { p: 'Preciso de computador?', r: 'Não. O site e o painel de gestão funcionam no celular.' },
-  { p: 'Como o cliente confirma o horário?', r: 'Ele entra com a conta Google em um toque, ou com e-mail e senha. Assim você tem o nome e o contato de quem marcou, e ele pode ver ou cancelar os próprios horários.' },
+  { p: 'O cliente precisa criar conta para agendar?', r: 'Não. Ele escolhe o horário e informa só o nome e o telefone. Se você preferir, pode pedir que ele entre com a conta Google ou com e-mail e senha: aí ele também vê e cancela os próprios horários pelo site. Você escolhe isso no painel.' },
   { p: 'E o cliente que não se dá bem com tecnologia?', r: 'Ele continua marcando como hoje, por ligação ou WhatsApp. Você lança o horário no painel em poucos toques, só com o nome dele. O horário fica reservado e sai do site na hora, então ninguém marca por cima e toda a sua agenda fica num lugar só.' },
   { p: 'Posso mudar tudo depois?', r: 'Sim. Serviços, preços, horários, equipe e bloqueios ficam no seu painel, e você muda quando quiser.' },
   { p: 'Já tenho logo e fotos. Dá para usar?', r: 'Sim. As logos desta página foram criadas para quem ainda não tem. Se você já tem a sua, ou fotos do seu espaço, colocamos no site.' },
@@ -164,7 +164,7 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
             ['Abre o seu link', 'Pelo Instagram, pelo WhatsApp, pelo Google ou pelo QR code no balcão.'],
             [`Escolhe com quem`, `Vê os ${label}, os serviços de cada um e os preços.`],
             ['Escolhe dia e horário', 'Só aparecem horários livres. Nunca dá dois clientes no mesmo horário.'],
-            ['Confirma', 'Entra com a conta Google ou com e-mail e senha. Depois pode ver ou cancelar o horário.'],
+            ['Confirma', 'Informa o nome e o telefone, e pronto. O horário já aparece na sua agenda.'],
           ].map(([t, d], i) => (
             <li key={t} className="rounded-2xl p-5" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
               <Num n={i + 1} />

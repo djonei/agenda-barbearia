@@ -117,7 +117,7 @@ const PERGUNTAS = [
   },
   {
     p: 'O cliente precisa criar conta?',
-    r: 'Ele entra com a conta Google em um toque, ou com e-mail e senha. Assim você sabe quem marcou e tem o contato para avisar de qualquer mudança.',
+    r: 'Não. Ele informa só o nome e o telefone, e você fica com o contato para avisar de qualquer mudança. Se preferir, dá para pedir que o cliente entre com a conta Google ou com e-mail e senha.',
   },
   {
     p: 'Posso mudar preços, serviços e horários depois?',

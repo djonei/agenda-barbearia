@@ -25,7 +25,10 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
   const business = useBusiness()
   const href = useTenantHref()
   const isDemo = business.status === 'demo'
-  const [demoConfirmed, setDemoConfirmed] = useState(false)
+  const allowGuest = business.booking_guest
+  const allowAccount = business.booking_account
+  const [done, setDone] = useState(false)
+  const contatoNegocio = linkWhatsappNegocio(business.whatsapp || business.phone)
 
   const storageKey = `booking_pending_${barber.id}`
 
@@ -162,10 +165,49 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
     }
   }
 
-  async function confirmBooking() {
+  const loginHref = href(`/login?next=${encodeURIComponent(href(`/agendar/${barber.slug}`))}`)
+
+  function guardarPendente() {
+    if (selectedService && selectedDate && selectedTime) {
+      sessionStorage.setItem(storageKey, JSON.stringify({
+        serviceId: selectedService.id,
+        date: selectedDate,
+        time: selectedTime,
+      }))
+    }
+  }
+
+  async function confirmGuest(nome: string, telefone: string) {
+    if (!selectedService || !selectedDate || !selectedTime) return
     if (isDemo) {
       // Demonstração: simula a confirmação sem gravar nada
-      setDemoConfirmed(true)
+      setDone(true)
+      return
+    }
+    setConfirming(true)
+    setError(null)
+    const { error: rpcError } = await supabase.rpc('book_as_guest', {
+      p_barber: barber.id,
+      p_service: selectedService.id,
+      p_date: selectedDate,
+      p_start: selectedTime,
+      p_name: nome,
+      p_phone: telefone,
+    })
+    setConfirming(false)
+    if (rpcError) {
+      const motivo = rpcError.code === '23P01' ? 'horario_ocupado' : rpcError.message
+      setError(mensagemErroVisitante(motivo, business.name))
+      if (motivo === 'horario_ocupado' || motivo === 'horario_invalido') fetchSlots()
+      return
+    }
+    sessionStorage.removeItem(storageKey)
+    setDone(true)
+  }
+
+  async function confirmBooking() {
+    if (isDemo) {
+      setDone(true)
       return
     }
     if (!selectedService || !selectedDate || !selectedTime || !userId) return
@@ -208,7 +250,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
 
   // Auto-confirm after login redirect
   useEffect(() => {
-    if (pendingRestore && userId && !confirming && selectedService && selectedDate && selectedTime) {
+    if (pendingRestore && allowAccount && userId && !confirming && selectedService && selectedDate && selectedTime) {
       setPendingRestore(false)
       confirmBooking()
     }
@@ -483,60 +525,46 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
               </div>
             )}
 
-            {isDemo ? (
-              demoConfirmed ? (
-                <div
-                  className="mt-6 rounded-xl p-5 text-center"
-                  style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-primary)' }}
-                >
-                  <p className="text-lg font-semibold mb-1" style={{ color: 'var(--color-text)' }}>Agendamento confirmado!</p>
+            {done ? (
+              <div
+                className="mt-6 rounded-xl p-5 text-center"
+                style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-primary)' }}
+              >
+                <p className="text-lg font-semibold mb-1" style={{ color: 'var(--color-text)' }}>Agendamento confirmado!</p>
+                {isDemo ? (
                   <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
                     É assim que seu cliente vai agendar. Nesta demonstração nada foi gravado.
                   </p>
-                  <Link
-                    href={href()}
-                    className="inline-block mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold"
-                    style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
-                  >
-                    Voltar ao início
-                  </Link>
-                </div>
-              ) : (
-                <button
-                  onClick={confirmBooking}
-                  className="w-full mt-6 rounded-xl py-3 text-sm font-semibold transition-colors min-h-[48px]"
+                ) : (
+                  <>
+                    <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
+                      Te esperamos {formatDateDisplay(selectedDate).toLowerCase()}, às {selectedTime}.
+                    </p>
+                    <p className="text-sm mt-3" style={{ color: 'var(--color-gray)' }}>
+                      Precisa remarcar ou cancelar?{' '}
+                      {contatoNegocio ? (
+                        <a href={contatoNegocio} className="font-semibold underline" style={{ color: 'var(--color-accent)' }}>
+                          Fale com a {business.name}
+                        </a>
+                      ) : (
+                        <>Fale com a {business.name}.</>
+                      )}
+                    </p>
+                  </>
+                )}
+                <Link
+                  href={href()}
+                  className="inline-block mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold"
                   style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
                 >
-                  Confirmar agendamento
-                </button>
-              )
-            ) : checkingAuth ? (
+                  Voltar ao início
+                </Link>
+              </div>
+            ) : allowAccount && checkingAuth && !isDemo ? (
               <div className="mt-6 flex justify-center">
                 <span className="inline-block w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
               </div>
-            ) : !userId ? (
-              <div className="mt-6">
-                <p className="text-sm text-center mb-3" style={{ color: 'var(--color-gray)' }}>
-                  Você precisa estar logado para confirmar o agendamento.
-                </p>
-                <Link
-                  href={href(`/login?next=${encodeURIComponent(href(`/agendar/${barber.slug}`))}`)}
-                  onClick={() => {
-                    if (selectedService && selectedDate && selectedTime) {
-                      sessionStorage.setItem(storageKey, JSON.stringify({
-                        serviceId: selectedService.id,
-                        date: selectedDate,
-                        time: selectedTime,
-                      }))
-                    }
-                  }}
-                  className="block w-full text-center rounded-xl py-3 text-sm font-semibold min-h-[48px] leading-[48px]"
-                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
-                >
-                  Fazer login para confirmar
-                </Link>
-              </div>
-            ) : (
+            ) : allowAccount && userId && !isDemo ? (
               <button
                 onClick={confirmBooking}
                 disabled={confirming}
@@ -552,6 +580,44 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
                   'Confirmar agendamento'
                 )}
               </button>
+            ) : allowGuest ? (
+              <GuestForm
+                storageKey={`cliente_${business.slug}`}
+                confirming={confirming}
+                onSubmit={confirmGuest}
+                loginLink={allowAccount && !isDemo ? (
+                  <Link
+                    href={loginHref}
+                    onClick={guardarPendente}
+                    className="font-semibold underline"
+                    style={{ color: 'var(--color-accent)' }}
+                  >
+                    Entrar com a sua conta
+                  </Link>
+                ) : null}
+              />
+            ) : isDemo ? (
+              <button
+                onClick={() => setDone(true)}
+                className="w-full mt-6 rounded-xl py-3 text-sm font-semibold transition-colors min-h-[48px]"
+                style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+              >
+                Confirmar agendamento
+              </button>
+            ) : (
+              <div className="mt-6">
+                <p className="text-sm text-center mb-3" style={{ color: 'var(--color-gray)' }}>
+                  Entre com a sua conta para confirmar o agendamento.
+                </p>
+                <Link
+                  href={loginHref}
+                  onClick={guardarPendente}
+                  className="block w-full text-center rounded-xl py-3 text-sm font-semibold min-h-[48px] leading-[48px]"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                >
+                  Entrar para confirmar
+                </Link>
+              </div>
             )}
           </div>
         )}
@@ -561,6 +627,140 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
 }
 
 /* ---------- Sub-components ---------- */
+
+function linkWhatsappNegocio(numero: string | null): string | null {
+  if (!numero) return null
+  let d = numero.replace(/\D/g, '')
+  if (d.length === 10 || d.length === 11) d = `55${d}`
+  return d.length >= 12 ? `https://wa.me/${d}` : null
+}
+
+function mensagemErroVisitante(motivo: string, negocio: string): string {
+  switch (motivo) {
+    case 'horario_ocupado':
+      return 'Esse horário acabou de ser reservado por outra pessoa. Escolha outro horário.'
+    case 'horario_invalido':
+      return 'Esse horário não está mais disponível. Escolha outro horário.'
+    case 'telefone_invalido':
+      return 'Confira o telefone. Coloque o DDD e o número, por exemplo (47) 99999-0000.'
+    case 'nome_invalido':
+      return 'Escreva o seu nome.'
+    case 'limite_telefone':
+      return `Este telefone já tem 3 horários marcados. Para marcar mais, fale com a ${negocio}.`
+    case 'limite_negocio':
+      return 'Muitos agendamentos ao mesmo tempo. Tente de novo em alguns minutos.'
+    case 'agendamento_indisponivel':
+      return `O agendamento pelo site está indisponível agora. Fale com a ${negocio}.`
+    default:
+      return 'Não foi possível confirmar o agendamento. Tente de novo.'
+  }
+}
+
+function digitosTelefone(v: string): string {
+  let d = v.replace(/\D/g, '')
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2)
+  return d.slice(0, 11)
+}
+
+function mascaraTelefone(v: string): string {
+  const d = digitosTelefone(v)
+  if (d.length <= 2) return d.length ? `(${d}` : ''
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
+
+function lerCliente(storageKey: string): { nome: string; telefone: string } {
+  if (typeof window === 'undefined') return { nome: '', telefone: '' }
+  try {
+    const c = JSON.parse(localStorage.getItem(storageKey) || '{}') as { nome?: string; telefone?: string }
+    return { nome: c.nome ?? '', telefone: c.telefone ?? '' }
+  } catch {
+    return { nome: '', telefone: '' }
+  }
+}
+
+function GuestForm({
+  storageKey,
+  confirming,
+  onSubmit,
+  loginLink,
+}: {
+  storageKey: string
+  confirming: boolean
+  onSubmit: (nome: string, telefone: string) => void
+  loginLink: React.ReactNode
+}) {
+  const [nome, setNome] = useState(() => lerCliente(storageKey).nome)
+  const [telefone, setTelefone] = useState(() => lerCliente(storageKey).telefone)
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  function enviar(e: React.FormEvent) {
+    e.preventDefault()
+    const n = nome.trim().replace(/\s+/g, ' ')
+    const d = digitosTelefone(telefone)
+    if (n.length < 2) return setAviso('Escreva o seu nome.')
+    if (d.length < 10 || d.startsWith('0')) return setAviso('Coloque o telefone com DDD, por exemplo (47) 99999-0000.')
+    setAviso(null)
+    try { localStorage.setItem(storageKey, JSON.stringify({ nome: n, telefone: mascaraTelefone(d) })) } catch {}
+    onSubmit(n, d)
+  }
+
+  const campo = { backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
+
+  return (
+    <form onSubmit={enviar} className="mt-6 flex flex-col gap-3" noValidate>
+      <div>
+        <label htmlFor="cliente-nome" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Seu nome</label>
+        <input
+          id="cliente-nome"
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          autoComplete="name"
+          maxLength={80}
+          className="w-full rounded-xl px-4 py-3 text-base outline-none min-h-[48px]"
+          style={campo}
+        />
+      </div>
+      <div>
+        <label htmlFor="cliente-telefone" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Telefone ou WhatsApp</label>
+        <input
+          id="cliente-telefone"
+          value={telefone}
+          onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder="(47) 99999-0000"
+          className="w-full rounded-xl px-4 py-3 text-base outline-none min-h-[48px]"
+          style={campo}
+        />
+      </div>
+      {aviso && (
+        <p className="text-sm" style={{ color: 'var(--color-error)' }}>{aviso}</p>
+      )}
+      <button
+        type="submit"
+        disabled={confirming}
+        className="w-full mt-1 rounded-xl py-3 text-sm font-semibold transition-colors min-h-[48px] disabled:opacity-60"
+        style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+      >
+        {confirming ? (
+          <span className="inline-flex items-center gap-2">
+            <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            Confirmando...
+          </span>
+        ) : (
+          'Confirmar agendamento'
+        )}
+      </button>
+      {loginLink && (
+        <p className="text-sm text-center" style={{ color: 'var(--color-gray)' }}>
+          Já tem conta aqui? {loginLink}
+        </p>
+      )}
+    </form>
+  )
+}
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (

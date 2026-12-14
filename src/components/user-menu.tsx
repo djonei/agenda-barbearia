@@ -68,7 +68,7 @@ export default function UserMenu({ isBarber = false }: Props) {
         className="text-sm font-medium px-4 py-2 rounded-xl"
         style={{ color: 'var(--color-accent)', border: '1px solid var(--color-border)' }}
       >
-        Entrar
+        {business.booking_account ? 'Entrar' : 'Equipe'}
       </Link>
     )
   }

@@ -700,7 +700,11 @@ function ManualBookingModal({
     })
 
     if (insertError) {
-      setError('Erro ao salvar agendamento.')
+      setError(
+        insertError.code === '23P01'
+          ? 'Esse horário já está ocupado. Escolha outro horário.'
+          : 'Não foi possível salvar o agendamento. Tente de novo.'
+      )
       setSaving(false)
       return
     }
