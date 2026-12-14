@@ -1,0 +1,23 @@
+# Robô de prospecção pelo WhatsApp
+
+Roda no computador do Djonei, conectado ao WhatsApp como um aparelho a mais (como o WhatsApp Web).
+
+- Só fala com negócios do painel de prospecção. Conversas pessoais são ignoradas.
+- Escreve as respostas com o Claude do plano pessoal (Claude Code em modo automático), seguindo `docs/prospeccao-whatsapp.md`.
+- Primeiras mensagens: até `LIMITE_DIA` por dia, em horário comercial, com 12 a 30 minutos entre elas. Acompanhamentos 3 e 7 dias depois; sem resposta, marca "Perdido".
+- Quando as regras mandam, passa a conversa para o Djonei: avisa na conversa "você mesmo" do WhatsApp e para de responder aquele contato.
+- Se o Djonei escrever pelo celular numa conversa de prospecção, o robô para de responder ela.
+- Comandos na conversa "você mesmo": `pausar <nome>` e `retomar <nome>`.
+
+## Modos (arquivo `.env`)
+
+- `MODO=teste`: só prospects marcados como teste (`is_test`), a qualquer hora.
+- `MODO=real`: só prospects reais, respostas das 8h às 21h e primeiras mensagens em horário comercial.
+
+## Instalação (Windows)
+
+1. `1-instalar.cmd`: instala e pede a chave secreta do Supabase.
+2. `2-entrar-no-claude.cmd`: login do Claude só para o robô (conta pessoal).
+3. `3-iniciar-robo.cmd`: na primeira vez, mostra o QR code para conectar o WhatsApp.
+
+Para atualizar: `git pull` na pasta do projeto e iniciar de novo.

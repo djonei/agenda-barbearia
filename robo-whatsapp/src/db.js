@@ -1,0 +1,115 @@
+import { createClient } from '@supabase/supabase-js'
+import { config } from './config.js'
+import { inicioDeHoje } from './tempo.js'
+
+export const db = createClient(config.supabaseUrl, config.supabaseKey, { auth: { persistSession: false } })
+
+const COLUNAS =
+  'id, name, category, rating, reviews, phone, address, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, is_test, robo_pausado, whatsapp_jid, followups, business:businesses(id, name)'
+
+function falhou(error, onde) {
+  if (error) throw new Error(`${onde}: ${error.message}`)
+}
+
+/** Só dígitos, sem o 55: "(47) 99999-0001" → "47999990001". */
+export function digitos(tel) {
+  return (tel ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
+}
+
+/** Prospects que o robô pode tocar no modo atual. */
+function doModo(q) {
+  return q.eq('is_test', config.modo === 'teste')
+}
+
+let cache = { em: 0, lista: [] }
+
+/** Lista com cache curto: cada mensagem pessoal recebida consulta a lista para saber se é prospect. */
+export async function prospects({ fresco = false } = {}) {
+  if (!fresco && Date.now() - cache.em < 15_000) return cache.lista
+  const { data, error } = await doModo(db.from('prospects').select(COLUNAS))
+  falhou(error, 'listar prospects')
+  cache = { em: Date.now(), lista: data }
+  return data
+}
+
+export async function prospect(id) {
+  const { data, error } = await db.from('prospects').select(COLUNAS).eq('id', id).single()
+  falhou(error, 'ler prospect')
+  return data
+}
+
+/** Acha o prospect pelo identificador do WhatsApp ou pelo número (compara os últimos 8 dígitos e o DDD). */
+export async function prospectPorContato(jid, numero) {
+  const lista = await prospects()
+  const porJid = lista.find((p) => p.whatsapp_jid && p.whatsapp_jid === jid)
+  if (porJid) return porJid
+  if (!numero) return null
+  const n = digitos(numero)
+  // Celulares antigos às vezes chegam sem o 9 extra: compara DDD + últimos 8 dígitos
+  const chave = (d) => (d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : null)
+  return lista.find((p) => chave(digitos(p.phone)) && chave(digitos(p.phone)) === chave(n)) ?? null
+}
+
+export async function atualizar(id, campos) {
+  const { error } = await db.from('prospects').update(campos).eq('id', id)
+  falhou(error, 'atualizar prospect')
+  cache.em = 0
+}
+
+export function anotar(p, texto) {
+  const linha = `${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date())} robô: ${texto}`
+  return p.notes ? `${p.notes}\n${linha}` : linha
+}
+
+export async function salvarMensagem({ prospectId, direcao, autor, texto, waId }) {
+  const { error } = await db
+    .from('prospect_messages')
+    .upsert({ prospect_id: prospectId, direction: direcao, author: autor, body: texto, wa_id: waId ?? null }, { onConflict: 'wa_id', ignoreDuplicates: true })
+  falhou(error, 'salvar mensagem')
+}
+
+export async function conversa(prospectId, limite = 60) {
+  const { data, error } = await db
+    .from('prospect_messages')
+    .select('direction, author, body, created_at')
+    .eq('prospect_id', prospectId)
+    .order('created_at', { ascending: false })
+    .limit(limite)
+  falhou(error, 'ler conversa')
+  return data.reverse()
+}
+
+/** Última mensagem de cada prospect com conversa nos últimos 14 dias. */
+export async function ultimasMensagens() {
+  const desde = new Date(Date.now() - 14 * 86_400_000).toISOString()
+  const { data, error } = await db
+    .from('prospect_messages')
+    .select('prospect_id, direction, created_at')
+    .gte('created_at', desde)
+    .order('created_at', { ascending: true })
+  falhou(error, 'ler últimas mensagens')
+  const ultima = new Map()
+  for (const m of data) ultima.set(m.prospect_id, m)
+  return ultima
+}
+
+/** Primeiras mensagens enviadas hoje (pelo robô ou pela tela). */
+export async function primeirasHoje() {
+  const { count, error } = await db
+    .from('prospect_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('to_status', 'mensagem_enviada')
+    .gte('created_at', inicioDeHoje())
+  falhou(error, 'contar envios de hoje')
+  return count ?? 0
+}
+
+/** Visitas à demonstração desde o primeiro contato: sinal de interesse para o Claude. */
+export async function visitasDaDemo(p) {
+  if (!p.business?.id) return null
+  let q = db.from('page_views').select('path, created_at').eq('business_id', p.business.id)
+  if (p.contacted_at) q = q.gte('created_at', p.contacted_at)
+  const { data, error } = await q
+  if (error) return null
+  return { total: data.length, viuComoFunciona: data.some((v) => v.path.includes('como-funciona')) }
+}
