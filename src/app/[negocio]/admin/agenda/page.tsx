@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
@@ -129,6 +129,20 @@ export default function AgendaPage() {
   // Cor fixa de cada profissional, para identificar os horários na visão Semana
   const corDo = (barberId: string) => CORES_EQUIPE[Math.max(0, barbers.findIndex((b) => b.id === barberId)) % CORES_EQUIPE.length]
 
+  // Altura da barra de data grudada no topo: os nomes dos profissionais grudam logo abaixo dela.
+  const paginaRef = useRef<HTMLDivElement>(null)
+  const barraRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const pagina = paginaRef.current
+    const barra = barraRef.current
+    if (!pagina || !barra) return
+    const medir = () => pagina.style.setProperty('--barra-agenda', `${barra.offsetHeight}px`)
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(barra)
+    return () => ro.disconnect()
+  }, [])
+
   // Get display date label
   const dateObj = new Date(currentDate + 'T12:00:00')
   const dateLabel = dateObj.toLocaleDateString('pt-BR', {
@@ -136,7 +150,7 @@ export default function AgendaPage() {
   })
 
   return (
-    <div className="px-4 py-4">
+    <div className="px-4 py-4" ref={paginaRef}>
       <h1
         className="text-3xl mb-4 tracking-wide"
         style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
@@ -146,6 +160,7 @@ export default function AgendaPage() {
 
       {/* Sticky date nav — sticks below mobile top bar (top-14) and at top on desktop */}
       <div
+        ref={barraRef}
         className="sticky top-[calc(var(--faixa-demo,0px)+3.5rem)] md:top-[var(--faixa-demo,0px)] z-10 -mx-4 px-4 py-2 mb-3"
         style={{ backgroundColor: 'var(--color-bg)', borderBottom: '1px solid var(--color-border)' }}
       >
@@ -337,14 +352,38 @@ function DayView({
   const isToday = date === formatDate(nowSP)
   const currentTimeStr = `${String(nowSP.getHours()).padStart(2, '0')}:${String(nowSP.getMinutes()).padStart(2, '0')}`
 
+  // Uma coluna por profissional, lado a lado. Com 3 ou mais, cada coluna tem largura mínima (180 px)
+  // e a agenda desliza para o lado no celular; no computador cabem todas.
+  // Os nomes ficam numa faixa própria, grudada abaixo da barra de data ao rolar para baixo,
+  // e acompanham a rolagem lateral das colunas (nos dois sentidos).
+  const desliza = barbers.length > 2
+  const colunas = { gridTemplateColumns: `repeat(${barbers.length || 1}, minmax(${desliza ? '180px' : '0'}, 1fr))` }
+  const nomesRef = useRef<HTMLDivElement>(null)
+  const corpoRef = useRef<HTMLDivElement>(null)
+  const acompanhar = (origem: HTMLDivElement | null, destino: HTMLDivElement | null) => {
+    if (origem && destino && destino.scrollLeft !== origem.scrollLeft) destino.scrollLeft = origem.scrollLeft
+  }
+
   return (
-    // Uma coluna por profissional, lado a lado. Com 3 ou mais, cada coluna tem largura mínima (180 px)
-    // e a agenda desliza para o lado no celular; no computador cabem todas.
-    <div className={barbers.length > 2 ? '-mx-4 px-4 overflow-x-auto pb-2' : ''}>
+    <>
     <div
-      className="grid gap-2 md:gap-4"
-      style={{ gridTemplateColumns: `repeat(${barbers.length || 1}, minmax(${barbers.length > 2 ? '180px' : '0'}, 1fr))` }}
+      ref={nomesRef}
+      onScroll={() => acompanhar(nomesRef.current, corpoRef.current)}
+      className={`sticky z-[9] top-[calc(var(--faixa-demo,0px)+3.5rem+var(--barra-agenda,0px))] md:top-[calc(var(--faixa-demo,0px)+var(--barra-agenda,0px))] pb-2 ${desliza ? '-mx-4 px-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : ''}`}
+      style={{ backgroundColor: 'var(--color-bg)' }}
     >
+      <div className="grid gap-2 md:gap-4" style={colunas}>
+        {barbers.map((barber) => (
+          <BarberColumnHeader key={barber.id} name={barber.name} />
+        ))}
+      </div>
+    </div>
+    <div
+      ref={corpoRef}
+      onScroll={() => acompanhar(corpoRef.current, nomesRef.current)}
+      className={desliza ? '-mx-4 px-4 overflow-x-auto pb-2' : ''}
+    >
+    <div className="grid gap-2 md:gap-4" style={colunas}>
       {barbers.map((barber) => {
         const schedule = schedules.find(
           (s) => s.barber_id === barber.id && s.day_of_week === dow && s.active
@@ -353,9 +392,8 @@ function DayView({
         if (!schedule) {
           return (
             <div key={barber.id}>
-              <BarberColumnHeader name={barber.name} />
               <div
-                className="rounded-xl p-6 text-center text-sm mt-2"
+                className="rounded-xl p-6 text-center text-sm"
                 style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-gray)' }}
               >
                 Sem expediente neste dia
@@ -379,8 +417,7 @@ function DayView({
 
         return (
           <div key={barber.id}>
-            <BarberColumnHeader name={barber.name} />
-            <div className="flex flex-col gap-1 mt-2">
+            <div className="flex flex-col gap-1">
               {slots.map((time) => {
                 const apt = barberAppointments.find(
                   (a) => a.start_time.substring(0, 5) === time && a.status === 'active'
@@ -516,6 +553,7 @@ function DayView({
       })}
     </div>
     </div>
+    </>
   )
 }
 
