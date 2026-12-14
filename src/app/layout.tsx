@@ -33,6 +33,13 @@ const dmSans = DM_Sans({
 export const metadata: Metadata = {
   title: 'Agenda online',
   description: 'Agendamento online para barbearias, manicures e salões.',
+  icons: {
+    icon: [
+      { url: '/marca/icone-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/marca/icone-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/marca/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 }
 
 export const viewport: Viewport = {

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/quem-faz`, siteName: 'meunegocio.vip', locale: 'pt_BR', type: 'profile' },
 }
 
-export const viewport: Viewport = { themeColor: '#f7f3ec' }
+export const viewport: Viewport = { themeColor: '#f5f8f5' }
 
 const WHATSAPP = `https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent('Oi Djonei, vi o site e quero saber mais sobre o sistema de agendamento')}`
 
@@ -81,7 +81,7 @@ export default function QuemFazPage() {
             height={176}
             priority
             className="rounded-full object-cover mx-auto"
-            style={{ width: 176, height: 176, border: `4px solid #fff`, boxShadow: '0 10px 30px rgba(29,26,22,0.12)' }}
+            style={{ width: 176, height: 176, border: `4px solid #fff`, boxShadow: '0 10px 30px rgba(24,32,42,0.12)' }}
           />
           <h1 className="text-4xl md:text-5xl mt-6 mb-2" style={{ fontFamily: SERIF, fontWeight: 600 }}>
             Djonei Schlindwein
@@ -96,8 +96,8 @@ export default function QuemFazPage() {
           <div className="text-base md:text-lg leading-relaxed space-y-4 max-w-2xl mx-auto" style={{ color: C.ink }}>
             <p>
               Há mais de 10 anos desenvolvo sistemas de automação industrial, onde o sistema não pode parar. Há mais de 5
-              anos sou Product Owner numa empresa de software de gestão, cuidando de produtos de agendamento e operação
-              usados por milhões de clientes.
+              anos sou Product Owner na ABC Evo, empresa do grupo ABC Fitness, cuidando de produtos de agendamento e
+              operação usados por milhares de academias e milhões de alunos.
             </p>
             <p>
               O meunegocio.vip junta essas duas experiências: uma agenda simples, feita para a rotina de quem atende com

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: { title: TITLE, description: DESCRIPTION, url: SITE_URL, siteName: 'meunegocio.vip', locale: 'pt_BR', type: 'website' },
 }
 
-export const viewport: Viewport = { themeColor: '#f7f3ec' }
+export const viewport: Viewport = { themeColor: '#f5f8f5' }
 
 const whatsappHref = CONTATO_WHATSAPP
   ? `https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent(MENSAGEM_CONTATO)}`
@@ -134,7 +134,7 @@ export default function Home() {
       <style>{`body{background:${C.paper}} ::selection{background:${C.accentSoft}}`}</style>
 
       {/* Topo */}
-      <header className="max-w-6xl mx-auto px-5 md:px-8 py-5 flex items-center justify-between">
+      <header className="max-w-6xl mx-auto px-5 md:px-8 py-5 flex items-center justify-between gap-3">
         <Wordmark />
         <nav className="flex items-center gap-5 text-sm">
           <a href="#como-funciona" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Como funciona</a>
@@ -142,8 +142,9 @@ export default function Home() {
           <a href="#planos" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Planos</a>
           <Link href="/quem-faz" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Quem faz</Link>
           {whatsappHref && (
-            <a href={whatsappHref} className="rounded-full px-4 py-2 font-semibold" style={{ backgroundColor: C.ink, color: C.paper }}>
-              Falar com a gente
+            <a href={whatsappHref} className="rounded-full px-4 py-2 font-semibold whitespace-nowrap" style={{ backgroundColor: C.ink, color: C.paper }}>
+              <span className="sm:hidden">WhatsApp</span>
+              <span className="hidden sm:inline">Falar com a gente</span>
             </a>
           )}
         </nav>
@@ -230,16 +231,16 @@ export default function Home() {
       </section>
 
       {/* Exemplos */}
-      <section id="exemplos" className="scroll-mt-4" style={{ backgroundColor: C.deep, color: '#f4efe7' }}>
+      <section id="exemplos" className="scroll-mt-4" style={{ backgroundColor: C.deep, color: '#eef4f0' }}>
         <div className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] mb-4" style={{ color: '#e8a37f' }}>Exemplos</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] mb-4" style={{ color: '#6fd88b' }}>Exemplos</p>
           <h2
             className="text-3xl md:text-5xl leading-tight mb-4 max-w-2xl"
             style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontWeight: 600 }}
           >
             Abra no celular e marque um horário de teste.
           </h2>
-          <p className="text-sm md:text-base mb-12 max-w-xl" style={{ color: '#b9b2a6' }}>
+          <p className="text-sm md:text-base mb-12 max-w-xl" style={{ color: '#aab6b0' }}>
             São sites de exemplo: dá para fazer o caminho inteiro do cliente. Nada é gravado.
           </p>
           <div className="grid md:grid-cols-2 gap-5">
@@ -448,7 +449,7 @@ function PhoneMock() {
       {/* Notificação do painel */}
       <div
         className="absolute -left-4 sm:-left-14 -bottom-7 rounded-2xl px-4 py-3 flex items-center gap-3"
-        style={{ backgroundColor: '#fff', border: `1px solid ${C.line}`, boxShadow: '0 18px 40px -18px rgba(29,26,22,0.35)' }}
+        style={{ backgroundColor: '#fff', border: `1px solid ${C.line}`, boxShadow: '0 18px 40px -18px rgba(24,32,42,0.35)' }}
       >
         <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ backgroundColor: C.accentSoft, color: C.accent }}>
           ✓

@@ -3,22 +3,34 @@ import Link from 'next/link'
 
 /** Paleta das páginas da plataforma (página inicial e Quem faz). */
 export const C = {
-  paper: '#f7f3ec',
-  paper2: '#efe7db',
-  ink: '#1d1a16',
-  muted: '#655c52',
-  line: '#e2d8c9',
-  accent: '#b93d0b',
-  accentSoft: '#f5e1d3',
-  deep: '#1f2a25',
+  paper: '#f5f8f5',
+  paper2: '#e9f1eb',
+  ink: '#18202a',
+  muted: '#5b6670',
+  line: '#d9e3dc',
+  /** Verde da logo, escurecido para texto e botões legíveis (contraste AA). */
+  accent: '#0f7a33',
+  /** Verde vivo da logo, para detalhes e textos grandes. */
+  brand: '#15913b',
+  accentSoft: '#dff2e4',
+  deep: '#121a22',
 }
 
 export const SERIF = 'var(--font-playfair), Georgia, serif'
 
 export function Wordmark({ small = false }: { small?: boolean }) {
+  const h = small ? 20 : 28
   return (
-    <Link href="/" className={`${small ? 'text-base' : 'text-xl'} font-semibold tracking-tight`} style={{ color: C.ink }}>
-      meunegocio<span style={{ color: C.accent }}>.vip</span>
+    <Link
+      href="/"
+      className={`inline-flex items-center gap-2 ${small ? 'text-base' : 'text-xl'} font-bold tracking-tight`}
+      style={{ color: C.ink }}
+      aria-label="meunegocio.vip, página inicial"
+    >
+      <Image src="/marca/simbolo.png" alt="" width={Math.round(h * 1.575)} height={h} style={{ height: h, width: 'auto' }} priority={!small} />
+      <span>
+        meunegocio<span style={{ color: C.brand }}>.vip</span>
+      </span>
     </Link>
   )
 }
