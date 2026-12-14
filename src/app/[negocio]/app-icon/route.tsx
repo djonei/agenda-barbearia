@@ -7,7 +7,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ negocio:
   const { negocio } = await params
   const b = await getBusiness(negocio)
   const size = Math.min(Math.max(Number(new URL(req.url).searchParams.get('s')) || 192, 16), 512)
-  const letter = (b && !b.logo_url ? initials(brandParts(b).core) : b?.name.trim().charAt(0).toUpperCase()) || '•'
+  const letter = (b && initials(brandParts(b).core)) || '•'
   const bg = b?.primary_color || '#2d7a3a'
   const dark = (b?.theme ?? 'dark') === 'dark'
 

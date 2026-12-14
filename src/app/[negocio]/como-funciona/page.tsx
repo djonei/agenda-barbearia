@@ -90,6 +90,7 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
   const siteLabel = siteUrl.replace(/^https?:\/\//, '')
   const qrSvg = await QRCode.toString(siteUrl, { type: 'svg', margin: 1, color: { dark: '#111111', light: '#ffffff' } })
   const dominios = b.domain_suggestions ?? []
+  const opcoes = b.logo_options ?? []
   const renov = Math.round(RENEWAL_RATE * 100)
   const home = tenantPath(b.slug)
   const contato = whatsappLink(`Olá! Vi a demonstração do site da ${b.name} no meunegocio.vip e quero saber mais.`)
@@ -122,21 +123,35 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
       {/* Marca */}
       <Section kicker="Sua marca" title="Duas opções de logo, criadas para você">
         <p className="text-sm md:text-base max-w-2xl mb-8" style={{ color: 'var(--color-gray)' }}>
-          Muitos negócios ainda não têm logo, então criamos duas opções com o nome e as cores da {b.name}. O fundo do site
-          também foi desenhado com símbolos do seu ramo. Já tem logo ou fotos do espaço? Usamos as suas.
+          Muitos negócios ainda não têm logo, então criamos duas opções com o nome e as cores da {b.name}. Você escolhe a
+          que preferir. O fundo do site também foi desenhado com símbolos do seu ramo. Já tem logo ou fotos do espaço? Usamos
+          as suas.
         </p>
         <div className="grid md:grid-cols-2 gap-4">
-          {([1, 2] as const).map((v) => (
-            <div key={v} className="rounded-2xl p-6 md:p-8 flex flex-col" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] mb-8" style={{ color: 'var(--color-gray)' }}>
-                Opção {v} · {v === 1 ? 'Selo' : 'Assinatura'}
-                {!b.logo_url && b.logo_variant === v && <span style={{ color: 'var(--color-primary)' }}> · no site agora</span>}
-              </p>
-              <div className="flex-1 flex items-center justify-center min-h-[150px] overflow-hidden">
-                <BrandLogo business={b} variant={v} size="lg" align="center" />
-              </div>
-            </div>
-          ))}
+          {opcoes.length > 0
+            ? opcoes.map((src, i) => (
+                <div key={src} className="rounded-2xl p-6 md:p-8 flex flex-col" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] mb-6" style={{ color: 'var(--color-gray)' }}>
+                    Opção {i + 1}
+                    {b.logo_url === src && <span style={{ color: 'var(--color-primary)' }}> · no site agora</span>}
+                  </p>
+                  <div className="flex-1 flex items-center justify-center min-h-[180px]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt={`Logo opção ${i + 1} da ${b.name}`} className="max-h-[220px] w-auto max-w-full object-contain" />
+                  </div>
+                </div>
+              ))
+            : ([1, 2] as const).map((v) => (
+                <div key={v} className="rounded-2xl p-6 md:p-8 flex flex-col" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] mb-8" style={{ color: 'var(--color-gray)' }}>
+                    Opção {v} · {v === 1 ? 'Selo' : 'Assinatura'}
+                    {!b.logo_url && b.logo_variant === v && <span style={{ color: 'var(--color-primary)' }}> · no site agora</span>}
+                  </p>
+                  <div className="flex-1 flex items-center justify-center min-h-[150px] overflow-hidden">
+                    <BrandLogo business={b} variant={v} size="lg" align="center" />
+                  </div>
+                </div>
+              ))}
         </div>
       </Section>
 

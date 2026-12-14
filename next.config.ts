@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // A imagem de prévia do link lê as logos do disco no servidor
+  outputFileTracingIncludes: {
+    '/[negocio]/opengraph-image': ['./public/logos/**/*'],
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },

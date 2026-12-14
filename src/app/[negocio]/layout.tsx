@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isDemo, isDemoExpired, themeCss } from '@/lib/business'
+import { SITE_URL } from '@/lib/plans'
 import { getBusiness } from '@/lib/business-server'
 import { BusinessProvider } from '@/components/business-context'
 import DemoBanner from '@/components/demo-banner'
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ negocio: 
     b.description || b.tagline || `Agende seu horário na ${b.name}${b.city ? `, em ${b.city}` : ''}.`
 
   return {
+    metadataBase: new URL(SITE_URL),
     title: { default: b.name, template: `%s | ${b.name}` },
     description,
     // Demonstrações nunca aparecem no Google
@@ -34,7 +36,6 @@ export async function generateMetadata({ params }: { params: Promise<{ negocio: 
       siteName: b.name,
       locale: 'pt_BR',
       type: 'website',
-      images: b.logo_url ? [{ url: b.logo_url }] : undefined,
     },
   }
 }

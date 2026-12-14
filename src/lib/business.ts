@@ -30,6 +30,8 @@ export interface Business {
   brand_descriptor: string | null
   /** Variação da logo gerada exibida no site: 1 = selo, 2 = assinatura. */
   logo_variant: 1 | 2
+  /** Logos criadas para o negócio escolher; a usada no site fica em logo_url. */
+  logo_options: string[] | null
   /** Domínios .com.br livres na última consulta ao Registro.br. */
   domain_suggestions: string[] | null
   domains_checked_at: string | null

@@ -9,12 +9,12 @@ import BrandLogo from '@/components/brand-logo'
 export default function BusinessLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const b = useBusiness()
   const href = useTenantHref()
-  const h = size === 'sm' ? 40 : 60
+  const h = size === 'sm' ? 44 : 84
 
   return (
     <Link href={href()} className="flex items-center gap-3 min-w-0" aria-label={b.name}>
       {b.logo_url ? (
-        <Image src={b.logo_url} alt={b.name} width={h * 2.4} height={h} className="object-contain" style={{ height: h, width: 'auto' }} unoptimized />
+        <Image src={b.logo_url} alt={b.name} width={h * 3} height={h} className="object-contain object-left" style={{ height: h, width: 'auto', maxWidth: size === 'sm' ? 160 : 'min(100%, 300px)' }} unoptimized priority />
       ) : (
         <BrandLogo business={b} variant={b.logo_variant ?? 1} size={size} />
       )}
