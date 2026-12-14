@@ -141,3 +141,22 @@ export function haQuanto(ts: string | null) {
   const d = Math.round(h / 24)
   return d === 1 ? 'ontem' : `há ${d} dias`
 }
+
+/** Visitas ao site (demonstração) de um negócio, sem as da casa. */
+export interface VisitasNegocio {
+  slug: string
+  visitas: number
+  visitantes: number
+  ultima: string
+  viu_como_funciona: boolean
+  visitas_7d: number
+}
+
+/** Visita a uma página da plataforma (página inicial, Quem faz). */
+export interface VisitaPlataforma {
+  created_at: string
+  visitor: string
+  path: string
+  origin: string | null
+  device: 'celular' | 'tablet' | 'computador'
+}

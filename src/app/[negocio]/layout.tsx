@@ -5,6 +5,7 @@ import { SITE_URL } from '@/lib/plans'
 import { getBusiness } from '@/lib/business-server'
 import { BusinessProvider } from '@/components/business-context'
 import DemoBanner from '@/components/demo-banner'
+import RegistroDeVisitas from '@/components/registro-visitas'
 
 interface Props {
   children: React.ReactNode
@@ -62,6 +63,7 @@ export default async function BusinessLayout({ children, params }: Props) {
     <BusinessProvider business={business}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(business) }} />
       {isDemo(business) && <DemoBanner />}
+      <RegistroDeVisitas slug={business.slug} />
       {children}
     </BusinessProvider>
   )

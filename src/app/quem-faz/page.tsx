@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
+import RegistroDeVisitas from '@/components/registro-visitas'
 import { C, SERIF, Wordmark } from '@/components/marketing'
 import { CONTATO_WHATSAPP, SITE_URL } from '@/lib/plans'
 
@@ -60,6 +61,7 @@ export default function QuemFazPage() {
   return (
     <div style={{ backgroundColor: C.paper, color: C.ink }} className="min-h-dvh">
       <style>{`body{background:${C.paper}} ::selection{background:${C.accentSoft}}`}</style>
+      <RegistroDeVisitas slug={null} />
 
       <header className="max-w-3xl mx-auto px-5 md:px-8 py-5 flex items-center justify-between">
         <Wordmark />

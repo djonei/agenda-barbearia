@@ -22,9 +22,12 @@ import {
   telefone,
   type Fase,
   type Prospect,
+  type VisitaPlataforma,
+  type VisitasNegocio,
 } from '@/lib/prospeccao'
+import RegistroDeVisitas from '@/components/registro-visitas'
 
-type Filtro = 'retornos' | 'andamento' | 'todos' | Fase
+type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | Fase
 
 interface Evento {
   id: string
@@ -36,7 +39,15 @@ interface Evento {
 
 const ORDEM = Object.fromEntries(FASES.map((f, i) => [f.id, i])) as Record<Fase, number>
 
-export default function Painel({ inicial }: { inicial: Prospect[] }) {
+export default function Painel({
+  inicial,
+  visitas,
+  plataforma,
+}: {
+  inicial: Prospect[]
+  visitas: Record<string, VisitasNegocio>
+  plataforma: VisitaPlataforma[]
+}) {
   const supabase = useMemo(() => createClient(), [])
   const [hoje] = useState(hojeSP)
   const [lista, setLista] = useState(inicial)
@@ -56,6 +67,8 @@ export default function Painel({ inicial }: { inicial: Prospect[] }) {
     return c
   }, [lista])
   const andamento = EM_ANDAMENTO.reduce((s, f) => s + contagem[f], 0)
+  const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
+  const abriram = lista.filter((p) => visitasDe(p)).length
   const fechado = lista.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
 
   const visiveis = useMemo(() => {
@@ -66,17 +79,19 @@ export default function Painel({ inicial }: { inicial: Prospect[] }) {
         if (ramo && p.category !== ramo) return false
         if (filtro === 'retornos') return precisaRetorno(p)
         if (filtro === 'andamento') return EM_ANDAMENTO.includes(p.status)
+        if (filtro === 'abriram') return !!visitasDe(p)
         if (filtro === 'todos') return true
         return p.status === filtro
       })
       .sort((a, b) => {
+        if (filtro === 'abriram') return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
         const na = a.next_action_at ?? '9999', nb = b.next_action_at ?? '9999'
         if (na !== nb) return na < nb ? -1 : 1
         if (a.status !== b.status) return ORDEM[b.status] - ORDEM[a.status]
         return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, busca, ramo, filtro, hoje])
+  }, [lista, busca, ramo, filtro, hoje, visitas])
 
   async function salvar(id: string, mudancas: Partial<Prospect>) {
     setErro(null)
@@ -103,12 +118,14 @@ export default function Painel({ inicial }: { inicial: Prospect[] }) {
   const chips: { id: Filtro; label: string; n: number; destaque?: boolean }[] = [
     { id: 'retornos', label: 'Retornos', n: retornos, destaque: retornos > 0 },
     { id: 'andamento', label: 'Em andamento', n: andamento },
+    { id: 'abriram', label: 'Abriram a demo', n: abriram },
     ...FASES.map((f) => ({ id: f.id as Filtro, label: f.label, n: contagem[f.id] })),
     { id: 'todos', label: 'Todos', n: lista.length },
   ]
 
   return (
     <main className="min-h-dvh pb-16" style={{ backgroundColor: '#f6f4f0', color: '#1c1917' }}>
+      <RegistroDeVisitas slug={null} />
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#f6f4f0]/95 backdrop-blur">
         <div className="mx-auto max-w-3xl px-4 pt-4 pb-3">
           <div className="flex items-baseline justify-between gap-3 mb-3">
@@ -172,11 +189,12 @@ export default function Painel({ inicial }: { inicial: Prospect[] }) {
         ) : (
           <ul className="flex flex-col gap-3">
             {visiveis.map((p) => (
-              <Cartao key={p.id} p={p} hoje={hoje} salvar={salvar} mudarFase={mudarFase} />
+              <Cartao key={p.id} p={p} hoje={hoje} salvar={salvar} mudarFase={mudarFase} visitas={visitasDe(p)} />
             ))}
           </ul>
         )}
         <p className="mt-6 text-center text-xs text-stone-400">{visiveis.length} de {lista.length} negócios</p>
+        <ResumoPlataforma visitas={plataforma} />
       </div>
     </main>
   )
@@ -187,11 +205,13 @@ function Cartao({
   hoje,
   salvar,
   mudarFase,
+  visitas,
 }: {
   p: Prospect
   hoje: string
   salvar: (id: string, m: Partial<Prospect>) => Promise<boolean>
   mudarFase: (p: Prospect, s: Fase) => Promise<boolean>
+  visitas: VisitasNegocio | null
 }) {
   const supabase = useMemo(() => createClient(), [])
   const [aberto, setAberto] = useState(false)
@@ -263,6 +283,23 @@ function Cartao({
             ))}
           </select>
         </div>
+
+        {visitas && (
+          <p className="mt-2 text-xs" suppressHydrationWarning>
+            <span
+              className={
+                p.contacted_at && visitas.ultima > p.contacted_at
+                  ? 'inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800'
+                  : 'text-stone-600'
+              }
+            >
+              Abriu a demo {visitas.visitas}× · última {haQuanto(visitas.ultima)}
+              {visitas.visitantes > 1 && <> · {visitas.visitantes} pessoas</>}
+              {visitas.viu_como_funciona && <> · viu preços</>}
+              {p.contacted_at && visitas.ultima > p.contacted_at && <> · depois do contato</>}
+            </span>
+          </p>
+        )}
 
         {(retorno || contato || plano || p.lost_reason) && (
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs" suppressHydrationWarning>
@@ -453,5 +490,68 @@ function Cartao({
         </div>
       )}
     </li>
+  )
+}
+
+function contar(itens: (string | null)[], vazio: string) {
+  const m = new Map<string, number>()
+  itens.forEach((i) => m.set(i ?? vazio, (m.get(i ?? vazio) ?? 0) + 1))
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
+}
+
+const ROTULO_PAGINA: Record<string, string> = { '/': 'Página inicial', '/quem-faz': 'Quem faz' }
+
+function rotuloOrigem(o: string) {
+  return o.startsWith('ref:') ? `Selo no site de ${o.slice(4)}` : o
+}
+
+/** Visitas às páginas da plataforma nos últimos 30 dias. */
+function ResumoPlataforma({ visitas }: { visitas: VisitaPlataforma[] }) {
+  const [agora] = useState(() => Date.now())
+  const semana = visitas.filter((v) => Date.parse(v.created_at) > agora - 7 * 86_400_000)
+  const pessoas = (l: VisitaPlataforma[]) => new Set(l.map((v) => v.visitor)).size
+  const origens = contar(visitas.map((v) => (v.origin ? rotuloOrigem(v.origin) : null)), 'Direto (link, favorito ou digitado)')
+  const paginas = contar(visitas.map((v) => ROTULO_PAGINA[v.path] ?? v.path), '')
+
+  return (
+    <details className="mt-8 rounded-2xl border border-stone-200 bg-white p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">Visitas ao meunegocio.vip</summary>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-xl bg-stone-50 p-3">
+          <p className="text-xs text-stone-500">Últimos 7 dias</p>
+          <p className="text-lg font-semibold tabular-nums">{semana.length} <span className="text-xs font-normal text-stone-500">visitas · {pessoas(semana)} pessoas</span></p>
+        </div>
+        <div className="rounded-xl bg-stone-50 p-3">
+          <p className="text-xs text-stone-500">Últimos 30 dias</p>
+          <p className="text-lg font-semibold tabular-nums">{visitas.length} <span className="text-xs font-normal text-stone-500">visitas · {pessoas(visitas)} pessoas</span></p>
+        </div>
+      </div>
+      {visitas.length > 0 && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Lista titulo="De onde vieram" itens={origens} />
+          <Lista titulo="Páginas" itens={paginas} />
+        </div>
+      )}
+      <p className="mt-4 text-xs text-stone-500">
+        Este aparelho não entra na contagem, nem os acessos feitos com você logado. Abra esta página uma vez em cada celular ou
+        computador que você usa.
+      </p>
+    </details>
+  )
+}
+
+function Lista({ titulo, itens }: { titulo: string; itens: [string, number][] }) {
+  return (
+    <div>
+      <p className="mb-1 text-xs font-semibold text-stone-500">{titulo}</p>
+      <ul className="space-y-1">
+        {itens.map(([k, n]) => (
+          <li key={k} className="flex justify-between gap-3">
+            <span className="truncate">{k}</span>
+            <span className="tabular-nums text-stone-500">{n}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import RegistroDeVisitas from '@/components/registro-visitas'
 import { C, QuemFazCartao, SectionTitle, Wordmark } from '@/components/marketing'
 import { CONTATO_WHATSAPP, PLANOS, RENEWAL_RATE, SITE_URL, brl, renovacao } from '@/lib/plans'
 
@@ -132,6 +133,7 @@ export default function Home() {
   return (
     <div style={{ backgroundColor: C.paper, color: C.ink }} className="min-h-dvh">
       <style>{`body{background:${C.paper}} ::selection{background:${C.accentSoft}}`}</style>
+      <RegistroDeVisitas slug={null} />
 
       {/* Topo */}
       <header className="max-w-6xl mx-auto px-5 md:px-8 py-5 flex items-center justify-between gap-3">

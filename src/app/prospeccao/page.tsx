@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
-import { PROSPECT_COLUMNS, type Prospect } from '@/lib/prospeccao'
+import { PROSPECT_COLUMNS, type Prospect, type VisitaPlataforma, type VisitasNegocio } from '@/lib/prospeccao'
 import Painel from './painel'
 
 export const metadata: Metadata = {
@@ -21,6 +21,11 @@ function Aviso({ titulo, texto, acao }: { titulo: string; texto: string; acao?: 
       </div>
     </main>
   )
+}
+
+/** Início do período do resumo de visitas (fora do componente: depende do relógio). */
+function diasAtras(dias: number) {
+  return new Date(Date.now() - dias * 86_400_000).toISOString()
 }
 
 export default async function ProspeccaoPage() {
@@ -65,5 +70,18 @@ export default async function ProspeccaoPage() {
     )
   }
 
-  return <Painel inicial={prospects} />
+  const desde = diasAtras(30)
+  const [{ data: porNegocio }, { data: plataforma }] = await Promise.all([
+    supabase.rpc('visitas_por_negocio'),
+    supabase
+      .from('page_views')
+      .select('created_at, visitor, path, origin, device')
+      .is('business_id', null)
+      .gte('created_at', desde)
+      .order('created_at', { ascending: false })
+      .limit(5000),
+  ])
+  const visitas = Object.fromEntries(((porNegocio ?? []) as VisitasNegocio[]).map((v) => [v.slug, v]))
+
+  return <Painel inicial={prospects} visitas={visitas} plataforma={(plataforma ?? []) as VisitaPlataforma[]} />
 }
