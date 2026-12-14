@@ -332,12 +332,12 @@ function DayView({
   const currentTimeStr = `${String(nowSP.getHours()).padStart(2, '0')}:${String(nowSP.getMinutes()).padStart(2, '0')}`
 
   return (
-    // Uma coluna por profissional, lado a lado. Com 3 ou mais, cada coluna tem largura mínima
+    // Uma coluna por profissional, lado a lado. Com 3 ou mais, cada coluna tem largura mínima (180 px)
     // e a agenda desliza para o lado no celular; no computador cabem todas.
     <div className={barbers.length > 2 ? '-mx-4 px-4 overflow-x-auto pb-2' : ''}>
     <div
       className="grid gap-2 md:gap-4"
-      style={{ gridTemplateColumns: `repeat(${barbers.length || 1}, minmax(${barbers.length > 2 ? '150px' : '0'}, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${barbers.length || 1}, minmax(${barbers.length > 2 ? '180px' : '0'}, 1fr))` }}
     >
       {barbers.map((barber) => {
         const schedule = schedules.find(
