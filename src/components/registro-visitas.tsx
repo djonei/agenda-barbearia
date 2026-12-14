@@ -106,6 +106,16 @@ export default function RegistroDeVisitas({ slug }: { slug: string | null }) {
       marcarInterno()
       return
     }
+    // Link aberto pelo painel de prospecção (?interno=1): marca o aparelho e tira o sinal
+    // do endereço, para ele não ir junto se o link for copiado da barra.
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('interno') === '1') {
+      marcarInterno()
+      params.delete('interno')
+      const resto = params.toString()
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${resto ? `?${resto}` : ''}${window.location.hash}`)
+      return
+    }
     if (navegadorInterno()) return
     if (!ehSiteOficial(window.location.hostname)) return
     if (ehRobo(navigator.userAgent, navigator.webdriver === true)) return

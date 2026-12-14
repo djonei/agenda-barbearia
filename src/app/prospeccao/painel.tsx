@@ -331,10 +331,10 @@ function Cartao({
           )}
           {demo && (
             <>
-              <a href={demo} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+              <a href={`${demo}?interno=1`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
                 Demo
               </a>
-              <a href={`${demo}/como-funciona`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+              <a href={`${demo}/como-funciona?interno=1`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
                 Como funciona
               </a>
             </>
