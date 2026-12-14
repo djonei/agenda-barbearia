@@ -9,6 +9,22 @@ import SiteFooter from '@/components/site-footer'
 import BusinessLogo from '@/components/business-logo'
 import BarberCard from './barber-card'
 
+/** Faixa de foto no topo, atrás da logo e do título, que se dissolve na cor lisa da página. */
+function CapaDoTopo({ url }: { url: string }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[400px] overflow-hidden sm:h-[460px]">
+      <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${url.replace(/"/g, '')}")` }} />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 35%, transparent) 0%, color-mix(in srgb, var(--color-bg) 50%, transparent) 55%, var(--color-bg) 100%)',
+        }}
+      />
+    </div>
+  )
+}
+
 export default async function BusinessHomePage({
   params,
   searchParams,
@@ -51,7 +67,8 @@ export default async function BusinessHomePage({
   const serviceList = (services || []) as Service[]
 
   return (
-    <main className="min-h-dvh flex flex-col">
+    <main className="relative isolate min-h-dvh flex flex-col">
+      {business.background_url && <CapaDoTopo url={business.background_url} />}
       <header className="w-full max-w-3xl mx-auto px-4 pt-3">
         <div className="flex justify-end">
           <UserMenu isBarber={isStaff} />
