@@ -47,7 +47,22 @@ export default async function ProspeccaoPage() {
   const prospects = (data ?? []) as unknown as Prospect[]
 
   if (error || prospects.length === 0) {
-    return <Aviso titulo="Acesso restrito" texto={`A conta ${user.email} não tem acesso a esta área.`} />
+    return (
+      <Aviso
+        titulo="Acesso restrito"
+        texto={`A conta ${user.email} não tem acesso a esta área.`}
+        acao={
+          // Rota de servidor (encerra a sessão e abre o login do Google)
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          <a
+            href={`/auth/sair?next=${encodeURIComponent('/auth/google?next=/prospeccao')}`}
+            className="inline-block w-full rounded-full bg-stone-900 px-6 py-3 text-sm font-semibold text-white"
+          >
+            Entrar com outra conta
+          </a>
+        }
+      />
+    )
   }
 
   return <Painel inicial={prospects} />

@@ -33,6 +33,8 @@ export async function GET(request: Request) {
   googleAuthUrl.searchParams.set('scope', 'openid email profile')
   googleAuthUrl.searchParams.set('state', state)
   googleAuthUrl.searchParams.set('access_type', 'online')
+  // Sempre deixa escolher a conta: quem tem mais de uma conta Google não fica preso na última usada
+  googleAuthUrl.searchParams.set('prompt', 'select_account')
 
   return NextResponse.redirect(googleAuthUrl.toString())
 }
