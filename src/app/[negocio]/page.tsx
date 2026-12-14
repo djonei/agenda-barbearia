@@ -10,7 +10,9 @@ import BusinessLogo from '@/components/business-logo'
 import BarberCard from './barber-card'
 
 /** Faixa de foto no topo, atrás da logo e do título, que se dissolve na cor lisa da página. */
-function CapaDoTopo({ url }: { url: string }) {
+function CapaDoTopo({ url, clara }: { url: string; clara: boolean }) {
+  // Fotos claras já dão contraste ao texto escuro: no tema claro o véu é mais leve
+  const [topo, meio] = clara ? [15, 35] : [40, 62]
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[400px] overflow-hidden sm:h-[460px]">
       <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${url.replace(/"/g, '')}")` }} />
@@ -18,7 +20,7 @@ function CapaDoTopo({ url }: { url: string }) {
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 40%, transparent) 0%, color-mix(in srgb, var(--color-bg) 62%, transparent) 50%, var(--color-bg) 100%)',
+            `linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) ${topo}%, transparent) 0%, color-mix(in srgb, var(--color-bg) ${meio}%, transparent) 50%, var(--color-bg) 100%)`,
         }}
       />
     </div>
@@ -70,7 +72,7 @@ export default async function BusinessHomePage({
 
   return (
     <main className="relative isolate min-h-dvh flex flex-col">
-      {business.background_url && <CapaDoTopo url={business.background_url} />}
+      {business.background_url && <CapaDoTopo url={business.background_url} clara={business.theme === 'light'} />}
       <header className="w-full max-w-3xl mx-auto px-4 pt-3">
         <div className="flex justify-end">
           <UserMenu isBarber={isStaff} />
