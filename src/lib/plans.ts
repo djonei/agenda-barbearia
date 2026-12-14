@@ -35,5 +35,3 @@ export const porMes = (v: number) => brl(Math.round((v / 12) * 100) / 100, true)
 
 export const whatsappLink = (mensagem: string) => `https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent(mensagem)}`
 
-/** Custo aproximado de um domínio .com.br por ano no Registro.br. */
-export const PRECO_DOMINIO = 40

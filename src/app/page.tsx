@@ -97,7 +97,7 @@ const EXEMPLOS = [
 ]
 
 const INCLUSO = [
-  'Site com o nome, as cores e os serviços do seu negócio',
+  'Site com as suas cores e serviços, no endereço www.seunegocio.com.br',
   'Agendamentos ilimitados, 24 horas por dia',
   'Painel de agenda, equipe, serviços e bloqueios',
   'Montagem feita por nós, sem custo extra',

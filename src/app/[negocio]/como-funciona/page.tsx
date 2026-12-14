@@ -7,7 +7,7 @@ import { getBusiness } from '@/lib/business-server'
 import { tenantPath } from '@/lib/business'
 import BrandLogo from '@/components/brand-logo'
 import {
-  PLANOS, PRECO_DOMINIO, RENEWAL_RATE, SITE_URL, brl, planoPara, porMes, renovacao, whatsappLink,
+  PLANOS, RENEWAL_RATE, SITE_URL, brl, planoPara, porMes, renovacao, whatsappLink,
 } from '@/lib/plans'
 
 export async function generateMetadata({ params }: { params: Promise<{ negocio: string }> }): Promise<Metadata> {
@@ -58,7 +58,7 @@ const INCLUSO = [
   'Manutenção, atualizações e melhorias do sistema',
   'Hospedagem e certificado de segurança (cadeado no navegador)',
   'Agendamentos ilimitados, sem taxa por cliente',
-  'Ajuda para configurar o seu domínio próprio',
+  'Endereço com o nome do seu negócio (www.seunegocio.com.br)',
 ]
 
 const PERGUNTAS = [
@@ -67,6 +67,7 @@ const PERGUNTAS = [
   { p: 'Como o cliente confirma o horário?', r: 'Ele entra com a conta Google em um toque, ou com e-mail e senha. Assim você tem o nome e o contato de quem marcou, e ele pode ver ou cancelar os próprios horários.' },
   { p: 'Posso mudar tudo depois?', r: 'Sim. Serviços, preços, horários, equipe e bloqueios ficam no seu painel, e você muda quando quiser.' },
   { p: 'Já tenho logo e fotos. Dá para usar?', r: 'Sim. As logos desta página foram criadas para quem ainda não tem. Se você já tem a sua, ou fotos do seu espaço, colocamos no site.' },
+  { p: 'Preciso entender de tecnologia?', r: 'Não. A gente coloca o site no ar, cuida do endereço e da manutenção. Você só usa a agenda.' },
   { p: 'E se a equipe crescer?', r: 'Você muda de plano. Nada se perde: agenda, clientes e histórico continuam lá.' },
 ]
 
@@ -89,9 +90,6 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
   const siteLabel = siteUrl.replace(/^https?:\/\//, '')
   const qrSvg = await QRCode.toString(siteUrl, { type: 'svg', margin: 1, color: { dark: '#111111', light: '#ffffff' } })
   const dominios = b.domain_suggestions ?? []
-  const consultado = b.domains_checked_at
-    ? new Date(b.domains_checked_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
-    : null
   const renov = Math.round(RENEWAL_RATE * 100)
   const home = tenantPath(b.slug)
   const contato = whatsappLink(`Olá! Vi a demonstração do site da ${b.name} no meunegocio.vip e quero saber mais.`)
@@ -201,36 +199,44 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
       </Section>
 
       {/* Endereço */}
-      <Section kicker="Endereço próprio" title="Um link com o nome do seu negócio">
-        <div className="grid lg:grid-cols-[1fr_1fr] gap-4">
+      <Section kicker="Seu endereço" title="O site com o nome do seu negócio">
+        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-4">
           <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-            <p className="text-sm mb-2" style={{ color: 'var(--color-gray)' }}>Desde o primeiro dia, seu site fica em:</p>
-            <p className="font-semibold break-all mb-6" style={{ color: 'var(--color-text)' }}>{siteLabel}</p>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-              Se quiser, ele pode ter um endereço só seu, terminado em .com.br. O domínio é registrado no nome do seu
-              negócio, no Registro.br, por cerca de {brl(PRECO_DOMINIO)} por ano, pagos direto a eles. A configuração fica
-              por nossa conta.
-            </p>
-          </div>
-          <div className="rounded-2xl p-6" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-            <p className="text-sm mb-4" style={{ color: 'var(--color-gray)' }}>
-              {dominios.length ? 'Opções disponíveis para a ' + b.name + ':' : 'Consultamos as opções disponíveis para você no Registro.br.'}
-            </p>
-            {dominios.length > 0 && (
-              <ul className="flex flex-col gap-2.5 mb-4">
-                {dominios.map((d) => (
-                  <li key={d} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ backgroundColor: 'var(--color-surface-2)' }}>
-                    <span className="font-semibold break-all" style={{ color: 'var(--color-text)' }}>www.{d}</span>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider shrink-0" style={{ color: 'var(--color-primary)' }}>livre</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {consultado && (
-              <p className="text-xs" style={{ color: 'var(--color-gray)' }}>
-                Consultado no Registro.br em {consultado}. A disponibilidade pode mudar até o registro ser feito.
+            {dominios.length > 0 ? (
+              <>
+                <p className="text-sm mb-4" style={{ color: 'var(--color-gray)' }}>
+                  Separamos estes nomes para o seu site. É só escolher um:
+                </p>
+                <ul className="flex flex-col gap-2.5 mb-4">
+                  {dominios.map((d) => (
+                    <li key={d} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 rounded-xl px-4 py-3" style={{ backgroundColor: 'var(--color-surface-2)' }}>
+                      <span className="font-semibold [overflow-wrap:anywhere]" style={{ color: 'var(--color-text)' }}>
+                        www.<wbr />{d.split('.')[0]}<wbr />.{d.split('.').slice(1).join('.')}
+                      </span>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider shrink-0" style={{ color: 'var(--color-primary)' }}>disponível</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
+                  Prefere outro nome? Fale com a gente e vemos se ele está disponível.
+                </p>
+              </>
+            ) : (
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
+                Você escolhe um nome para o seu site, como www.seunegocio.com.br, e a gente vê se ele está disponível.
               </p>
             )}
+          </div>
+          <div className="rounded-2xl p-6 flex flex-col gap-4" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
+            <p className="font-semibold" style={{ color: 'var(--color-text)' }}>Você escolhe, a gente cuida do resto.</p>
+            <ul className="flex flex-col gap-2.5">
+              {['Não precisa cadastrar nada', 'Não tem custo extra: já está no plano', 'O nome fica reservado para o seu negócio enquanto durar a assinatura'].map((t) => (
+                <li key={t} className="flex gap-2 text-sm" style={{ color: 'var(--color-text)' }}><Check />{t}</li>
+              ))}
+            </ul>
+            <p className="text-xs leading-relaxed mt-auto" style={{ color: 'var(--color-gray)' }}>
+              Até o seu nome ficar pronto, o site já funciona em <span className="font-semibold">{siteLabel.replace(/\/.*/, '')}<wbr />{siteLabel.slice(siteLabel.indexOf('/'))}</span>
+            </p>
           </div>
         </div>
       </Section>
@@ -303,8 +309,8 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
           </table>
         </div>
         <p className="text-xs mt-3" style={{ color: 'var(--color-gray)' }}>
-          A assinatura é anual. A partir do segundo ano, a renovação custa {renov}% do valor pago no primeiro ano. O domínio
-          próprio, se você quiser, é pago à parte direto ao Registro.br.
+          A assinatura é anual. A partir do segundo ano, a renovação custa {renov}% do valor pago no primeiro ano. O endereço
+          com o nome do seu negócio já está incluído.
         </p>
 
         <div className="rounded-2xl p-6 mt-6" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
