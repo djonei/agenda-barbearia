@@ -33,7 +33,7 @@ const ESQUEMA = {
     mensagens: {
       type: 'array',
       items: { type: 'string' },
-      maxItems: 3,
+      maxItems: 2,
       description: 'Mensagens a enviar agora, na ordem. Vazio quando não há nada a dizer.',
     },
     fase: { type: 'string', enum: FASES, description: 'Fase do negócio depois desta conversa.' },
