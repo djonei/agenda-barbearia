@@ -49,6 +49,14 @@ export function isDemoExpired(b: Pick<Business, 'status' | 'demo_expires_at'>): 
 }
 
 /** Prefixa um caminho interno com o slug do negócio: tenantPath('loja', '/login') → '/loja/login'. */
+/** Capas prontas (faixa de foto no topo do site): 3 por categoria, em public/capas. */
+const CATEGORIAS_COM_CAPA = ['barbearia', 'manicure', 'salao', 'estetica', 'sobrancelha'] as const
+
+export function capasDaCategoria(category: Business['category']): string[] {
+  const cats = (CATEGORIAS_COM_CAPA as readonly string[]).includes(category) ? [category] : [...CATEGORIAS_COM_CAPA]
+  return cats.flatMap((c) => [1, 2, 3].map((n) => `/capas/${c}-${n}.webp`))
+}
+
 export function tenantPath(slug: string, path = ''): string {
   if (!path || path === '/') return `/${slug}`
   return `/${slug}${path.startsWith('/') ? path : `/${path}`}`

@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 import { DAY_NAMES } from '@/lib/constants'
 import type { Barber, BarberSchedule } from '@/lib/types'
+import { capasDaCategoria } from '@/lib/business'
 
 // Resize an image to maxSize × maxSize, converting to WebP
 async function resizeImage(file: File, maxSize = 256): Promise<Blob> {
@@ -297,6 +298,8 @@ export default function ConfiguracoesPage() {
         </div>
       ) : (
         <>
+          <CapaDoSite />
+
           <ModoAgendamento />
 
           {/* Bloqueios link */}
@@ -622,6 +625,89 @@ function ModoAgendamento() {
       </div>
       {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
       {salvo && !erro && <p className="text-xs mt-2" style={{ color: 'var(--color-gray)' }}>Salvo.</p>}
+    </section>
+  )
+}
+
+
+/* ---------- Capa do site (foto no topo da página) ---------- */
+
+function CapaDoSite() {
+  const supabase = createClient()
+  const router = useRouter()
+  const business = useBusiness()
+  const prontas = capasDaCategoria(business.category)
+  const [atual, setAtual] = useState<string | null>(business.background_url)
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const propria = atual && !prontas.includes(atual) ? atual : null
+  const opcoes: (string | null)[] = [...(propria ? [propria] : []), ...prontas, null]
+
+  async function escolher(url: string | null) {
+    if (url === atual || salvando) return
+    const anterior = atual
+    setAtual(url)
+    setSalvando(true)
+    setErro(null)
+    const { error } = await supabase.from('businesses').update({ background_url: url }).eq('id', business.id)
+    setSalvando(false)
+    if (error) {
+      setAtual(anterior)
+      setErro('Não foi possível salvar. Tente de novo.')
+      return
+    }
+    router.refresh()
+  }
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-1 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        Capa do site
+      </h2>
+      <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+        A foto que aparece no topo da sua página, atrás da logo. Toque em uma para trocar.
+      </p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {opcoes.map((url) => {
+          const marcada = url === atual
+          return (
+            <button
+              key={url ?? 'sem-foto'}
+              type="button"
+              onClick={() => escolher(url)}
+              disabled={salvando}
+              aria-pressed={marcada}
+              className="relative aspect-video overflow-hidden rounded-xl text-xs"
+              style={{
+                backgroundColor: 'var(--color-surface-2)',
+                border: `2px solid ${marcada ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                color: 'var(--color-gray)',
+                cursor: salvando ? 'default' : 'pointer',
+              }}
+            >
+              {url ? (
+                <Image src={url} alt="" fill sizes="(min-width: 640px) 180px, 45vw" className="object-cover" unoptimized={!url.startsWith('/')} />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center">Sem foto</span>
+              )}
+              {url === propria && (
+                <span className="absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px]" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' }}>
+                  Sua foto
+                </span>
+              )}
+              {marcada && (
+                <span
+                  className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                >
+                  ✓
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
     </section>
   )
 }
