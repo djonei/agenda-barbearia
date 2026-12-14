@@ -1,4 +1,3 @@
-import { patternDataUri } from '@/lib/brand'
 
 export interface Business {
   id: string
@@ -82,15 +81,15 @@ export function themeCss(b: Pick<Business, 'slug' | 'theme' | 'primary_color' | 
   const p = PALETTES[b.theme] ?? PALETTES.dark
   const onPrimary = luminance(b.primary_color) > 0.45 ? '#141414' : '#ffffff'
   const vars = Object.entries(p).map(([k, v]) => `--color-${k}:${v};`).join('')
-  // Foto própria do negócio, quando houver; senão, padrão gerado com ícones do ramo nas cores dele.
+  // Foto própria do negócio, quando houver; senão, a cor de fundo com um brilho suave nas cores dele.
   const glow = b.theme === 'light'
     ? `radial-gradient(1100px 620px at 100% -10%, ${b.accent_color}30, transparent 62%), radial-gradient(900px 560px at -10% 105%, ${b.primary_color}24, transparent 60%)`
     : `radial-gradient(900px 520px at 85% -10%, ${b.primary_color}33, transparent 62%), radial-gradient(800px 520px at -10% 110%, ${b.primary_color}1f, transparent 60%)`
   const image = b.background_url
     ? `url("${b.background_url.replace(/"/g, '')}")`
-    : `${glow}, url("${patternDataUri(b)}")`
-  const size = b.background_url ? 'cover' : 'auto, auto, 360px 360px'
-  const repeat = b.background_url ? 'no-repeat' : 'no-repeat, no-repeat, repeat'
+    : glow
+  const size = b.background_url ? 'cover' : 'auto, auto'
+  const repeat = 'no-repeat'
   return `:root{${vars}--color-primary:${b.primary_color};--color-accent:${b.accent_color};--color-on-primary:${onPrimary};--font-heading:${b.theme === 'light' ? 'var(--font-playfair)' : 'var(--font-bebas)'};}
 body{background-color:var(--color-bg);background-image:${image};background-size:${size};background-repeat:${repeat};background-attachment:scroll;}`
 }

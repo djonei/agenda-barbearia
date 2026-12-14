@@ -2,7 +2,7 @@ import type { Business } from '@/lib/business'
 
 /**
  * Identidade visual gerada para negócios sem logo nem foto própria:
- * ícones de linha por ramo, fundo com padrão nas cores do negócio e partes do nome para a logo.
+ * ícones de linha por ramo e partes do nome para a logo.
  * Tudo é derivado dos dados do negócio, então cada demonstração nova já nasce com isso.
  */
 
@@ -33,15 +33,6 @@ export const ICONS: Record<string, string> = {
   leaf: '<path d="M5 19C5 10.3 10.3 5 20 4c-1 9.7-6.3 15-15 15z"/><path d="m5 19 8-8"/>',
 }
 
-const CATEGORY_ICONS: Record<Category, string[]> = {
-  barbearia: ['scissors', 'razor', 'comb', 'pole', 'mustache'],
-  manicure: ['polish', 'nail', 'sparkle', 'polish', 'drop'],
-  sobrancelha: ['brow', 'eye', 'tweezers', 'sparkle', 'brow'],
-  salao: ['scissors', 'dryer', 'mirror', 'wave', 'comb', 'sparkle'],
-  estetica: ['leaf', 'drop', 'sparkle', 'mirror'],
-  outro: ['sparkle', 'scissors', 'drop'],
-}
-
 /** Ícone principal do ramo (usado na logo). */
 export function categoryIcon(category: Category): string {
   return {
@@ -52,41 +43,6 @@ export function categoryIcon(category: Category): string {
     estetica: 'leaf',
     outro: 'sparkle',
   }[category]
-}
-
-/** Gerador pseudoaleatório determinístico: o mesmo negócio sempre recebe o mesmo desenho. */
-function seeded(seed: string) {
-  let h = 2166136261
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619)
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507)
-    h = Math.imul(h ^ (h >>> 13), 3266489909)
-    return ((h ^= h >>> 16) >>> 0) / 4294967296
-  }
-}
-
-/** Padrão de fundo (SVG em data URI) com ícones do ramo espalhados, na cor do negócio. */
-export function patternDataUri(b: Pick<Business, 'slug' | 'category' | 'theme' | 'primary_color'>): string {
-  const rand = seeded(b.slug)
-  const icons = CATEGORY_ICONS[b.category] ?? CATEGORY_ICONS.outro
-  const tile = 360
-  const cells = 3
-  const step = tile / cells
-  const opacity = b.theme === 'dark' ? 0.17 : 0.14
-  let body = ''
-  for (let row = 0; row < cells; row++) {
-    for (let col = 0; col < cells; col++) {
-      const name = icons[Math.floor(rand() * icons.length)]
-      const scale = 1.55 + rand() * 0.6
-      const size = 24 * scale
-      const x = col * step + (step - size) * (0.2 + rand() * 0.6)
-      const y = row * step + (step - size) * (0.2 + rand() * 0.6)
-      const rot = Math.round(-28 + rand() * 56)
-      body += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot} ${size / 2} ${size / 2}) scale(${scale.toFixed(2)})">${ICONS[name]}</g>`
-    }
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tile}" height="${tile}" viewBox="0 0 ${tile} ${tile}"><g fill="none" stroke="${b.primary_color}" stroke-opacity="${opacity}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
 const LEADING = /^(barbearia|studio|est[uú]dio|sal[aã]o( de beleza)?|espa[cç]o)\s+/i
