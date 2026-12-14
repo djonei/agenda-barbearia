@@ -30,7 +30,7 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 
 É a que o painel de prospecção gera para cada negócio (botão de WhatsApp no cartão). Modelo:
 
-> Oi, tudo bem? Vi que a [nome] tem nota [nota] com [n] avaliações no Google, das melhores de Brusque. Montei uma demonstração de como ficaria um site de agendamento com o nome de vocês, onde o cliente escolhe [o barbeiro / a profissional] e marca o horário sozinho pelo celular: meunegocio.vip/[slug]
+> Oi, tudo bem? Vi no Google que vocês têm nota [nota] com [n] avaliações, das melhores de Brusque. Montei uma demonstração de como ficaria um site de agendamento com o nome de vocês, onde o cliente escolhe [o barbeiro / a profissional] e marca o horário sozinho pelo celular: meunegocio.vip/[slug]
 >
 > É só uma demonstração, nada foi publicado em nome de vocês. Posso te mostrar como funciona?
 
