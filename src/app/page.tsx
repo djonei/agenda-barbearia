@@ -40,7 +40,7 @@ const BENEFICIOS = [
   },
   {
     titulo: 'Folgas e feriados resolvidos',
-    texto: 'Bloqueie um horário, uma tarde ou o dia inteiro. O site para de oferecer na hora.',
+    texto: 'Marque uma ausência de um horário, uma tarde ou o dia inteiro. O site para de oferecer na hora.',
   },
   {
     titulo: 'Equipe que muda junto com você',
@@ -91,7 +91,7 @@ const EXEMPLOS = [
 const INCLUSO = [
   'Site com as suas cores e serviços, no endereço www.seunegocio.com.br',
   'Agendamentos ilimitados, 24 horas por dia',
-  'Painel de agenda, equipe, serviços e bloqueios',
+  'Painel de agenda, equipe, serviços e ausências',
   'Montagem feita por nós, sem custo extra',
   'Suporte e manutenção durante toda a assinatura',
   'Atendimento direto pelo WhatsApp, aqui de Brusque',

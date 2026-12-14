@@ -7,6 +7,7 @@ import { useBusiness } from '@/components/business-context'
 import { formatDate, nowInSaoPaulo, formatPrice } from '@/lib/slots'
 import { DAY_NAMES_SHORT, DAY_NAMES } from '@/lib/constants'
 import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot } from '@/lib/types'
+import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -42,6 +43,9 @@ export default function AgendaPage() {
   const [manualBooking, setManualBooking] = useState<ManualBooking | null>(null)
   const [detailAppointment, setDetailAppointment] = useState<Appointment | null>(null)
   const [blockFrom, setBlockFrom] = useState<ManualBooking | null>(null)
+  // Ausência: o dono marca para qualquer pessoa; quem não é dono, só para si
+  const papel = useMeuPapel(business.id)
+  const podeAusencia = (barberId: string) => papel.dono || barberId === papel.meuBarberId
 
   // Save filter to localStorage
   useEffect(() => {
@@ -245,17 +249,19 @@ export default function AgendaPage() {
             setManualBooking(null)
             fetchAppointments(currentDate, viewMode)
           }}
-          onBlock={(barberId, date, time) => {
+          onBlock={podeAusencia(manualBooking.barberId) ? (barberId, date, time) => {
             setManualBooking(null)
             setBlockFrom({ barberId, date, time })
-          }}
+          } : undefined}
         />
       )}
 
       {/* Block slot modal (opened from free slot shortcut) */}
       {blockFrom && (
-        <BlockFormModal
-          barbers={barbers}
+        <AusenciaModal
+          barbers={papel.dono ? barbers : barbers.filter((b) => b.id === papel.meuBarberId)}
+          permitirTodos={papel.dono}
+          rotulo={business.staff_label || 'Profissional'}
           defaultBarberId={blockFrom.barberId}
           defaultDate={blockFrom.date}
           defaultStartTime={blockFrom.time}
@@ -451,7 +457,7 @@ function DayView({
                       }}
                     >
                       <span className="text-xs font-mono" style={{ color: 'var(--color-faint)' }}>{time}</span>
-                      <span className="text-xs" style={{ color: 'var(--color-faint)' }}>Bloqueado</span>
+                      <span className="text-xs" style={{ color: 'var(--color-faint)' }}>Ausente</span>
                     </div>
                   )
                 }
@@ -703,7 +709,7 @@ function ManualBookingModal({
   barbers: Barber[]
   onClose: () => void
   onSaved: () => void
-  onBlock: (barberId: string, date: string, time: string) => void
+  onBlock?: (barberId: string, date: string, time: string) => void
 }) {
   const supabase = createClient()
   const barber = barbers.find((b) => b.id === barberId)
@@ -807,15 +813,17 @@ function ManualBookingModal({
         </button>
       </div>
 
+      {onBlock && (
       <div className="mt-2">
         <button
           onClick={() => onBlock(barberId, date, selectedTime)}
           className="w-full rounded-xl py-2.5 text-sm font-medium min-h-[44px] transition-colors"
           style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}
         >
-          Bloquear este horário
+          Marcar ausência neste horário
         </button>
       </div>
+      )}
     </ModalOverlay>
   )
 }
@@ -937,163 +945,6 @@ function AppointmentDetailModal({
 }
 
 /* ---------- Shared Components ---------- */
-
-/* ---------- Block Form Modal ---------- */
-
-function BlockFormModal({
-  barbers,
-  defaultBarberId,
-  defaultDate,
-  defaultStartTime,
-  onClose,
-  onSaved,
-}: {
-  barbers: Barber[]
-  defaultBarberId: string | null
-  defaultDate?: string
-  defaultStartTime?: string
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const supabase = createClient()
-  const business = useBusiness()
-  const [selectedBarber, setSelectedBarber] = useState<string>(defaultBarberId ?? (barbers[0]?.id ?? 'all'))
-  const [dateStart, setDateStart] = useState(defaultDate ?? '')
-  const [dateEnd, setDateEnd] = useState('')
-  const [allDay, setAllDay] = useState(false)
-
-  function addMinutes(time: string, mins: number): string {
-    const [h, m] = time.split(':').map(Number)
-    const total = h * 60 + m + mins
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-  }
-
-  const [startTime, setStartTime] = useState(defaultStartTime ?? '12:00')
-  const [endTime, setEndTime] = useState(defaultStartTime ? addMinutes(defaultStartTime, 30) : '13:00')
-  const [reason, setReason] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  function getDatesInRange(start: string, end: string): string[] {
-    const dates: string[] = []
-    const cur = new Date(start + 'T12:00:00')
-    const last = new Date(end + 'T12:00:00')
-    while (cur <= last) {
-      dates.push(formatDate(cur))
-      cur.setDate(cur.getDate() + 1)
-    }
-    return dates
-  }
-
-  async function handleSave() {
-    if (!dateStart) return
-    setSaving(true)
-    setError(null)
-    const targetIds = selectedBarber === 'all' ? barbers.map((b) => b.id) : [selectedBarber]
-    const dates = dateEnd && dateEnd >= dateStart ? getDatesInRange(dateStart, dateEnd) : [dateStart]
-    const inserts = targetIds.flatMap((bid) =>
-      dates.map((d) => ({
-        barber_id: bid,
-        date: d,
-        all_day: allDay,
-        start_time: allDay ? '00:00' : startTime,
-        end_time: allDay ? '23:59' : endTime,
-        reason: reason.trim() || null,
-      }))
-    )
-    const { error: dbError } = await supabase.from('blocked_slots').insert(inserts)
-    if (dbError) { setError('Erro ao salvar bloqueio.'); setSaving(false); return }
-    onSaved()
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <h2
-        className="text-3xl mb-5 tracking-wide"
-        style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
-      >
-        Novo bloqueio
-      </h2>
-
-      <div className="flex flex-col gap-3">
-        <div>
-          <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>{business.staff_label}</label>
-          <div className="flex flex-wrap gap-2">
-            {barbers.map((b) => (
-              <button key={b.id} type="button" onClick={() => setSelectedBarber(b.id)}
-                className="px-3 py-2 rounded-xl text-xs font-semibold min-h-[40px]"
-                style={{
-                  backgroundColor: selectedBarber === b.id ? 'var(--color-primary)' : 'transparent',
-                  color: selectedBarber === b.id ? 'var(--color-on-primary)' : 'var(--color-gray)',
-                  border: `1px solid ${selectedBarber === b.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                }}>
-                {b.name}
-              </button>
-            ))}
-            <button type="button" onClick={() => setSelectedBarber('all')}
-              className="px-3 py-2 rounded-xl text-xs font-semibold min-h-[40px]"
-              style={{
-                backgroundColor: selectedBarber === 'all' ? 'var(--color-primary)' : 'transparent',
-                color: selectedBarber === 'all' ? 'var(--color-on-primary)' : 'var(--color-gray)',
-                border: `1px solid ${selectedBarber === 'all' ? 'var(--color-primary)' : 'var(--color-border)'}`,
-              }}>
-              Todos
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Data inicial</label>
-            <input type="date" value={dateStart} onChange={(e) => setDateStart(e.target.value)}
-              className="w-full rounded-xl px-4 py-3 text-sm outline-none min-h-[48px]"
-              style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
-          </div>
-          <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>
-              Data final <span style={{ fontWeight: 400 }}>(opcional)</span>
-            </label>
-            <input type="date" value={dateEnd} min={dateStart} onChange={(e) => setDateEnd(e.target.value)}
-              className="w-full rounded-xl px-4 py-3 text-sm outline-none min-h-[48px]"
-              style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} />
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="w-4 h-4" />
-          <span className="text-sm" style={{ color: 'var(--color-text)' }}>Dia inteiro</span>
-        </label>
-
-        {!allDay && (
-          <div className="grid grid-cols-2 gap-3">
-            <InputField label="Início" value={startTime} onChange={setStartTime} type="time" />
-            <InputField label="Fim" value={endTime} onChange={setEndTime} type="time" />
-          </div>
-        )}
-
-        <InputField label="Motivo (opcional)" value={reason} onChange={setReason} />
-      </div>
-
-      {error && (
-        <div className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
-          {error}
-        </div>
-      )}
-
-      <div className="flex gap-2 mt-5">
-        <button onClick={onClose} className="flex-1 rounded-xl py-3 text-sm min-h-[48px]"
-          style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}>
-          Cancelar
-        </button>
-        <button onClick={handleSave} disabled={saving || !dateStart}
-          className="flex-1 rounded-xl py-3 text-sm font-semibold min-h-[48px] disabled:opacity-50"
-          style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
-          {saving ? 'Salvando...' : 'Salvar'}
-        </button>
-      </div>
-    </ModalOverlay>
-  )
-}
 
 function ModalOverlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (

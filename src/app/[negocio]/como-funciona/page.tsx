@@ -40,16 +40,16 @@ const PAINEL = [
     itens: ['Manhã e tarde separadas, dia a dia', 'Intervalo entre horários do jeito que você trabalha', 'Foto de cada profissional'],
   },
   {
-    titulo: 'Bloqueios',
+    titulo: 'Ausências',
     texto: 'Folgas, feriados, consultas, viagens.',
-    itens: ['Bloqueie o dia inteiro ou só um período', 'Vale para um ou vários dias seguidos', 'O site para de oferecer esses horários na hora'],
+    itens: ['Marque o dia inteiro ou só um período', 'Vale para um ou vários dias seguidos', 'O site para de oferecer esses horários na hora'],
   },
 ]
 
 const DIA_A_DIA = [
   { quando: 'Ao abrir o negócio', oque: 'Você abre a Agenda no celular e vê quem vem hoje, com qual serviço e com quem.' },
   { quando: 'Cliente ligou ou mandou mensagem', oque: 'Você marca o horário pelo painel em segundos. Ele entra na mesma agenda do site.' },
-  { quando: 'Vai folgar ou é feriado', oque: 'Você cria um bloqueio. Ninguém consegue marcar naquele período.' },
+  { quando: 'Vai folgar ou é feriado', oque: 'Você marca uma ausência. Ninguém consegue agendar naquele período.' },
   { quando: 'Mudou um preço ou criou serviço novo', oque: 'Você ajusta em Serviços e o site já mostra o novo valor.' },
   { quando: 'Entrou alguém na equipe', oque: 'Você adiciona a pessoa em Equipe e ela já aparece para os clientes.' },
 ]
@@ -68,7 +68,7 @@ const PERGUNTAS = [
   { p: 'Preciso de computador?', r: 'Não. O site e o painel de gestão funcionam no celular.' },
   { p: 'O cliente precisa criar conta para agendar?', r: 'Não. Ele escolhe o horário e informa só o nome e o telefone. Se você preferir, pode pedir que ele entre com a conta Google ou com e-mail e senha: aí ele também vê e cancela os próprios horários pelo site. Você escolhe isso no painel.' },
   { p: 'E o cliente que não se dá bem com tecnologia?', r: 'Ele continua marcando como hoje, por ligação ou WhatsApp. Você lança o horário no painel em poucos toques, só com o nome dele. O horário fica reservado e sai do site na hora, então ninguém marca por cima e toda a sua agenda fica num lugar só.' },
-  { p: 'Posso mudar tudo depois?', r: 'Sim. Serviços, preços, horários, equipe e bloqueios ficam no seu painel, e você muda quando quiser.' },
+  { p: 'Posso mudar tudo depois?', r: 'Sim. Serviços, preços, horários, equipe e ausências ficam no seu painel, e você muda quando quiser.' },
   { p: 'Já tenho logo e fotos. Dá para usar?', r: 'Sim. As logos desta página foram criadas para quem ainda não tem. Se você já tem a sua, ou fotos do seu espaço, colocamos no site.' },
   { p: 'Preciso entender de tecnologia?', r: 'Não. A gente coloca o site no ar, cuida do endereço e da manutenção. Você só usa a agenda.' },
   { p: 'E se a equipe crescer?', r: 'Você muda de plano. Nada se perde: agenda, clientes e histórico continuam lá.' },

@@ -99,7 +99,7 @@ export default function ProfissionalPage() {
       <Horarios barberId={member.id} />
 
       <Link
-        href={href('/admin/bloqueios')}
+        href={href('/admin/ausencias')}
         className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
         style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}
       >
@@ -107,7 +107,7 @@ export default function ProfissionalPage() {
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
-        Folgas e bloqueios
+        Ausências
       </Link>
     </div>
   )
