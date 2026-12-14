@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useTenantHref } from '@/components/business-context'
 import BusinessLogo from '@/components/business-logo'
+import { BotaoTema } from '@/components/tema-painel'
 
 export interface AdminUser {
   name: string
@@ -41,11 +42,11 @@ export default function AdminShell({ me, children }: Props) {
     <div className="min-h-dvh flex">
       {/* Desktop Sidebar */}
       <aside
-        className="hidden md:flex flex-col w-60 fixed top-0 left-0 h-full z-20"
+        className="hidden md:flex flex-col w-60 fixed top-[var(--faixa-demo,0px)] bottom-0 left-0 z-20"
         style={{ backgroundColor: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}
       >
         {/* Logo */}
-        <div className="p-5 flex items-center justify-center" style={{ borderBottom: '1px solid var(--color-border)' }}>
+        <div className="p-5 flex items-center justify-center" style={{ borderBottom: '1px solid var(--color-border)', backgroundColor: 'var(--logo-fundo, transparent)' }}>
           <BusinessLogo size="sm" />
         </div>
 
@@ -93,6 +94,10 @@ export default function AdminShell({ me, children }: Props) {
             </div>
           </div>
           <div className="flex gap-2">
+            <BotaoTema
+              className="px-2.5 py-2 rounded-lg flex items-center justify-center transition-colors"
+              style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
+            />
             <Link
               href={tenantHref('/?bypass=1')}
               target="_blank"
@@ -117,10 +122,10 @@ export default function AdminShell({ me, children }: Props) {
       <div className="flex-1 min-w-0 md:ml-60 pb-20 md:pb-0">
         {/* Mobile top bar */}
         <header
-          className="md:hidden sticky top-0 z-10 px-4 py-3 flex items-center justify-between"
+          className="md:hidden sticky top-[var(--faixa-demo,0px)] z-10 px-4 py-3 flex items-center justify-between"
           style={{ backgroundColor: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 overflow-hidden"
               style={{ border: '2px solid var(--color-primary)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-accent)' }}
@@ -131,11 +136,15 @@ export default function AdminShell({ me, children }: Props) {
                 me.name.charAt(0)
               )}
             </div>
-            <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+            <span className="text-sm font-medium truncate" style={{ color: 'var(--color-text)' }}>
               {me.name}
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <BotaoTema
+              className="px-2 py-1.5 rounded-lg flex items-center justify-center"
+              style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
+            />
             <Link
               href={tenantHref('/?bypass=1')}
               target="_blank"

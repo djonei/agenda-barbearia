@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, brl, renovacao } from '@/lib/plans'
 import { hojeSP, somarDias } from '@/lib/prospeccao'
@@ -95,9 +95,9 @@ export default function Painel({ inicial }: { inicial: Cliente[] }) {
     })
 
   return (
-    <main className="min-h-dvh pb-16" style={{ backgroundColor: '#f6f4f0', color: '#1c1917' }}>
+    <main className="tema-plataforma min-h-dvh pb-16" style={{ backgroundColor: 'var(--pl-fundo, #f6f4f0)', color: 'var(--color-stone-900, #1c1917)' }}>
       <RegistroDeVisitas slug={null} />
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#f6f4f0]/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[color-mix(in_srgb,var(--pl-fundo,#f6f4f0)_95%,transparent)] backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 pt-4 pb-3">
           <div className="flex items-center justify-between gap-3 mb-3">
             <MenuAdmin atual="clientes" />
@@ -115,13 +115,13 @@ export default function Painel({ inicial }: { inicial: Cliente[] }) {
                 <button
                   key={c.id}
                   onClick={() => setFiltro(c.id)}
-                  className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors"
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors ${!ativo && c.destaque ? 'selo' : ''}`}
                   style={
                     ativo
-                      ? { backgroundColor: '#1c1917', borderColor: '#1c1917', color: '#fff' }
+                      ? { backgroundColor: 'var(--color-stone-900, #1c1917)', borderColor: 'var(--color-stone-900, #1c1917)', color: 'var(--color-white, #fff)' }
                       : c.destaque
-                        ? { backgroundColor: '#fde9dc', borderColor: '#f5c4a5', color: '#9a3412' }
-                        : { backgroundColor: '#fff', borderColor: '#e7e5e4', color: '#44403c' }
+                        ? ({ '--selo-cor': '#9a3412', '--selo-fundo': '#fde9dc', borderColor: 'color-mix(in srgb, #9a3412 30%, transparent)' } as CSSProperties)
+                        : { backgroundColor: 'var(--color-white, #fff)', borderColor: 'var(--color-stone-200, #e7e5e4)', color: 'var(--color-stone-700, #44403c)' }
                   }
                 >
                   {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
@@ -178,11 +178,11 @@ export default function Painel({ inicial }: { inicial: Cliente[] }) {
 }
 
 function Indicador({ titulo, valor, detalhe, alerta, critico }: { titulo: string; valor: string; detalhe?: string; alerta?: boolean; critico?: boolean }) {
-  const cor = alerta ? (critico ? '#991b1b' : '#9a3412') : '#1c1917'
+  const cor = alerta ? (critico ? '#991b1b' : '#9a3412') : null
   return (
     <div className="rounded-2xl border border-stone-200 bg-white px-4 py-3">
       <p className="text-xs text-stone-500">{titulo}</p>
-      <p className="mt-0.5 text-2xl font-semibold tabular-nums" style={{ color: cor }}>
+      <p className={`mt-0.5 text-2xl font-semibold tabular-nums ${cor ? 'selo-texto' : ''}`} style={cor ? ({ '--selo-cor': cor } as CSSProperties) : undefined}>
         {valor}
       </p>
       {detalhe && <p className="text-xs text-stone-500">{detalhe}</p>}
@@ -192,7 +192,7 @@ function Indicador({ titulo, valor, detalhe, alerta, critico }: { titulo: string
 
 function Selo({ label, cor, fundo }: { label: string; cor: string; fundo: string }) {
   return (
-    <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ color: cor, backgroundColor: fundo }}>
+    <span className="selo shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ '--selo-cor': cor, '--selo-fundo': fundo } as CSSProperties}>
       {label}
     </span>
   )
@@ -242,7 +242,10 @@ function CartaoCliente({
 
       {/* Renovação: a informação principal do cartão */}
       {c.status === 'active' && (
-        <div className="mt-3 rounded-xl px-3 py-2.5 text-sm" style={{ backgroundColor: s === 'em_dia' ? '#f5f5f4' : SITUACAO[s].fundo }}>
+        <div
+          className={`mt-3 rounded-xl px-3 py-2.5 text-sm ${s === 'em_dia' ? 'bg-stone-100' : 'selo-fundo'}`}
+          style={s === 'em_dia' ? undefined : ({ '--selo-cor': SITUACAO[s].cor, '--selo-fundo': SITUACAO[s].fundo } as CSSProperties)}
+        >
           {fim ? (
             <p>
               <span className="text-stone-500">Renovação:</span> <strong>{dataCurta(somarDias(fim, 1))}</strong>{' '}
@@ -252,7 +255,7 @@ function CartaoCliente({
               </span>
             </p>
           ) : (
-            <p style={{ color: SITUACAO.sem_pagamento.cor }}>
+            <p className="selo-texto" style={{ '--selo-cor': SITUACAO.sem_pagamento.cor } as CSSProperties}>
               Site ativo sem pagamento registrado. Registre o pagamento para a data de renovação aparecer.
             </p>
           )}
@@ -312,7 +315,7 @@ function CartaoCliente({
             href={`https://wa.me/${contato.e164}?text=${encodeURIComponent(mensagemRenovacao(c))}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-full bg-[#15913b] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-full bg-[#15913b] px-4 py-2 text-sm font-semibold text-[#fff]"
           >
             Cobrar renovação
           </a>

@@ -4,7 +4,16 @@ import { tenantPath } from '@/lib/business'
 import { getBusiness } from '@/lib/business-server'
 import { getMembershipFor } from '@/lib/staff'
 import type { Barber } from '@/lib/types'
+import { cssTemaAdmin, SCRIPT_TEMA } from '@/lib/tema-painel'
+import type { Viewport } from 'next'
 import AdminShell, { type AdminUser } from './admin-shell'
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#faf6f3' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+  ],
+}
 
 export default async function AdminLayout({
   children,
@@ -37,5 +46,11 @@ export default async function AdminLayout({
     avatarUrl: barber?.avatar_url ?? null,
   }
 
-  return <AdminShell me={me}>{children}</AdminShell>
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      <style dangerouslySetInnerHTML={{ __html: cssTemaAdmin(business) }} />
+      <AdminShell me={me}>{children}</AdminShell>
+    </>
+  )
 }

@@ -62,7 +62,7 @@ export function tenantPath(slug: string, path = ''): string {
   return `/${slug}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-function luminance(hex: string): number {
+export function luminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16)
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
     const c = v / 255
@@ -71,7 +71,7 @@ function luminance(hex: string): number {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 }
 
-const PALETTES = {
+export const PALETTES = {
   dark: {
     bg: '#0a0a0a', surface: '#141414', 'surface-2': '#1e1e1e', 'surface-3': '#111111',
     border: '#222222', text: '#ffffff', gray: '#8a8a8a', faint: '#4a4a4a',

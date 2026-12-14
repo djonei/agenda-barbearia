@@ -67,7 +67,7 @@ export default function AppointmentsList({ appointments: initialAppointments }: 
     <main className="min-h-dvh flex flex-col">
       {/* Header */}
       <header
-        className="sticky top-0 z-10 px-4 py-3 flex items-center justify-between gap-3"
+        className="sticky top-[var(--faixa-demo,0px)] z-10 px-4 py-3 flex items-center justify-between gap-3"
         style={{ backgroundColor: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}
       >
         <div className="flex items-center gap-2">

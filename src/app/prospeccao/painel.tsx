@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
 import {
@@ -125,9 +125,9 @@ export default function Painel({
   ]
 
   return (
-    <main className="min-h-dvh pb-16" style={{ backgroundColor: '#f6f4f0', color: '#1c1917' }}>
+    <main className="tema-plataforma min-h-dvh pb-16" style={{ backgroundColor: 'var(--pl-fundo, #f6f4f0)', color: 'var(--color-stone-900, #1c1917)' }}>
       <RegistroDeVisitas slug={null} />
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#f6f4f0]/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[color-mix(in_srgb,var(--pl-fundo,#f6f4f0)_95%,transparent)] backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 pt-4 pb-3">
           <div className="flex items-baseline justify-between gap-3 mb-3">
             <MenuAdmin atual="prospeccao" />
@@ -144,13 +144,13 @@ export default function Painel({
                 <button
                   key={c.id}
                   onClick={() => setFiltro(c.id)}
-                  className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors"
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors ${ativo ? '' : c.destaque ? 'selo' : 'selo-texto'}`}
                   style={
                     ativo
-                      ? { backgroundColor: '#1c1917', borderColor: '#1c1917', color: '#fff' }
+                      ? { backgroundColor: 'var(--color-stone-900, #1c1917)', borderColor: 'var(--color-stone-900, #1c1917)', color: 'var(--color-white, #fff)' }
                       : c.destaque
-                        ? { backgroundColor: '#fde9dc', borderColor: '#f5c4a5', color: '#9a3412' }
-                        : { backgroundColor: '#fff', borderColor: '#e7e5e4', color: fase?.cor ?? '#44403c' }
+                        ? ({ '--selo-cor': '#9a3412', '--selo-fundo': '#fde9dc', borderColor: 'color-mix(in srgb, #9a3412 30%, transparent)' } as CSSProperties)
+                        : ({ backgroundColor: 'var(--color-white, #fff)', borderColor: 'var(--color-stone-200, #e7e5e4)', '--selo-cor': fase?.cor ?? '#44403c' } as CSSProperties)
                   }
                 >
                   {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
@@ -271,13 +271,13 @@ function Cartao({
               })
               if (s === 'perdido') setAberto(true)
             }}
-            className="shrink-0 rounded-full border-0 py-1.5 pl-3 pr-7 text-xs font-semibold appearance-none bg-no-repeat"
+            className="selo shrink-0 rounded-full border-0 py-1.5 pl-3 pr-7 text-xs font-semibold appearance-none bg-no-repeat"
             style={{
-              backgroundColor: fase.fundo,
-              color: fase.cor,
+              '--selo-cor': fase.cor,
+              '--selo-fundo': fase.fundo,
               backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='${encodeURIComponent(fase.cor)}' stroke-width='1.5'/%3E%3C/svg%3E")`,
               backgroundPosition: 'right 10px center',
-            }}
+            } as CSSProperties}
           >
             {FASES.map((f) => (
               <option key={f.id} value={f.id}>{f.label}</option>
@@ -320,7 +320,7 @@ function Cartao({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => (p.status === 'novo' || p.status === 'demo_criada') && setPerguntarEnvio(true)}
-              className="rounded-full bg-[#1f8f4e] px-3.5 py-1.5 text-xs font-semibold text-white"
+              className="rounded-full bg-[#1f8f4e] px-3.5 py-1.5 text-xs font-semibold text-[#fff]"
             >
               WhatsApp
             </a>
@@ -410,7 +410,7 @@ function Cartao({
                     key={m}
                     onClick={() => atualizar({ lost_reason: m })}
                     className="rounded-full border px-3 py-1 text-xs font-medium"
-                    style={p.lost_reason === m ? { backgroundColor: '#9f1239', borderColor: '#9f1239', color: '#fff' } : { borderColor: '#e7e5e4' }}
+                    style={p.lost_reason === m ? { backgroundColor: '#9f1239', borderColor: '#9f1239', color: '#fff' } : { borderColor: 'var(--color-stone-200, #e7e5e4)' }}
                   >
                     {m}
                   </button>

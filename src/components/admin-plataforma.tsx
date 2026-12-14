@@ -1,10 +1,11 @@
 import Link from 'next/link'
+import { BotaoTema } from '@/components/tema-painel'
 
 /** Telas internas da plataforma (só o administrador): avisos de acesso e menu. */
 
 export function AvisoAdmin({ titulo, texto, acao }: { titulo: string; texto: string; acao?: React.ReactNode }) {
   return (
-    <main className="min-h-dvh flex items-center justify-center px-6" style={{ backgroundColor: '#f6f4f0', color: '#1c1917' }}>
+    <main className="tema-plataforma min-h-dvh flex items-center justify-center px-6" style={{ backgroundColor: 'var(--pl-fundo, #f6f4f0)', color: 'var(--color-stone-900, #1c1917)' }}>
       <div className="max-w-sm w-full rounded-2xl bg-white p-8 text-center shadow-sm border border-stone-200">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 mb-2">meunegocio.vip</p>
         <h1 className="text-2xl font-semibold mb-2">{titulo}</h1>
@@ -54,7 +55,7 @@ export function MenuAdmin({ atual }: { atual: 'prospeccao' | 'clientes' }) {
     { id: 'clientes', label: 'Clientes', href: '/clientes' },
   ] as const
   return (
-    <nav className="flex gap-1 rounded-full bg-stone-200/70 p-1 text-sm">
+    <nav className="flex items-center gap-1 rounded-full bg-stone-200/70 p-1 text-sm">
       {itens.map((i) => (
         <Link
           key={i.id}
@@ -64,6 +65,7 @@ export function MenuAdmin({ atual }: { atual: 'prospeccao' | 'clientes' }) {
           {i.label}
         </Link>
       ))}
+      <BotaoTema className="rounded-full px-2.5 py-1.5 text-stone-500 hover:text-stone-900" />
     </nav>
   )
 }

@@ -146,7 +146,7 @@ export default function AgendaPage() {
 
       {/* Sticky date nav — sticks below mobile top bar (top-14) and at top on desktop */}
       <div
-        className="sticky top-14 md:top-0 z-10 -mx-4 px-4 py-2 mb-3"
+        className="sticky top-[calc(var(--faixa-demo,0px)+3.5rem)] md:top-[var(--faixa-demo,0px)] z-10 -mx-4 px-4 py-2 mb-3"
         style={{ backgroundColor: 'var(--color-bg)', borderBottom: '1px solid var(--color-border)' }}
       >
         <div className="flex items-center justify-between">
@@ -679,7 +679,7 @@ function WeekView({
                 <div
                   key={dayStr}
                   className="rounded px-1 py-1.5"
-                  style={{ border: '1px solid #1a1a1a' }}
+                  style={{ border: '1px solid var(--color-border)' }}
                 />
               )
             })}

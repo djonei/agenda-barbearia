@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 
@@ -11,9 +12,23 @@ export default function DemoBanner() {
   const pathname = usePathname()
   const explainer = href('/como-funciona')
   const onExplainer = pathname === explainer
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Publica a altura da faixa em --faixa-demo: barras fixas/grudadas no topo (painel, agendamento) ficam abaixo dela.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const raiz = document.documentElement
+    const medir = () => raiz.style.setProperty('--faixa-demo', `${el.offsetHeight}px`)
+    medir()
+    const ro = new ResizeObserver(medir)
+    ro.observe(el)
+    return () => { ro.disconnect(); raiz.style.removeProperty('--faixa-demo') }
+  }, [])
 
   return (
     <div
+      ref={ref}
       role="note"
       className="sticky top-0 z-50 w-full px-4 py-2 text-xs leading-snug"
       style={{ backgroundColor: '#fff4d6', color: '#5c4400', borderBottom: '1px solid #f0d78c' }}

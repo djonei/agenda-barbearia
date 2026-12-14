@@ -266,7 +266,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
     <main className="min-h-dvh">
       {/* Header */}
       <header
-        className="sticky top-0 z-10 px-4 py-3 flex items-center gap-3"
+        className="sticky top-[var(--faixa-demo,0px)] z-10 px-4 py-3 flex items-center gap-3"
         style={{ backgroundColor: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}
       >
         <Link href={href()} className="p-2 -ml-2" style={{ color: 'var(--color-gray)' }}>
