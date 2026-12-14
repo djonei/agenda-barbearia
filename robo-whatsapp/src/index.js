@@ -190,6 +190,10 @@ async function comando(texto) {
   }
   const pausar = m[1] === 'pausar'
   await banco.atualizar(achados[0].id, { robo_pausado: pausar })
+  if (!pausar) {
+    falhas.delete(achados[0].id)
+    tratadaAte.delete(achados[0].id)
+  }
   await avisarDjonei(`${achados[0].business?.name ?? achados[0].name}: robô ${pausar ? 'pausado' : 'retomado'}.`)
 }
 
@@ -420,7 +424,11 @@ const robo = {
   enviar: enviarComoDjonei,
   pausar: async (id, pausado) => {
     await banco.atualizar(id, { robo_pausado: pausado })
-    if (!pausado) falhas.delete(id)
+    if (!pausado) {
+      // Devolvido ao robô: ele reavalia a última mensagem do cliente
+      falhas.delete(id)
+      tratadaAte.delete(id)
+    }
   },
 }
 
