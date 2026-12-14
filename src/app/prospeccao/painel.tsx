@@ -127,7 +127,7 @@ export default function Painel({
     <main className="min-h-dvh pb-16" style={{ backgroundColor: '#f6f4f0', color: '#1c1917' }}>
       <RegistroDeVisitas slug={null} />
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#f6f4f0]/95 backdrop-blur">
-        <div className="mx-auto max-w-3xl px-4 pt-4 pb-3">
+        <div className="mx-auto max-w-6xl px-4 pt-4 pb-3">
           <div className="flex items-baseline justify-between gap-3 mb-3">
             <h1 className="text-xl font-semibold">Prospecção</h1>
             <p className="text-xs text-stone-500 text-right">
@@ -135,7 +135,7 @@ export default function Painel({
               {fechado > 0 && <> · {brl(fechado)} fechados</>}
             </p>
           </div>
-          <div className="-mx-4 px-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div className="-mx-4 px-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:mx-0 md:px-0 md:flex-wrap md:overflow-visible">
             {chips.map((c) => {
               const ativo = filtro === c.id
               const fase = FASE[c.id as Fase]
@@ -178,7 +178,7 @@ export default function Painel({
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-4 pt-4">
+      <div className="mx-auto max-w-6xl px-4 pt-4">
         {erro && (
           <p role="alert" className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{erro}</p>
         )}
@@ -187,7 +187,7 @@ export default function Painel({
             {filtro === 'retornos' ? 'Nenhum retorno para hoje.' : 'Nenhum negócio neste filtro.'}
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-3 lg:grid-cols-2 items-start">
             {visiveis.map((p) => (
               <Cartao key={p.id} p={p} hoje={hoje} salvar={salvar} mudarFase={mudarFase} visitas={visitasDe(p)} />
             ))}
