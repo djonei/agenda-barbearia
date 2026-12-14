@@ -95,10 +95,12 @@ export default function AdminShell({ me, children }: Props) {
           <div className="flex gap-2">
             <Link
               href={tenantHref('/?bypass=1')}
+              target="_blank"
+              rel="noopener"
               className="flex-1 text-xs py-2 rounded-lg text-center transition-colors"
               style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
             >
-              Agenda
+              Ver site
             </Link>
             <button
               onClick={handleLogout}
@@ -136,10 +138,12 @@ export default function AdminShell({ me, children }: Props) {
           <div className="flex items-center gap-2">
             <Link
               href={tenantHref('/?bypass=1')}
+              target="_blank"
+              rel="noopener"
               className="text-xs px-3 py-1.5 rounded-lg"
               style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
             >
-              Agenda
+              Ver site
             </Link>
             <button
               onClick={handleLogout}
