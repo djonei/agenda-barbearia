@@ -52,12 +52,16 @@ export default async function BusinessHomePage({
 
   return (
     <main className="min-h-dvh flex flex-col">
-      <header className="flex items-center justify-between px-4 py-4 w-full max-w-3xl mx-auto">
-        <BusinessLogo />
-        <UserMenu isBarber={isStaff} />
+      <header className="w-full max-w-3xl mx-auto px-4 pt-3">
+        <div className="flex justify-end">
+          <UserMenu isBarber={isStaff} />
+        </div>
+        <div className="flex justify-center pt-4">
+          <BusinessLogo align="center" />
+        </div>
       </header>
 
-      <section className="px-4 pt-8 pb-6 max-w-3xl mx-auto w-full">
+      <section className="px-4 pt-8 pb-6 max-w-3xl mx-auto w-full text-center">
         <h1
           className="text-5xl mb-2 tracking-wide"
           style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}

@@ -130,7 +130,7 @@ function CadastroContent() {
     >
       {/* Logo */}
       <div className="mb-8">
-        <BusinessLogo />
+        <BusinessLogo align="center" />
       </div>
 
       {/* Card */}
