@@ -32,7 +32,8 @@ Vou pedir imagens de capa para sites de agendamento de pequenos negócios de bel
 
 Uso: a imagem fica numa faixa larga no topo do site, atrás de uma logo e de um título. Por cima dela vai uma camada de cor semitransparente, e a parte de baixo se dissolve numa cor lisa.
 Formato: horizontal 16:9, na maior resolução possível.
-Composição: o assunto principal no centro da imagem (as laterais serão cortadas no celular). Bastante área calma e desfocada nas bordas e no topo, onde vão a logo e o título. Nada importante encostado nas bordas.
+Composição: o assunto principal no centro da imagem, na horizontal e na vertical (as laterais são cortadas no celular, e o terço de baixo se dissolve na cor da página, então nada importante pode ficar na parte de baixo). Bastante área calma e desfocada nas bordas e no topo, onde vão a logo e o título.
+Luz: exposição média, com detalhes visíveis nas sombras. Mesmo as cenas escuras não podem ter áreas grandes quase pretas, porque o site ainda escurece a imagem por cima.
 Estilo: fotografia realista, close-up de objetos e ambiente, profundidade de campo rasa, fundo bem desfocado (bokeh suave), luz natural e macia. Aparência de foto de revista de decoração, não de banco de imagens.
 Cores: paleta neutra e pouco saturada (bege, areia, cinza quente, madeira clara, branco quebrado, toques de preto). Sem cores fortes dominando, porque o site aplica as cores da marca por cima.
 Proibido: pessoas, rostos, mãos em destaque, corpos; qualquer texto, letreiro, logo, marca ou embalagem com rótulo legível; ilustração, 3D, desenho ou colagem; moldura, borda ou marca d'água; elementos de Natal ou de datas comemorativas.
