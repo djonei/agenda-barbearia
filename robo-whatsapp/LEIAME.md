@@ -19,7 +19,9 @@ Roda no computador do Djonei, conectado ao WhatsApp como um aparelho a mais (com
 1. `1-instalar.cmd`: instala e pede a chave secreta do Supabase.
 2. `2-entrar-no-claude.cmd`: login do Claude só para o robô (conta pessoal).
 3. `3-iniciar-robo.cmd`: liga o robô e abre a janela de conversas (Chrome em modo aplicativo). Na primeira vez, a janela mostra o QR code para conectar o WhatsApp.
-4. `4-criar-atalho.cmd`: cria o atalho "Robo de prospeccao" na área de trabalho (liga o robô com o terminal minimizado).
+4. `4-criar-atalho.cmd`: cria o atalho "Robo de prospeccao" na área de trabalho. Ele liga o robô escondido, com um ícone
+   perto do relógio (`bandeja.ps1`): clique duplo abre as conversas; botão direito tem "Ver registro", "Religar robô" e
+   "Desligar robô". O registro fica em `robo.log`. O `3-iniciar-robo.cmd` continua servindo para ver tudo no terminal.
 
 ## Janela de conversas
 

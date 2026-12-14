@@ -3,3 +3,5 @@ node_modules/
 .sessao-whatsapp/
 .claude-robo/
 .trabalho/
+robo.log
+robo-erros.log
