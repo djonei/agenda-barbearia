@@ -21,6 +21,8 @@ export interface Business {
   maps_url: string | null
   status: 'demo' | 'active' | 'inactive'
   demo_expires_at: string | null
+  /** Máximo de profissionais ativos do plano; null = sem limite. */
+  staff_limit: number | null
 }
 
 export function isDemo(b: Pick<Business, 'status'>): boolean {

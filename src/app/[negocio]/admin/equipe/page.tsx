@@ -70,7 +70,8 @@ export default function EquipePage() {
       }
     }
     const { error } = await supabase.from('barbers').update({ active: !m.active }).eq('id', m.id)
-    if (error) setNotice('Não foi possível alterar. Tente novamente.')
+    if (error?.code === 'PL001') setNotice(limitMessage)
+    else if (error) setNotice('Não foi possível alterar. Tente novamente.')
     else setNotice(m.active ? `${m.name} foi desativado e não aparece mais no site.` : `${m.name} voltou a aparecer no site.`)
     setBusyId(null)
     fetchData()
@@ -94,6 +95,9 @@ export default function EquipePage() {
   }
 
   const activeCount = members.filter((m) => m.active).length
+  const limit = business.staff_limit
+  const atLimit = limit !== null && activeCount >= limit
+  const limitMessage = `Seu plano permite até ${limit} ${limit === 1 ? label.toLowerCase() : labelPlural.toLowerCase()} ativos. Para ter mais gente na equipe, fale com o meunegocio.vip e mude de plano.`
 
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto">
@@ -103,7 +107,7 @@ export default function EquipePage() {
         </h1>
         {isOwner && (
           <button
-            onClick={() => { setNotice(null); setShowNew(true) }}
+            onClick={() => { if (atLimit) { setNotice(limitMessage); return } setNotice(null); setShowNew(true) }}
             className="rounded-xl px-4 py-2 text-xs font-semibold min-h-[40px] flex items-center gap-1"
             style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
           >
@@ -115,7 +119,9 @@ export default function EquipePage() {
         )}
       </div>
       <p className="text-xs mb-5" style={{ color: 'var(--color-gray)' }}>
-        {activeCount} {activeCount === 1 ? label.toLowerCase() : labelPlural.toLowerCase()} no site.
+        {limit !== null
+          ? `${activeCount} de ${limit} ${limit === 1 ? label.toLowerCase() : labelPlural.toLowerCase()} do seu plano.`
+          : `${activeCount} ${activeCount === 1 ? label.toLowerCase() : labelPlural.toLowerCase()} no site.`}
         {!isOwner && !loading && ' Somente o dono do negócio pode adicionar ou remover pessoas.'}
       </p>
 
@@ -233,6 +239,7 @@ export default function EquipePage() {
           members={members.filter((m) => m.active)}
           onClose={() => setShowNew(false)}
           onSaved={(msg) => { setShowNew(false); setNotice(msg); fetchData() }}
+          limitMessage={limitMessage}
         />
       )}
       {editing && (
@@ -264,6 +271,7 @@ function MemberModal({
   members,
   onClose,
   onSaved,
+  limitMessage,
 }: {
   businessId: string
   label: string
@@ -271,6 +279,7 @@ function MemberModal({
   members: Member[]
   onClose: () => void
   onSaved: (message: string) => void
+  limitMessage?: string
 }) {
   const supabase = createClient()
   const isEditing = !!member
@@ -331,7 +340,11 @@ function MemberModal({
       onSaved(`${cleanName} foi atualizado.`)
     } catch (e) {
       const code = (e as { code?: string })?.code
-      setError(code === '23505' ? 'Esse e-mail já tem acesso a este painel.' : 'Não foi possível salvar. Tente novamente.')
+      setError(
+        code === '23505' ? 'Esse e-mail já tem acesso a este painel.'
+          : code === 'PL001' ? (limitMessage ?? 'Limite do plano atingido.')
+          : 'Não foi possível salvar. Tente novamente.',
+      )
       setSaving(false)
     }
   }

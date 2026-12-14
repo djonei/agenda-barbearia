@@ -98,6 +98,24 @@ const EXEMPLOS = [
   },
 ]
 
+const PLANOS = [
+  { equipe: '1 profissional', preco: 297 },
+  { equipe: 'Até 2 profissionais', preco: 397 },
+  { equipe: '3 a 5 profissionais', preco: 597 },
+  { equipe: '6 a 10 profissionais', preco: 797 },
+]
+
+const INCLUSO = [
+  'Site com o nome, as cores e os serviços do seu negócio',
+  'Agendamentos ilimitados, 24 horas por dia',
+  'Painel de agenda, equipe, serviços e bloqueios',
+  'Montagem feita por nós, sem custo extra',
+  'Atendimento direto pelo WhatsApp, aqui de Brusque',
+]
+
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })
+const brlMes = (v: number) => (v / 12).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 })
+
 const PERGUNTAS = [
   {
     p: 'Meu cliente precisa baixar aplicativo?',
@@ -116,6 +134,14 @@ const PERGUNTAS = [
     r: 'Sim, pelo painel e a qualquer momento. A mudança aparece no site na hora.',
   },
   {
+    p: 'Como funciona o pagamento?',
+    r: 'É um pagamento por ano, de acordo com o tamanho da sua equipe. Sem mensalidade e sem taxa por agendamento.',
+  },
+  {
+    p: 'E se a minha equipe crescer?',
+    r: 'É só falar com a gente que mudamos o seu plano. Ninguém perde agenda nem histórico.',
+  },
+  {
     p: 'Já tenho Instagram. Para que um site?',
     r: 'O Instagram mostra o seu trabalho; o site fecha o horário. Um completa o outro: o link do site vai na bio.',
   },
@@ -132,6 +158,7 @@ export default function Home() {
         <nav className="flex items-center gap-5 text-sm">
           <a href="#como-funciona" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Como funciona</a>
           <a href="#exemplos" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Exemplos</a>
+          <a href="#planos" className="hidden sm:inline hover:underline" style={{ color: C.muted }}>Planos</a>
           {whatsappHref && (
             <a href={whatsappHref} className="rounded-full px-4 py-2 font-semibold" style={{ backgroundColor: C.ink, color: C.paper }}>
               Falar com a gente
@@ -257,6 +284,48 @@ export default function Home() {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Planos */}
+      <section id="planos" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24 scroll-mt-4">
+        <SectionTitle kicker="Planos" title="Um pagamento por ano. Sem mensalidade." />
+        <p className="text-sm md:text-base mt-4 max-w-xl" style={{ color: C.muted }}>
+          Todos os planos têm tudo. O que muda é quantas pessoas da sua equipe recebem agendamento.
+        </p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+          {PLANOS.map((p) => (
+            <div key={p.equipe} className="rounded-2xl p-6 flex flex-col" style={{ backgroundColor: '#fff', border: `1px solid ${C.line}` }}>
+              <p className="text-sm font-semibold mb-5">{p.equipe}</p>
+              <p className="mb-1">
+                <span className="text-4xl font-semibold tabular-nums" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+                  {brl(p.preco)}
+                </span>
+                <span className="text-sm ml-1" style={{ color: C.muted }}>/ano</span>
+              </p>
+              <p className="text-xs mb-6" style={{ color: C.muted }}>equivale a {brlMes(p.preco)} por mês</p>
+              {whatsappHref && (
+                <a
+                  href={`https://wa.me/${CONTATO_WHATSAPP}?text=${encodeURIComponent(`Olá! Tenho interesse no plano para ${p.equipe.toLowerCase()} do meunegocio.vip.`)}`}
+                  className="mt-auto rounded-full px-4 py-2.5 text-sm font-semibold text-center"
+                  style={{ border: `1.5px solid ${C.ink}`, color: C.ink }}
+                >
+                  Quero este
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl p-6 md:p-8 mt-4" style={{ backgroundColor: C.paper2, border: `1px solid ${C.line}` }}>
+          <p className="text-sm font-semibold mb-4">Incluso em todos os planos</p>
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
+            {INCLUSO.map((i) => (
+              <li key={i} className="flex gap-2.5 text-sm" style={{ color: C.muted }}>
+                <span style={{ color: C.accent }} aria-hidden="true">✓</span>
+                {i}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
