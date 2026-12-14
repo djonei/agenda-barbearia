@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import QRCode from 'qrcode'
+import BuscaDominio from '@/components/busca-dominio'
 import { createClient } from '@/lib/supabase/server'
 import { getBusiness } from '@/lib/business-server'
 import { tenantPath } from '@/lib/business'
@@ -225,23 +226,32 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
                 </p>
                 <ul className="flex flex-col gap-2.5 mb-4">
                   {dominios.map((d) => (
-                    <li key={d} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 rounded-xl px-4 py-3" style={{ backgroundColor: 'var(--color-surface-2)' }}>
-                      <span className="font-semibold [overflow-wrap:anywhere]" style={{ color: 'var(--color-text)' }}>
-                        www.<wbr />{d.split('.')[0]}<wbr />.{d.split('.').slice(1).join('.')}
-                      </span>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider shrink-0" style={{ color: 'var(--color-primary)' }}>disponível</span>
+                    <li key={d} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl px-4 py-3" style={{ backgroundColor: 'var(--color-surface-2)' }}>
+                      <div className="min-w-0">
+                        <p className="font-semibold [overflow-wrap:anywhere]" style={{ color: 'var(--color-text)' }}>
+                          www.<wbr />{d.split('.')[0]}<wbr />.{d.split('.').slice(1).join('.')}
+                        </p>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--color-primary)' }}>disponível</p>
+                      </div>
+                      <a
+                        href={whatsappLink(`Olá! Sou da ${b.name} e quero o endereço www.${d} para o meu site.`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                        style={{ border: '1.5px solid var(--color-primary)', color: 'var(--color-primary)' }}
+                      >
+                        Quero este nome
+                      </a>
                     </li>
                   ))}
                 </ul>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-                  Prefere outro nome? Fale com a gente e vemos se ele está disponível.
-                </p>
               </>
             ) : (
               <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-                Você escolhe um nome para o seu site, como www.seunegocio.com.br, e a gente vê se ele está disponível.
+                Você escolhe um nome para o seu site, como www.seunegocio.com.br.
               </p>
             )}
+            <BuscaDominio negocio={b.name} ramo={b.category} />
           </div>
           <div className="rounded-2xl p-6 flex flex-col gap-4" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
             <p className="font-semibold" style={{ color: 'var(--color-text)' }}>Você escolhe, a gente cuida do resto.</p>
