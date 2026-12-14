@@ -74,7 +74,7 @@ export default async function BusinessHomePage({
       </section>
 
       <section className="flex-1 px-4 pb-12 max-w-3xl mx-auto w-full">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={barberList.length === 1 ? 'mx-auto grid max-w-md gap-4' : 'grid gap-4 sm:grid-cols-2'}>
           {barberList.map((barber) => (
             <BarberCard
               key={barber.id}
