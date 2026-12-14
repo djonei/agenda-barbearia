@@ -1,0 +1,457 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { PLANOS, SITE_URL, brl } from '@/lib/plans'
+import {
+  EM_ANDAMENTO,
+  ENCERRADAS,
+  FASE,
+  FASES,
+  MOTIVOS_PERDA,
+  PROSPECT_COLUMNS,
+  RAMOS,
+  haQuanto,
+  linkMaps,
+  nomeCurto,
+  hojeSP,
+  mensagemInicial,
+  planoDoProspect,
+  quandoRetorno,
+  somarDias,
+  telefone,
+  type Fase,
+  type Prospect,
+} from '@/lib/prospeccao'
+
+type Filtro = 'retornos' | 'andamento' | 'todos' | Fase
+
+interface Evento {
+  id: string
+  kind: 'status' | 'contato'
+  from_status: Fase | null
+  to_status: Fase | null
+  created_at: string
+}
+
+const ORDEM = Object.fromEntries(FASES.map((f, i) => [f.id, i])) as Record<Fase, number>
+
+export default function Painel({ inicial }: { inicial: Prospect[] }) {
+  const supabase = useMemo(() => createClient(), [])
+  const [hoje] = useState(hojeSP)
+  const [lista, setLista] = useState(inicial)
+  const [busca, setBusca] = useState('')
+  const [ramo, setRamo] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+
+  const precisaRetorno = (p: Prospect) => !!p.next_action_at && p.next_action_at <= hoje && !ENCERRADAS.includes(p.status)
+  const retornos = lista.filter(precisaRetorno).length
+  const [filtro, setFiltro] = useState<Filtro>(() =>
+    inicial.some((p) => p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
+  )
+
+  const contagem = useMemo(() => {
+    const c = Object.fromEntries(FASES.map((f) => [f.id, 0])) as Record<Fase, number>
+    lista.forEach((p) => c[p.status]++)
+    return c
+  }, [lista])
+  const andamento = EM_ANDAMENTO.reduce((s, f) => s + contagem[f], 0)
+  const fechado = lista.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
+
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLowerCase()
+    return lista
+      .filter((p) => {
+        if (q && !`${p.name} ${p.business?.name ?? ''}`.toLowerCase().includes(q)) return false
+        if (ramo && p.category !== ramo) return false
+        if (filtro === 'retornos') return precisaRetorno(p)
+        if (filtro === 'andamento') return EM_ANDAMENTO.includes(p.status)
+        if (filtro === 'todos') return true
+        return p.status === filtro
+      })
+      .sort((a, b) => {
+        const na = a.next_action_at ?? '9999', nb = b.next_action_at ?? '9999'
+        if (na !== nb) return na < nb ? -1 : 1
+        if (a.status !== b.status) return ORDEM[b.status] - ORDEM[a.status]
+        return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lista, busca, ramo, filtro, hoje])
+
+  async function salvar(id: string, mudancas: Partial<Prospect>) {
+    setErro(null)
+    const antes = lista
+    setLista((l) => l.map((p) => (p.id === id ? { ...p, ...mudancas } : p)))
+    const { data, error } = await supabase.from('prospects').update(mudancas).eq('id', id).select(PROSPECT_COLUMNS).single()
+    if (error || !data) {
+      setLista(antes)
+      setErro('Não foi possível salvar. Verifique a conexão e tente de novo.')
+      return false
+    }
+    setLista((l) => l.map((p) => (p.id === id ? (data as unknown as Prospect) : p)))
+    return true
+  }
+
+  function mudarFase(p: Prospect, status: Fase) {
+    const m: Partial<Prospect> = { status }
+    if (ENCERRADAS.includes(status)) m.next_action_at = null
+    else if (status === 'mensagem_enviada' && !p.next_action_at) m.next_action_at = somarDias(hoje, 2)
+    if (status !== 'perdido') m.lost_reason = null
+    return salvar(p.id, m)
+  }
+
+  const chips: { id: Filtro; label: string; n: number; destaque?: boolean }[] = [
+    { id: 'retornos', label: 'Retornos', n: retornos, destaque: retornos > 0 },
+    { id: 'andamento', label: 'Em andamento', n: andamento },
+    ...FASES.map((f) => ({ id: f.id as Filtro, label: f.label, n: contagem[f.id] })),
+    { id: 'todos', label: 'Todos', n: lista.length },
+  ]
+
+  return (
+    <main className="min-h-dvh pb-16" style={{ backgroundColor: '#f6f4f0', color: '#1c1917' }}>
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#f6f4f0]/95 backdrop-blur">
+        <div className="mx-auto max-w-3xl px-4 pt-4 pb-3">
+          <div className="flex items-baseline justify-between gap-3 mb-3">
+            <h1 className="text-xl font-semibold">Prospecção</h1>
+            <p className="text-xs text-stone-500 text-right">
+              {contagem.cliente} {contagem.cliente === 1 ? 'cliente' : 'clientes'}
+              {fechado > 0 && <> · {brl(fechado)} fechados</>}
+            </p>
+          </div>
+          <div className="-mx-4 px-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {chips.map((c) => {
+              const ativo = filtro === c.id
+              const fase = FASE[c.id as Fase]
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setFiltro(c.id)}
+                  className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors"
+                  style={
+                    ativo
+                      ? { backgroundColor: '#1c1917', borderColor: '#1c1917', color: '#fff' }
+                      : c.destaque
+                        ? { backgroundColor: '#fde9dc', borderColor: '#f5c4a5', color: '#9a3412' }
+                        : { backgroundColor: '#fff', borderColor: '#e7e5e4', color: fase?.cor ?? '#44403c' }
+                  }
+                >
+                  {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="mt-3 flex gap-2">
+            <input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar pelo nome"
+              className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-stone-400"
+            />
+            <select
+              value={ramo}
+              onChange={(e) => setRamo(e.target.value)}
+              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm"
+            >
+              <option value="">Todos os ramos</option>
+              {Object.entries(RAMOS).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-3xl px-4 pt-4">
+        {erro && (
+          <p role="alert" className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{erro}</p>
+        )}
+        {visiveis.length === 0 ? (
+          <p className="py-16 text-center text-sm text-stone-500">
+            {filtro === 'retornos' ? 'Nenhum retorno para hoje.' : 'Nenhum negócio neste filtro.'}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {visiveis.map((p) => (
+              <Cartao key={p.id} p={p} hoje={hoje} salvar={salvar} mudarFase={mudarFase} />
+            ))}
+          </ul>
+        )}
+        <p className="mt-6 text-center text-xs text-stone-400">{visiveis.length} de {lista.length} negócios</p>
+      </div>
+    </main>
+  )
+}
+
+function Cartao({
+  p,
+  hoje,
+  salvar,
+  mudarFase,
+}: {
+  p: Prospect
+  hoje: string
+  salvar: (id: string, m: Partial<Prospect>) => Promise<boolean>
+  mudarFase: (p: Prospect, s: Fase) => Promise<boolean>
+}) {
+  const supabase = useMemo(() => createClient(), [])
+  const [aberto, setAberto] = useState(false)
+  const [eventos, setEventos] = useState<Evento[] | null>(null)
+  const [notas, setNotas] = useState(p.notes ?? '')
+  const [salvouNotas, setSalvouNotas] = useState(false)
+  const [perguntarEnvio, setPerguntarEnvio] = useState(false)
+
+  const fase = FASE[p.status]
+  const tel = telefone(p.phone)
+  const plano = planoDoProspect(p)
+  const retorno = p.next_action_at && !ENCERRADAS.includes(p.status) ? quandoRetorno(p.next_action_at, hoje) : null
+  const contato = haQuanto(p.contacted_at)
+  const demo = p.demo_slug ? `${SITE_URL}/${p.demo_slug}` : null
+
+  async function carregarEventos() {
+    const { data } = await supabase
+      .from('prospect_events')
+      .select('id, kind, from_status, to_status, created_at')
+      .eq('prospect_id', p.id)
+      .order('created_at', { ascending: false })
+      .limit(20)
+    setEventos((data ?? []) as Evento[])
+  }
+
+  function alternar() {
+    const abrir = !aberto
+    setAberto(abrir)
+    if (abrir) carregarEventos()
+  }
+
+  async function atualizar(m: Partial<Prospect>) {
+    const ok = await salvar(p.id, m)
+    if (ok && aberto) carregarEventos()
+  }
+
+  return (
+    <li className="rounded-2xl bg-white border border-stone-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-semibold leading-snug" title={p.name}>{nomeCurto(p)}</h2>
+            <p className="mt-0.5 text-xs text-stone-500">
+              {RAMOS[p.category] ?? p.category}
+              {p.rating != null && <> · ★ {p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} ({p.reviews ?? 0})</>}
+              {p.website_kind === 'so_rede_social' ? ' · só rede social' : p.website_kind === 'sem_site' ? ' · sem site' : ''}
+            </p>
+          </div>
+          <select
+            aria-label="Fase"
+            value={p.status}
+            onChange={(e) => {
+              const s = e.target.value as Fase
+              mudarFase(p, s).then((ok) => {
+                if (ok && aberto) carregarEventos()
+              })
+              if (s === 'perdido') setAberto(true)
+            }}
+            className="shrink-0 rounded-full border-0 py-1.5 pl-3 pr-7 text-xs font-semibold appearance-none bg-no-repeat"
+            style={{
+              backgroundColor: fase.fundo,
+              color: fase.cor,
+              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='${encodeURIComponent(fase.cor)}' stroke-width='1.5'/%3E%3C/svg%3E")`,
+              backgroundPosition: 'right 10px center',
+            }}
+          >
+            {FASES.map((f) => (
+              <option key={f.id} value={f.id}>{f.label}</option>
+            ))}
+          </select>
+        </div>
+
+        {(retorno || contato || plano || p.lost_reason) && (
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs" suppressHydrationWarning>
+            {retorno && (
+              <span className={retorno.urgente ? 'font-semibold text-orange-700' : 'text-stone-600'}>Retorno: {retorno.texto}</span>
+            )}
+            {contato && <span className="text-stone-500" suppressHydrationWarning>Último contato: {contato}</span>}
+            {plano && <span className="text-emerald-700">{plano.equipe} · {brl(plano.preco)}</span>}
+            {p.status === 'perdido' && p.lost_reason && <span className="text-rose-700">Motivo: {p.lost_reason}</span>}
+          </p>
+        )}
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {tel?.celular && (
+            <a
+              href={`https://wa.me/${tel.e164}?text=${encodeURIComponent(mensagemInicial(p))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => (p.status === 'novo' || p.status === 'demo_criada') && setPerguntarEnvio(true)}
+              className="rounded-full bg-[#1f8f4e] px-3.5 py-1.5 text-xs font-semibold text-white"
+            >
+              WhatsApp
+            </a>
+          )}
+          {tel && !tel.celular && (
+            <a href={`tel:+${tel.e164}`} className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+              Ligar (fixo)
+            </a>
+          )}
+          {demo && (
+            <>
+              <a href={demo} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+                Demo
+              </a>
+              <a href={`${demo}/como-funciona`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+                Como funciona
+              </a>
+            </>
+          )}
+          <a href={linkMaps(p)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+            Google
+          </a>
+          <button onClick={alternar} className="ml-auto rounded-full px-2 py-1.5 text-xs font-semibold text-stone-500">
+            {aberto ? 'Fechar' : 'Detalhes'}
+          </button>
+        </div>
+
+        {perguntarEnvio && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2.5 text-sm text-indigo-900">
+            <span className="mr-auto">Enviou a mensagem?</span>
+            <button
+              onClick={() => {
+                setPerguntarEnvio(false)
+                mudarFase(p, 'mensagem_enviada')
+              }}
+              className="rounded-full bg-indigo-700 px-3 py-1 text-xs font-semibold text-white"
+            >
+              Sim, marcar como enviada
+            </button>
+            <button onClick={() => setPerguntarEnvio(false)} className="rounded-full px-2 py-1 text-xs font-semibold text-indigo-700">
+              Não
+            </button>
+          </div>
+        )}
+      </div>
+
+      {aberto && (
+        <div className="border-t border-stone-100 px-4 py-4 flex flex-col gap-4 text-sm">
+          {!ENCERRADAS.includes(p.status) && (
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Próximo retorno</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  value={p.next_action_at ?? ''}
+                  onChange={(e) => atualizar({ next_action_at: e.target.value || null })}
+                  className="rounded-lg border border-stone-200 px-2 py-1.5"
+                />
+                {[
+                  ['+1 dia', 1],
+                  ['+3 dias', 3],
+                  ['+1 semana', 7],
+                ].map(([l, n]) => (
+                  <button
+                    key={l}
+                    onClick={() => atualizar({ next_action_at: somarDias(hoje, n as number) })}
+                    className="rounded-full border border-stone-200 px-3 py-1 text-xs font-medium"
+                  >
+                    {l}
+                  </button>
+                ))}
+                {p.next_action_at && (
+                  <button onClick={() => atualizar({ next_action_at: null })} className="px-2 py-1 text-xs text-stone-500">
+                    Limpar
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {p.status === 'perdido' && (
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Motivo da perda</p>
+              <div className="flex flex-wrap gap-2">
+                {MOTIVOS_PERDA.map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => atualizar({ lost_reason: m })}
+                    className="rounded-full border px-3 py-1 text-xs font-medium"
+                    style={p.lost_reason === m ? { backgroundColor: '#9f1239', borderColor: '#9f1239', color: '#fff' } : { borderColor: '#e7e5e4' }}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Plano</p>
+            <select
+              value={p.plan_staff ?? ''}
+              onChange={(e) => atualizar({ plan_staff: e.target.value ? Number(e.target.value) : null })}
+              className="w-full rounded-lg border border-stone-200 px-2 py-2"
+            >
+              <option value="">Não definido</option>
+              {PLANOS.map((pl) => (
+                <option key={pl.limite} value={pl.limite}>{pl.equipe} · {brl(pl.preco)}/ano</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Anotações {salvouNotas && <span className="normal-case tracking-normal font-normal text-emerald-700">· salvo</span>}
+            </p>
+            <textarea
+              value={notas}
+              onChange={(e) => {
+                setNotas(e.target.value)
+                setSalvouNotas(false)
+              }}
+              onBlur={async () => {
+                if (notas === (p.notes ?? '')) return
+                if (await salvar(p.id, { notes: notas || null })) setSalvouNotas(true)
+              }}
+              rows={3}
+              placeholder="Ex.: falei com a dona, pediu para chamar sexta à tarde"
+              className="w-full rounded-lg border border-stone-200 px-3 py-2"
+            />
+          </div>
+
+          <button
+            onClick={() => atualizar({ contacted_at: new Date().toISOString() })}
+            className="self-start rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
+          >
+            Registrar contato agora
+          </button>
+
+          <div className="text-xs text-stone-500 flex flex-col gap-1">
+            {p.phone && <span>Telefone: {p.phone}</span>}
+            {p.address && <span>{p.address}</span>}
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Histórico</p>
+            {eventos === null ? (
+              <p className="text-xs text-stone-400">Carregando…</p>
+            ) : eventos.length === 0 ? (
+              <p className="text-xs text-stone-400">Nenhuma movimentação ainda.</p>
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {eventos.map((e) => (
+                  <li key={e.id} className="flex gap-2 text-xs">
+                    <span className="w-24 shrink-0 tabular-nums text-stone-400">
+                      {new Date(e.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+                    </span>
+                    <span className="text-stone-700">
+                      {e.kind === 'contato'
+                        ? 'Contato registrado'
+                        : `${e.from_status ? FASE[e.from_status]?.label : '—'} → ${e.to_status ? FASE[e.to_status]?.label : '—'}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}

@@ -1,0 +1,143 @@
+/** Funil de prospecção do meunegocio.vip (painel /prospeccao). */
+
+import { PLANOS, SITE_URL } from '@/lib/plans'
+
+export type Fase =
+  | 'novo'
+  | 'demo_criada'
+  | 'mensagem_enviada'
+  | 'respondeu'
+  | 'reuniao'
+  | 'negociando'
+  | 'cliente'
+  | 'perdido'
+
+/** Em ordem de avanço. A reunião é opcional: qualquer fase pode ser escolhida diretamente. */
+export const FASES: { id: Fase; label: string; cor: string; fundo: string }[] = [
+  { id: 'novo', label: 'Novo', cor: '#57534e', fundo: '#f0eeeb' },
+  { id: 'demo_criada', label: 'Demo criada', cor: '#0369a1', fundo: '#e3f1fb' },
+  { id: 'mensagem_enviada', label: 'Mensagem enviada', cor: '#4338ca', fundo: '#e8e9fd' },
+  { id: 'respondeu', label: 'Respondeu', cor: '#7e22ce', fundo: '#f3e8fd' },
+  { id: 'reuniao', label: 'Reunião', cor: '#b45309', fundo: '#fdf1dc' },
+  { id: 'negociando', label: 'Negociando', cor: '#c2410c', fundo: '#fde9dc' },
+  { id: 'cliente', label: 'Cliente', cor: '#047857', fundo: '#dcf5ea' },
+  { id: 'perdido', label: 'Perdido', cor: '#9f1239', fundo: '#fbe4e8' },
+]
+
+export const FASE = Object.fromEntries(FASES.map((f) => [f.id, f])) as Record<Fase, (typeof FASES)[number]>
+
+/** Fases em que ainda há conversa em andamento. */
+export const EM_ANDAMENTO: Fase[] = ['demo_criada', 'mensagem_enviada', 'respondeu', 'reuniao', 'negociando']
+export const ENCERRADAS: Fase[] = ['cliente', 'perdido']
+
+export const MOTIVOS_PERDA = [
+  'Não respondeu',
+  'Sem interesse',
+  'Achou caro',
+  'Já usa outro sistema',
+  'Prefere só o WhatsApp',
+  'Fechou o negócio',
+]
+
+export const RAMOS: Record<string, string> = {
+  barbearia: 'Barbearia',
+  salao: 'Salão',
+  manicure: 'Manicure',
+  sobrancelha: 'Sobrancelha',
+  estetica: 'Estética',
+}
+
+export interface Prospect {
+  id: string
+  name: string
+  category: string
+  rating: number | null
+  reviews: number | null
+  website_kind: string | null
+  phone: string | null
+  address: string | null
+  maps_url: string | null
+  google_place_id: string | null
+  status: Fase
+  demo_slug: string | null
+  notes: string | null
+  contacted_at: string | null
+  next_action_at: string | null
+  lost_reason: string | null
+  plan_staff: number | null
+  status_changed_at: string
+  /** Demonstração criada (nome limpo do negócio). */
+  business?: { name: string } | null
+}
+
+export const PROSPECT_COLUMNS =
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, business:businesses(name)'
+
+/** Nome para exibir: o da demonstração, ou o do Google sem as palavras-chave depois de " - " ou " | ". */
+export const nomeCurto = (p: Pick<Prospect, 'name' | 'business'>) =>
+  p.business?.name ?? p.name.split(/\s+[-|–]\s+/)[0].trim()
+
+export const planoDoProspect = (p: Pick<Prospect, 'plan_staff'>) =>
+  p.plan_staff ? PLANOS.find((x) => x.limite === p.plan_staff) ?? null : null
+
+/** Link do negócio no Google Maps. */
+export function linkMaps(p: Pick<Prospect, 'maps_url' | 'google_place_id' | 'name' | 'address'>) {
+  if (p.maps_url) return p.maps_url
+  const q = encodeURIComponent([p.name, p.address].filter(Boolean).join(', '))
+  return `https://www.google.com/maps/search/?api=1&query=${q}${p.google_place_id ? `&query_place_id=${p.google_place_id}` : ''}`
+}
+
+/** Telefone em dígitos com DDI. Celular tem 9 dígitos começando por 9 depois do DDD. */
+export function telefone(phone: string | null) {
+  const d = (phone ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
+  if (d.length < 10) return null
+  return { e164: `55${d}`, celular: d.length === 11 && d[2] === '9' }
+}
+
+export function mensagemInicial(p: Prospect) {
+  if (!p.demo_slug) return 'Oi, tudo bem?'
+  const nota = p.rating ? p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) : null
+  const quem = p.category === 'barbearia' ? 'o barbeiro' : 'a profissional'
+  const elogio =
+    nota && p.reviews
+      ? `Vi que a ${nomeCurto(p)} tem nota ${nota} com ${p.reviews} avaliações no Google, das melhores de Brusque. `
+      : `Vi a ${nomeCurto(p)} no Google e gostei muito do trabalho de vocês. `
+  return (
+    `Oi, tudo bem? ${elogio}` +
+    `Montei uma demonstração de como ficaria um site de agendamento com o nome de vocês, onde o cliente escolhe ${quem} e marca o horário sozinho pelo celular: ` +
+    `${SITE_URL.replace(/^https:\/\//, '')}/${p.demo_slug}\n\n` +
+    'É só uma demonstração, nada foi publicado em nome de vocês. Posso te mostrar como funciona?'
+  )
+}
+
+/** Data de hoje (AAAA-MM-DD) no horário de Brasília. */
+export const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+
+export function somarDias(iso: string, dias: number) {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
+
+export function diasEntre(deIso: string, ateIso: string) {
+  return Math.round((Date.parse(`${ateIso}T12:00:00Z`) - Date.parse(`${deIso}T12:00:00Z`)) / 86_400_000)
+}
+
+export function quandoRetorno(next: string, hoje: string) {
+  const n = diasEntre(hoje, next)
+  if (n < 0) return { texto: `atrasado ${-n} ${-n === 1 ? 'dia' : 'dias'}`, urgente: true }
+  if (n === 0) return { texto: 'hoje', urgente: true }
+  if (n === 1) return { texto: 'amanhã', urgente: false }
+  const [, m, d] = next.split('-')
+  return { texto: `${d}/${m}`, urgente: false }
+}
+
+export function haQuanto(ts: string | null) {
+  if (!ts) return null
+  const min = Math.round((Date.now() - Date.parse(ts)) / 60_000)
+  if (min < 60) return 'agora há pouco'
+  const h = Math.round(min / 60)
+  if (h < 24) return `há ${h} h`
+  const d = Math.round(h / 24)
+  return d === 1 ? 'ontem' : `há ${d} dias`
+}
