@@ -30,7 +30,7 @@ const PAINEL = [
   {
     titulo: 'Equipe',
     texto: 'Quem atende no seu negócio.',
-    itens: ['Adicione alguém novo em um minuto', 'Dê acesso ao painel pelo e-mail da pessoa', 'Desative quem saiu, sem perder o histórico'],
+    itens: ['Adicione alguém novo em um minuto', 'Dê acesso ao painel pelo e-mail da pessoa, Gmail ou outro', 'Desative quem saiu, sem perder o histórico'],
   },
   {
     titulo: 'Horários',
@@ -162,7 +162,7 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
             ['Abre o seu link', 'Pelo Instagram, pelo WhatsApp, pelo Google ou pelo QR code no balcão.'],
             [`Escolhe com quem`, `Vê os ${label}, os serviços de cada um e os preços.`],
             ['Escolhe dia e horário', 'Só aparecem horários livres. Nunca dá dois clientes no mesmo horário.'],
-            ['Confirma', 'Entra com a conta Google e pronto. Depois pode ver ou cancelar o horário.'],
+            ['Confirma', 'Entra com a conta Google ou com e-mail e senha. Depois pode ver ou cancelar o horário.'],
           ].map(([t, d], i) => (
             <li key={t} className="rounded-2xl p-5" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
               <Num n={i + 1} />
@@ -176,7 +176,8 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
       {/* Painel */}
       <Section kicker="Para você" title="O painel de gestão">
         <p className="text-sm md:text-base max-w-2xl mb-8" style={{ color: 'var(--color-gray)' }}>
-          Você entra no painel pelo próprio site, com a sua conta Google. Funciona no celular, e quem é da equipe pode ter
+          Você entra no painel pelo próprio site, com a conta Google em um toque ou com o seu e-mail e uma senha que você
+          cria. Se esquecer a senha, recebe um link para criar outra. Funciona no celular, e quem é da equipe pode ter
           acesso também.
         </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
