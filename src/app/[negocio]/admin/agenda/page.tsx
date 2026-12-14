@@ -119,10 +119,11 @@ export default function AgendaPage() {
     setCurrentDate(formatDate(nowInSaoPaulo()))
   }
 
-  // Filtered barbers
-  const filteredBarbers = filter === 'all'
-    ? barbers
-    : barbers.filter((b) => b.slug === filter)
+  // Filtered barbers (um filtro salvo de outro negócio ou de alguém que saiu vale como "Todos")
+  const filtroValido = filter !== 'all' && barbers.some((b) => b.slug === filter)
+  const filteredBarbers = filtroValido ? barbers.filter((b) => b.slug === filter) : barbers
+  // Cor fixa de cada profissional, para identificar os horários na visão Semana
+  const corDo = (barberId: string) => CORES_EQUIPE[Math.max(0, barbers.findIndex((b) => b.id === barberId)) % CORES_EQUIPE.length]
 
   // Get display date label
   const dateObj = new Date(currentDate + 'T12:00:00')
@@ -136,7 +137,7 @@ export default function AgendaPage() {
         className="text-3xl mb-4 tracking-wide"
         style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
       >
-        Administrativo
+        Agenda
       </h1>
 
       {/* Sticky date nav — sticks below mobile top bar (top-14) and at top on desktop */}
@@ -194,13 +195,15 @@ export default function AgendaPage() {
         </div>
       </div>
 
-      {/* Filter */}
-      <div className="flex items-center gap-2 mb-4">
-        <FilterButton label="Ambos" active={filter === 'all'} onClick={() => setFilter('all')} />
-        {barbers.map((b) => (
-          <FilterButton key={b.id} label={b.name} active={filter === b.slug} onClick={() => setFilter(b.slug!)} />
-        ))}
-      </div>
+      {/* Filtro por profissional: só aparece com 2 ou mais; desliza para o lado no celular */}
+      {barbers.length > 1 && (
+        <div className="flex items-center gap-2 mb-4 -mx-4 px-4 overflow-x-auto pb-1">
+          <FilterButton label="Todos" active={!filtroValido} onClick={() => setFilter('all')} />
+          {barbers.map((b) => (
+            <FilterButton key={b.id} label={b.name} active={filter === b.slug} onClick={() => setFilter(b.slug!)} />
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-16">
@@ -224,6 +227,7 @@ export default function AgendaPage() {
           schedules={schedules}
           appointments={appointments}
           blockedSlots={blockedSlots}
+          corDo={corDo}
           onAppointmentClick={(apt) => setDetailAppointment(apt)}
         />
       )}
@@ -278,13 +282,16 @@ export default function AgendaPage() {
   )
 }
 
+/* Cores dos profissionais na visão Semana (na ordem da lista da equipe) */
+const CORES_EQUIPE = ['#e0a83a', '#4f9be0', '#e0607f', '#4fb87a', '#a77be0', '#e07f3a', '#3ab8b8', '#b8b83a']
+
 /* ---------- Filter Button ---------- */
 
 function FilterButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="px-4 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]"
+      className="px-4 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px] shrink-0 whitespace-nowrap"
       style={{
         backgroundColor: active ? 'var(--color-primary)' : 'transparent',
         color: active ? 'var(--color-on-primary)' : 'var(--color-gray)',
@@ -325,7 +332,13 @@ function DayView({
   const currentTimeStr = `${String(nowSP.getHours()).padStart(2, '0')}:${String(nowSP.getMinutes()).padStart(2, '0')}`
 
   return (
-    <div className={`grid gap-2 md:gap-4 ${barbers.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    // Uma coluna por profissional, lado a lado. Com 3 ou mais, cada coluna tem largura mínima
+    // e a agenda desliza para o lado no celular; no computador cabem todas.
+    <div className={barbers.length > 2 ? '-mx-4 px-4 overflow-x-auto pb-2' : ''}>
+    <div
+      className="grid gap-2 md:gap-4"
+      style={{ gridTemplateColumns: `repeat(${barbers.length || 1}, minmax(${barbers.length > 2 ? '150px' : '0'}, 1fr))` }}
+    >
       {barbers.map((barber) => {
         const schedule = schedules.find(
           (s) => s.barber_id === barber.id && s.day_of_week === dow && s.active
@@ -496,6 +509,7 @@ function DayView({
         )
       })}
     </div>
+    </div>
   )
 }
 
@@ -505,8 +519,9 @@ function WeekView({
   startDate,
   barbers,
   schedules,
-  appointments,
-  blockedSlots,
+  appointments: todosAgendamentos,
+  blockedSlots: todosBloqueios,
+  corDo,
   onAppointmentClick,
 }: {
   startDate: string
@@ -514,8 +529,14 @@ function WeekView({
   schedules: BarberSchedule[]
   appointments: Appointment[]
   blockedSlots: BlockedSlot[]
+  corDo: (barberId: string) => string
   onAppointmentClick: (apt: Appointment) => void
 }) {
+  // Só os profissionais do filtro
+  const ids = new Set(barbers.map((b) => b.id))
+  const appointments = todosAgendamentos.filter((a) => ids.has(a.barber_id))
+  const blockedSlots = todosBloqueios.filter((b) => ids.has(b.barber_id))
+  const variosProfissionais = barbers.length > 1
   const d = new Date(startDate + 'T12:00:00')
   const dayOfWeek = d.getDay()
   const weekStart = new Date(d)
@@ -530,6 +551,16 @@ function WeekView({
 
   return (
     <div className="overflow-x-auto">
+      {variosProfissionais && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-xs" style={{ color: 'var(--color-gray)' }}>
+          {barbers.map((b) => (
+            <span key={b.id} className="flex items-center gap-1.5">
+              <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: corDo(b.id) }} />
+              {b.name}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="min-w-[700px]">
         {/* Header */}
         <div className="grid grid-cols-8 gap-1 mb-2">
@@ -574,25 +605,38 @@ function WeekView({
                 (b) => b.date === dayStr && b.start_time.substring(0, 5) <= time && b.end_time.substring(0, 5) > time
               )
 
-              if (dayAppts.length > 0) {
+              // Vários profissionais no mesmo horário: uma etiqueta por pessoa, na cor dela
+              if (dayAppts.length > 1) {
+                return (
+                  <div key={dayStr} className="flex flex-wrap gap-0.5">
+                    {dayAppts.map((a) => (
+                      <button
+                        key={a.id}
+                        onClick={() => onAppointmentClick(a)}
+                        title={`${a.barber?.name ?? ''}: ${a.client?.name || a.client_name || 'Cliente'}`}
+                        className="rounded px-1.5 py-1 text-[10px] font-bold"
+                        style={{ backgroundColor: corDo(a.barber_id), color: '#141414' }}
+                      >
+                        {a.barber?.name?.charAt(0)}
+                      </button>
+                    ))}
+                  </div>
+                )
+              }
+
+              if (dayAppts.length === 1) {
+                const a = dayAppts[0]
+                const cor = variosProfissionais ? corDo(a.barber_id) : 'var(--color-primary)'
                 return (
                   <button
                     key={dayStr}
-                    onClick={() => onAppointmentClick(dayAppts[0])}
+                    onClick={() => onAppointmentClick(a)}
                     className="rounded px-1 py-1.5 text-[10px] truncate text-left transition-colors"
-                    style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 30%, transparent)', border: '1px solid var(--color-primary)' }}
+                    style={{ backgroundColor: `color-mix(in srgb, ${cor} 28%, transparent)`, border: `1px solid ${cor}`, borderLeftWidth: variosProfissionais ? 4 : 1 }}
                   >
-                    {barbers.length > 1 && (
-                      <span style={{ color: 'var(--color-accent)' }}>
-                        {dayAppts[0].barber?.name?.charAt(0)}{' '}
-                      </span>
-                    )}
                     <span style={{ color: 'var(--color-text)' }}>
-                      {(dayAppts[0].client?.name || dayAppts[0].client_name || dayAppts[0].service?.name || '').split(' ')[0]}
+                      {(a.client?.name || a.client_name || a.service?.name || '').split(' ')[0]}
                     </span>
-                    {dayAppts.length > 1 && (
-                      <span style={{ color: 'var(--color-gray)' }}> +{dayAppts.length - 1}</span>
-                    )}
                   </button>
                 )
               }
@@ -603,13 +647,11 @@ function WeekView({
                     key={dayStr}
                     onClick={() => onAppointmentClick(spanningAppt)}
                     className="rounded px-1 py-1.5 text-[10px] truncate text-left transition-colors"
-                    style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 40%, transparent)' }}
+                    style={(() => {
+                      const cor = variosProfissionais ? corDo(spanningAppt.barber_id) : 'var(--color-primary)'
+                      return { backgroundColor: `color-mix(in srgb, ${cor} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${cor} 40%, transparent)`, borderLeftWidth: variosProfissionais ? 4 : 1 }
+                    })()}
                   >
-                    {barbers.length > 1 && (
-                      <span style={{ color: 'var(--color-faint)' }}>
-                        {spanningAppt.barber?.name?.charAt(0)}{' '}
-                      </span>
-                    )}
                     <span style={{ color: 'var(--color-gray)' }}>
                       {(spanningAppt.client?.name || spanningAppt.client_name || spanningAppt.service?.name || '').split(' ')[0]}
                     </span>
