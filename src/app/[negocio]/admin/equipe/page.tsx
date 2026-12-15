@@ -350,7 +350,7 @@ function MemberModal({
           style={inputStyle}
         />
         <p className="text-[11px] mb-4" style={{ color: 'var(--color-gray)' }}>
-          Com e-mail, a pessoa entra com a conta Google dela e vê a agenda. Sem e-mail, só aparece no site.
+          Com e-mail, a pessoa entra com a conta Google dela e vê a própria agenda; na página dela você libera, se quiser, a agenda da equipe. Sem e-mail, só aparece no site.
         </p>
 
         {members.length > 0 && (

@@ -43,9 +43,11 @@ export default function AgendaPage() {
   const [manualBooking, setManualBooking] = useState<ManualBooking | null>(null)
   const [detailAppointment, setDetailAppointment] = useState<Appointment | null>(null)
   const [blockFrom, setBlockFrom] = useState<ManualBooking | null>(null)
-  // Ausência: o dono marca para qualquer pessoa; quem não é dono, só para si
+  // Acesso à agenda (definido pelo dono na página do profissional; o banco aplica a mesma regra):
+  // só a própria, vê a equipe (consulta) ou gerencia a equipe. O dono sempre gerencia.
   const papel = useMeuPapel(business.id)
-  const podeAusencia = (barberId: string) => papel.dono || barberId === papel.meuBarberId
+  const podeGerenciar = papel.podeGerenciar
+  const pedido = useRef(0)
 
   // Save filter to localStorage
   useEffect(() => {
@@ -67,12 +69,12 @@ export default function AgendaPage() {
     setBarbers((barbersRes.data || []) as Barber[])
     setSchedules((schedulesRes.data || []) as BarberSchedule[])
     setServices((servicesRes.data || []) as Service[])
-
-    await fetchAppointments(currentDate, viewMode)
+    // Os agendamentos vêm do efeito abaixo (data, visão e nível de acesso), sempre com a regra de acesso atual
     setLoading(false)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchAppointments = useCallback(async (date: string, mode: ViewMode) => {
+    const meuPedido = ++pedido.current
     let startDate = date
     let endDate = date
 
@@ -102,9 +104,17 @@ export default function AgendaPage() {
         .lte('date', endDate),
     ])
 
-    setAppointments((aptsRes.data || []) as Appointment[])
+    // Quem só consulta a equipe recebe os agendamentos dos colegas por uma função à parte, sem telefone do cliente
+    let daEquipe: Appointment[] = []
+    if (papel.acesso === 'ver_equipe') {
+      const { data } = await supabase.rpc('agenda_da_equipe', { p_business: business.id, p_de: startDate, p_ate: endDate })
+      daEquipe = (data || []) as Appointment[]
+    }
+
+    if (meuPedido !== pedido.current) return // uma busca mais nova já respondeu
+    setAppointments([...((aptsRes.data || []) as Appointment[]), ...daEquipe])
     setBlockedSlots((blockedRes.data || []) as BlockedSlot[])
-  }, [supabase, business.id])
+  }, [supabase, business.id, papel.acesso])
 
   useEffect(() => { fetchData() }, [fetchData])
 
@@ -123,9 +133,11 @@ export default function AgendaPage() {
     setCurrentDate(formatDate(nowInSaoPaulo()))
   }
 
+  // Quem só vê a própria agenda enxerga apenas a si mesmo
+  const visiveis = papel.veEquipe ? barbers : barbers.filter((b) => b.id === papel.meuBarberId)
   // Filtered barbers (um filtro salvo de outro negócio ou de alguém que saiu vale como "Todos")
-  const filtroValido = filter !== 'all' && barbers.some((b) => b.slug === filter)
-  const filteredBarbers = filtroValido ? barbers.filter((b) => b.slug === filter) : barbers
+  const filtroValido = filter !== 'all' && visiveis.some((b) => b.slug === filter)
+  const filteredBarbers = filtroValido ? visiveis.filter((b) => b.slug === filter) : visiveis
   // Cor fixa de cada profissional, para identificar os horários na visão Semana
   const corDo = (barberId: string) => CORES_EQUIPE[Math.max(0, barbers.findIndex((b) => b.id === barberId)) % CORES_EQUIPE.length]
 
@@ -215,16 +227,16 @@ export default function AgendaPage() {
       </div>
 
       {/* Filtro por profissional: só aparece com 2 ou mais; desliza para o lado no celular */}
-      {barbers.length > 1 && (
+      {visiveis.length > 1 && (
         <div className="flex items-center gap-2 mb-4 -mx-4 px-4 overflow-x-auto pb-1">
           <FilterButton label="Todos" active={!filtroValido} onClick={() => setFilter('all')} />
-          {barbers.map((b) => (
+          {visiveis.map((b) => (
             <FilterButton key={b.id} label={b.name} active={filter === b.slug} onClick={() => setFilter(b.slug!)} />
           ))}
         </div>
       )}
 
-      {loading ? (
+      {loading || papel.carregando ? (
         <div className="flex items-center justify-center py-16">
           <span className="inline-block w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
         </div>
@@ -236,7 +248,8 @@ export default function AgendaPage() {
           appointments={appointments}
           blockedSlots={blockedSlots}
           services={services}
-          onSlotClick={(barberId, time) => setManualBooking({ barberId, time, date: currentDate })}
+          podeMarcar={podeGerenciar}
+          onSlotClick={(barberId, time) => { if (podeGerenciar(barberId)) setManualBooking({ barberId, time, date: currentDate }) }}
           onAppointmentClick={(apt) => setDetailAppointment(apt)}
         />
       ) : (
@@ -264,7 +277,7 @@ export default function AgendaPage() {
             setManualBooking(null)
             fetchAppointments(currentDate, viewMode)
           }}
-          onBlock={podeAusencia(manualBooking.barberId) ? (barberId, date, time) => {
+          onBlock={podeGerenciar(manualBooking.barberId) ? (barberId, date, time) => {
             setManualBooking(null)
             setBlockFrom({ barberId, date, time })
           } : undefined}
@@ -274,8 +287,8 @@ export default function AgendaPage() {
       {/* Block slot modal (opened from free slot shortcut) */}
       {blockFrom && (
         <AusenciaModal
-          barbers={papel.dono ? barbers : barbers.filter((b) => b.id === papel.meuBarberId)}
-          permitirTodos={papel.dono}
+          barbers={barbers.filter((b) => podeGerenciar(b.id))}
+          permitirTodos={papel.acesso === 'gerenciar_equipe'}
           rotulo={business.staff_label || 'Profissional'}
           defaultBarberId={blockFrom.barberId}
           defaultDate={blockFrom.date}
@@ -292,6 +305,7 @@ export default function AgendaPage() {
       {detailAppointment && (
         <AppointmentDetailModal
           appointment={detailAppointment}
+          podeAlterar={podeGerenciar(detailAppointment.barber_id)}
           onClose={() => setDetailAppointment(null)}
           onCancelled={() => {
             setDetailAppointment(null)
@@ -333,6 +347,7 @@ function DayView({
   appointments,
   blockedSlots,
   services,
+  podeMarcar,
   onSlotClick,
   onAppointmentClick,
 }: {
@@ -342,6 +357,7 @@ function DayView({
   appointments: Appointment[]
   blockedSlots: BlockedSlot[]
   services: Service[]
+  podeMarcar: (barberId: string) => boolean
   onSlotClick: (barberId: string, time: string) => void
   onAppointmentClick: (apt: Appointment) => void
 }) {
@@ -522,7 +538,8 @@ function DayView({
                       {/* Right: available slot — click to book */}
                       <button
                         onClick={() => onSlotClick(barber.id, time)}
-                        className="px-3 py-2.5 text-xs font-medium shrink-0"
+                        disabled={!podeMarcar(barber.id)}
+                        className="px-3 py-2.5 text-xs font-medium shrink-0 disabled:cursor-default"
                         style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-faint)' }}
                       >
                         Disponível
@@ -536,7 +553,8 @@ function DayView({
                   <button
                     key={time}
                     onClick={() => onSlotClick(barber.id, time)}
-                    className="w-full text-left rounded-lg px-3 flex items-center gap-2 h-[44px] transition-colors"
+                    disabled={!podeMarcar(barber.id)}
+                    className="w-full text-left rounded-lg px-3 flex items-center gap-2 h-[44px] transition-colors disabled:cursor-default"
                     style={{
                       backgroundColor: isCurrentHour ? 'rgba(234,179,8,0.08)' : 'var(--color-surface)',
                       border: `1px solid ${isCurrentHour ? 'rgba(234,179,8,0.4)' : 'var(--color-border)'}`,
@@ -870,10 +888,13 @@ function ManualBookingModal({
 
 function AppointmentDetailModal({
   appointment,
+  podeAlterar,
   onClose,
   onCancelled,
 }: {
   appointment: Appointment
+  /** Falso quando é agenda de um colega que a pessoa só consulta */
+  podeAlterar: boolean
   onClose: () => void
   onCancelled: () => void
 }) {
@@ -957,7 +978,7 @@ function AppointmentDetailModal({
         <button onClick={onClose} className="flex-1 rounded-xl py-3 text-sm min-h-[48px]" style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}>
           Fechar
         </button>
-        {!isCancelled && (
+        {!isCancelled && podeAlterar && (
           !confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}

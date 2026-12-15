@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
 import { formatPrice } from '@/lib/slots'
 import type { Barber, Service } from '@/lib/types'
+import { useMeuPapel } from '@/components/admin/ausencia'
 
 export default function ServicosPage() {
   const supabase = createClient()
@@ -40,7 +41,11 @@ export default function ServicosPage() {
     fetchData()
   }
 
-  const barberServices = services.filter((s) => s.barber_id === selectedBarberId)
+  // O dono edita os serviços de todos; os demais, só os próprios (o banco confere a mesma regra)
+  const papel = useMeuPapel(business.id)
+  const editaveis = papel.carregando ? [] : papel.dono ? barbers : barbers.filter((b) => b.id === papel.meuBarberId)
+  const selecionado = editaveis.some((b) => b.id === selectedBarberId) ? selectedBarberId : editaveis[0]?.id ?? null
+  const barberServices = services.filter((s) => s.barber_id === selecionado)
 
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto">
@@ -50,15 +55,15 @@ export default function ServicosPage() {
           Editando serviços de:
         </label>
         <div className="flex items-center gap-2">
-          {barbers.map((b) => (
+          {editaveis.map((b) => (
             <button
               key={b.id}
               onClick={() => setSelectedBarberId(b.id)}
               className="px-4 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]"
               style={{
-                backgroundColor: selectedBarberId === b.id ? 'var(--color-primary)' : 'transparent',
-                color: selectedBarberId === b.id ? 'var(--color-on-primary)' : 'var(--color-gray)',
-                border: `1px solid ${selectedBarberId === b.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                backgroundColor: selecionado === b.id ? 'var(--color-primary)' : 'transparent',
+                color: selecionado === b.id ? 'var(--color-on-primary)' : 'var(--color-gray)',
+                border: `1px solid ${selecionado === b.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
               }}
             >
               {b.name}
@@ -150,9 +155,9 @@ export default function ServicosPage() {
         </div>
       )}
 
-      {(showNewModal || editingService) && selectedBarberId && (
+      {(showNewModal || editingService) && selecionado && (
         <ServiceFormModal
-          barberId={selectedBarberId}
+          barberId={selecionado}
           service={editingService}
           onClose={() => { setShowNewModal(false); setEditingService(null) }}
           onSaved={() => { setShowNewModal(false); setEditingService(null); fetchData() }}

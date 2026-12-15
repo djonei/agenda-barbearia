@@ -6,12 +6,12 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
-import { getMembershipFor, type StaffMembership } from '@/lib/staff'
+import { ACESSOS_AGENDA, getMembershipFor, type AcessoAgenda, type StaffMembership } from '@/lib/staff'
 import { DAY_NAMES } from '@/lib/constants'
 import type { Barber, BarberSchedule } from '@/lib/types'
 
 interface Member extends Barber {
-  staff: { email: string; role: 'owner' | 'staff' } | null
+  staff: { email: string; role: 'owner' | 'staff'; agenda_access: AcessoAgenda } | null
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -39,7 +39,7 @@ export default function ProfissionalPage() {
         getMembershipFor(supabase, business.id),
         supabase
           .from('barbers')
-          .select('*, staff:business_staff(email, role)')
+          .select('*, staff:business_staff(email, role, agenda_access)')
           .eq('id', id)
           .eq('business_id', business.id)
           .maybeSingle(),
@@ -95,6 +95,10 @@ export default function ProfissionalPage() {
       <Foto member={member} onChange={(url) => setMember({ ...member, avatar_url: url })} />
 
       {isOwner && <Dados key={versao} member={member} onSaved={() => setVersao((v) => v + 1)} />}
+
+      {isOwner && member.staff && member.staff.role !== 'owner' && member.staff_id && (
+        <AcessoAgendaSecao key={`${member.staff_id}-${versao}`} staffId={member.staff_id} inicial={member.staff.agenda_access} />
+      )}
 
       <Horarios barberId={member.id} />
 
@@ -303,7 +307,7 @@ function Dados({ member, onSaved }: { member: Member; onSaved: () => void }) {
       <p className="text-[11px] mb-3" style={{ color: 'var(--color-gray)' }}>
         {ownerAccess
           ? 'Este é o acesso do dono e não pode ser alterado aqui.'
-          : 'Com e-mail, a pessoa entra com a conta Google dela, vê a agenda e ajusta a própria foto e os horários. Sem e-mail, só aparece no site.'}
+          : 'Com e-mail, a pessoa entra com a conta Google dela, vê a própria agenda e ajusta a própria foto e os horários. Depois de salvar, você define aqui se ela também vê ou gerencia a agenda da equipe. Sem e-mail, só aparece no site.'}
       </p>
       {erro && (
         <p className="text-xs mb-3 px-3 py-2 rounded-lg" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>{erro}</p>
@@ -319,6 +323,73 @@ function Dados({ member, onSaved }: { member: Member; onSaved: () => void }) {
         </button>
         {salvo && <span className="text-xs" style={{ color: 'var(--color-gray)' }}>Salvo.</span>}
       </div>
+    </Secao>
+  )
+}
+
+/* ---------- Acesso à agenda (só o dono, para quem tem login) ---------- */
+
+function AcessoAgendaSecao({ staffId, inicial }: { staffId: string; inicial: AcessoAgenda }) {
+  const [supabase] = useState(() => createClient())
+  const [acesso, setAcesso] = useState<AcessoAgenda>(inicial)
+  const [salvando, setSalvando] = useState(false)
+  const [salvo, setSalvo] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function escolher(novo: AcessoAgenda) {
+    if (novo === acesso || salvando) return
+    const anterior = acesso
+    setAcesso(novo)
+    setSalvando(true)
+    setSalvo(false)
+    setErro(null)
+    const { data, error } = await supabase.from('business_staff').update({ agenda_access: novo }).eq('id', staffId).select('id')
+    setSalvando(false)
+    if (error || !data?.length) {
+      setAcesso(anterior)
+      setErro('Não foi possível salvar. Tente de novo.')
+      return
+    }
+    setSalvo(true)
+  }
+
+  return (
+    <Secao titulo="Acesso à agenda">
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Acesso à agenda">
+        {ACESSOS_AGENDA.map((o) => {
+          const ativo = acesso === o.id
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={ativo}
+              onClick={() => escolher(o.id)}
+              disabled={salvando}
+              className="text-left rounded-xl px-4 py-3 flex items-start gap-3 transition-colors disabled:opacity-70"
+              style={{
+                backgroundColor: ativo ? 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface))' : 'var(--color-surface)',
+                border: `1px solid ${ativo ? 'var(--color-primary)' : 'var(--color-border)'}`,
+              }}
+            >
+              <span
+                className="mt-0.5 w-4 h-4 rounded-full shrink-0 flex items-center justify-center"
+                style={{ border: `2px solid ${ativo ? 'var(--color-primary)' : 'var(--color-faint)'}` }}
+              >
+                {ativo && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-primary)' }} />}
+              </span>
+              <span>
+                <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{o.titulo}</span>
+                <span className="block text-xs mt-0.5" style={{ color: 'var(--color-gray)' }}>{o.texto}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {erro && (
+        <p className="text-xs mt-3 px-3 py-2 rounded-lg" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>{erro}</p>
+      )}
+      {salvo && <p className="text-xs mt-2" style={{ color: 'var(--color-gray)' }}>Salvo. Se a pessoa estiver com o painel aberto, a mudança aparece ao recarregar a página.</p>}
     </Secao>
   )
 }

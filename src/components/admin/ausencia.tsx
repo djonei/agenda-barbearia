@@ -2,26 +2,30 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { getMembershipFor } from '@/lib/staff'
+import { getMembershipFor, type AcessoAgenda } from '@/lib/staff'
 import { formatDate } from '@/lib/slots'
 import type { Barber } from '@/lib/types'
 
 /** Papel de quem está logado no negócio: o dono gerencia todos; os demais, só a si mesmos. */
 export function useMeuPapel(businessId: string) {
-  const [estado, setEstado] = useState<{ carregando: boolean; dono: boolean; meuBarberId: string | null }>({
+  const [estado, setEstado] = useState<{ carregando: boolean; dono: boolean; meuBarberId: string | null; acesso: AcessoAgenda }>({
     carregando: true,
     dono: false,
     meuBarberId: null,
+    acesso: 'propria',
   })
   useEffect(() => {
     let vivo = true
     ;(async () => {
       const m = await getMembershipFor(createClient(), businessId)
-      if (vivo) setEstado({ carregando: false, dono: m?.role === 'owner', meuBarberId: m?.barber_id ?? null })
+      const dono = m?.role === 'owner'
+      if (vivo) setEstado({ carregando: false, dono, meuBarberId: m?.barber_id ?? null, acesso: dono ? 'gerenciar_equipe' : m?.agenda_access ?? 'propria' })
     })()
     return () => { vivo = false }
   }, [businessId])
-  return estado
+  // Agendamentos e ausências: o próprio, ou de todos quando gerencia a equipe (o banco confere a mesma regra)
+  const podeGerenciar = (barberId: string) => estado.acesso === 'gerenciar_equipe' || barberId === estado.meuBarberId
+  return { ...estado, podeGerenciar, veEquipe: estado.acesso !== 'propria' }
 }
 
 function somarMinutos(time: string, mins: number): string {

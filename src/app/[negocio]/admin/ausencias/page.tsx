@@ -239,7 +239,7 @@ function HistoricoModal({
 
 /**
  * Ausências: folgas, férias, consultas, feriados. Nesses períodos o site não oferece horários.
- * O dono vê e gerencia as de todos; quem não é dono, só as próprias.
+ * O dono (e quem gerencia a agenda da equipe) vê e gerencia as de todos; os demais, só as próprias.
  */
 export default function AusenciasPage() {
   const supabase = createClient()
@@ -250,8 +250,9 @@ export default function AusenciasPage() {
   const [showNewModal, setShowNewModal] = useState(false)
   const [showHistorico, setShowHistorico] = useState(false)
   const papel = useMeuPapel(business.id)
-  // Quem não é dono só enxerga e gerencia a si mesmo
-  const visiveis = papel.dono ? barbers : barbers.filter((b) => b.id === papel.meuBarberId)
+  // Quem não gerencia a agenda da equipe só enxerga e gerencia a si mesmo
+  const gerencia = papel.acesso === 'gerenciar_equipe'
+  const visiveis = gerencia ? barbers : barbers.filter((b) => b.id === papel.meuBarberId)
   const idsVisiveis = new Set(visiveis.map((b) => b.id))
 
   const fetchData = useCallback(async () => {
@@ -355,7 +356,7 @@ export default function AusenciasPage() {
               key={group.ids.join('-')}
               group={group}
               barbers={barbers}
-              mostrarQuem={papel.dono}
+              mostrarQuem={gerencia}
               onDelete={deleteBlock}
             />
           ))}
@@ -365,7 +366,7 @@ export default function AusenciasPage() {
       {showNewModal && (
         <AusenciaModal
           barbers={visiveis}
-          permitirTodos={papel.dono}
+          permitirTodos={gerencia}
           rotulo={business.staff_label || 'Profissional'}
           onClose={() => setShowNewModal(false)}
           onSaved={() => { setShowNewModal(false); fetchData() }}
@@ -376,7 +377,7 @@ export default function AusenciasPage() {
         <HistoricoModal
           groups={pastGroups}
           barbers={barbers}
-          mostrarQuem={papel.dono}
+          mostrarQuem={gerencia}
           onClose={() => setShowHistorico(false)}
         />
       )}
