@@ -9,6 +9,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Supabase, projeto `ofmfgrwtrpuoihajenia` (sa-east-1). Migrações em `supabase/migrations/`.
 - A Vercel publica a `main` em produção (www.meunegocio.vip). O dono autorizou publicar na `main`:
   commit no branch de trabalho, push no branch e em `main`, depois esperar o deploy de produção terminar.
+- `vercel.json` desliga as publicações de teste dos branches `claude/...` (cada push gerava 2 publicações; o plano
+  gratuito tem 100 por dia). Em sessão nova, se o branch ainda gerar publicação de teste, incluir o nome exato dele lá.
 - Antes de publicar: `npx tsc --noEmit`, `npx eslint <arquivos alterados>`, `npm run build`.
   Dívida de lint antiga (ignorar): set-state-in-effect na agenda (~linha 140), ausencias, servicos, equipe, booking-flow;
   variáveis não usadas DAY_NAMES/services/schedules na agenda.
