@@ -535,7 +535,7 @@ function DayView({
                         <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                           {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
                         </span>
-                        <MarcaPresenca presenca={apt.presenca} />
+                        {apt.presenca === 'faltou' && <MarcaPresenca presenca="faltou" />}
                       </div>
                       <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-gray)' }}>
                         {apt.service?.name}
@@ -768,7 +768,7 @@ function WeekView({
                     <span style={{ color: 'var(--color-text)' }}>
                       {(a.client?.name || a.client_name || a.service?.name || '').split(' ')[0]}
                     </span>
-                    <MarcaPresenca presenca={a.presenca} pequeno />
+                    {a.presenca === 'faltou' && <MarcaPresenca presenca="faltou" pequeno />}
                   </button>
                 )
               }
@@ -984,8 +984,9 @@ function AppointmentDetailModal({
   const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
   const jaComecou = `${appointment.date} ${appointment.start_time.slice(0, 5)}` <= `${formatDate(agora)} ${horaAgora}`
 
-  async function marcarPresenca(valor: 'atendido' | 'faltou') {
-    const novo = presenca === valor ? null : valor // tocar de novo desmarca
+  // Horário que já passou conta como atendido; só a falta é marcada (e pode ser desfeita)
+  async function marcarFalta() {
+    const novo = presenca === 'faltou' ? null : 'faltou'
     setMarcando(true)
     setErroPresenca(null)
     const { error } = await supabase.from('appointments').update({ presenca: novo }).eq('id', appointment.id)
@@ -1067,33 +1068,27 @@ function AppointmentDetailModal({
         <DetailRow label="Data" value={new Date(appointment.date + 'T12:00:00').toLocaleDateString('pt-BR')} />
         <DetailRow label="Horário" value={`${appointment.start_time.substring(0, 5)} — ${appointment.end_time.substring(0, 5)}`} />
         {appointment.service && <DetailRow label="Preço" value={formatPrice(appointment.service.price)} highlight />}
-        {!podeAlterar && presenca && <DetailRow label="Presença" value={presenca === 'atendido' ? 'Atendido' : 'Faltou'} />}
       </div>
 
-      {!isCancelled && podeAlterar && jaComecou && (
+      {!isCancelled && jaComecou && (
         <div className="mt-5">
-          <p className="text-xs font-medium mb-2" style={{ color: 'var(--color-gray)' }}>O cliente veio?</p>
-          <div className="grid grid-cols-2 gap-2">
-            {(['atendido', 'faltou'] as const).map((v) => {
-              const ativo = presenca === v
-              const cor = v === 'atendido' ? COR_ATENDIDO : 'var(--color-error)'
-              return (
-                <button
-                  key={v}
-                  onClick={() => marcarPresenca(v)}
-                  disabled={marcando}
-                  className="rounded-xl py-3 text-sm font-semibold min-h-[48px] flex items-center justify-center gap-2 disabled:opacity-60"
-                  style={{
-                    backgroundColor: ativo ? cor : 'transparent',
-                    color: ativo ? '#fff' : cor,
-                    border: `1px solid ${cor}`,
-                  }}
-                >
-                  <MarcaPresenca presenca={v} cor={ativo ? '#fff' : undefined} decorativo />
-                  {v === 'atendido' ? 'Atendido' : 'Faltou'}
-                </button>
-              )
-            })}
+          <div className="flex items-center justify-between rounded-xl px-4 py-3" style={{ backgroundColor: 'var(--color-surface-2)', border: `1px solid ${presenca === 'faltou' ? 'var(--color-error)' : 'var(--color-border)'}` }}>
+            <span className="text-sm font-medium flex items-center gap-1.5" style={{ color: presenca === 'faltou' ? 'var(--color-error)' : 'var(--color-text)' }}>
+              <MarcaPresenca presenca={presenca === 'faltou' ? 'faltou' : 'atendido'} decorativo />
+              {presenca === 'faltou' ? 'Cliente faltou' : 'Atendido'}
+            </span>
+            {podeAlterar && (
+              <button
+                onClick={marcarFalta}
+                disabled={marcando}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-60"
+                style={presenca === 'faltou'
+                  ? { color: 'var(--color-gray)', border: '1px solid var(--color-border)' }
+                  : { color: 'var(--color-error)', border: '1px solid var(--color-error)' }}
+              >
+                {marcando ? '...' : presenca === 'faltou' ? 'Desfazer' : 'Marcar falta'}
+              </button>
+            )}
           </div>
           {erroPresenca && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erroPresenca}</p>}
         </div>
