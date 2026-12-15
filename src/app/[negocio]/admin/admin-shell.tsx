@@ -22,6 +22,7 @@ interface Props {
 
 const NAV_ITEMS = [
   { href: '/admin/agenda', label: 'Agenda', icon: CalendarIcon },
+  { href: '/admin/clientes', label: 'Clientes', icon: ClientesIcon },
   { href: '/admin/servicos', label: 'Serviços', icon: ScissorsIcon },
   { href: '/admin/equipe', label: 'Equipe', icon: TeamIcon },
   { href: '/admin/configuracoes', label: 'Meu site', icon: SettingsIcon },
@@ -178,7 +179,7 @@ export default function AdminShell({ me, children }: Props) {
             <Link
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center gap-1 px-4 py-1 min-w-[64px]"
+              className="flex flex-col items-center gap-1 px-2 py-1 min-w-[60px]"
             >
               <item.icon active={isActive} />
               <span
@@ -206,6 +207,20 @@ function CalendarIcon({ active }: { active: boolean }) {
       <line x1="16" y1="2" x2="16" y2="6" />
       <line x1="8" y1="2" x2="8" y2="6" />
       <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+  )
+}
+
+function ClientesIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+      stroke={active ? 'var(--color-accent)' : 'var(--color-gray)'}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="2.5" />
+      <path d="M5 17c.6-2 2.2-3 4-3s3.4 1 4 3" />
+      <line x1="15" y1="9" x2="18" y2="9" />
+      <line x1="15" y1="13" x2="18" y2="13" />
     </svg>
   )
 }

@@ -33,14 +33,22 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Serviços do profissional dentro do cadastro dele (Equipe → profissional).
 - Presença: todo agendamento é considerado atendido; o profissional marca só a falta (`appointments.presenca = 'faltou'`).
   A falta libera o horário para encaixe (card dividido como o cancelado); desfazer é recusado se o horário já foi reaproveitado.
+- Lista de clientes (painel → Clientes): cliente = telefone só com dígitos (`private.fone_cliente`), calculado dos agendamentos
+  por `clientes_do_negocio` / `historico_cliente`; observação em `clientes_observacoes` (só via `salvar_observacao_cliente`).
+  Cada um vê só o que `pode_gerenciar_agenda` permite. Situação: novo / frequente / atrasado (>1,5× intervalo, mín. 14d) /
+  sumiu (>2× intervalo, mín. 30d; 60d com 1 visita), só sem horário marcado. Botão de WhatsApp com mensagem pronta.
+- `appointments.preco`: preço do serviço gravado no agendamento por trigger (o app não altera; muda só se o serviço mudar).
+- A `barbearia-modelo` ganhou histórico de demonstração (jun–dez/2026, ~4.400 agendamentos, 781 clientes).
+  Ao gerar dados de demonstração, inserir agendamentos ativos como `created_by='barber'` e trocar depois: insert com
+  `created_by='client'` dispara aviso push.
 
 ## Próximos itens de prioridade alta (nesta ordem)
-1. Lista de clientes (CRM): histórico, frequência, quem parou de vir, faltas.
-2. Recepcionista que não aparece como profissional na agenda/site.
-3. Relatórios e comissão (talvez com "fechar atendimento/comanda" como confirmação opcional).
+1. Recepcionista que não aparece como profissional na agenda/site.
+2. Relatórios e comissão (usar `appointments.preco`) (talvez com "fechar atendimento/comanda" como confirmação opcional).
 
 Pendências pequenas:
 - Apagar o agendamento de teste "Teste Presença" (id `082fe98a-ce93-4455-91e1-30d8307e4bb6`, Bruno, 14/12/2026 18:00) depois que o dono confirmar o teste da falta.
 - Crítico, adiado por custo: hospedagem paga (Vercel Pro + Supabase Pro, ~US$45/mês).
+- Demo `barbearia-modelo` só tem agendamentos até 12/01/2027: depois disso a agenda fica vazia e os clientes viram "sumiu".
 - Médios/baixos: regras configuráveis, turnos e intervalos, vários serviços num agendamento, sinal via Pix, feriados, testes automatizados, link de agendamento no Google, autoexclusão LGPD.
 - Antigos: robô em `MODO=real`, apagar `teste-expirado`, e-mail ao cliente via Resend (precisa da chave do dono).

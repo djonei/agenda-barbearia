@@ -91,6 +91,8 @@ export interface Appointment {
   token_cliente?: string
   /** 'faltou' marcado pela equipe; horário passado e ativo sem marcação conta como atendido */
   presenca?: 'faltou' | null
+  /** Preço do serviço na hora em que foi agendado (o banco preenche) */
+  preco?: number | null
   // Joined fields
   service?: Service
   barber?: Barber
@@ -100,4 +102,50 @@ export interface Appointment {
 export interface TimeSlot {
   time: string // HH:MM format
   available: boolean
+}
+
+/** Situação do cliente na lista de clientes (calculada no banco, em clientes_do_negocio) */
+export type SituacaoCliente = 'novo' | 'frequente' | 'atrasado' | 'sumiu'
+
+/** Cliente do negócio: agrupado pelo telefone a partir dos agendamentos que quem consulta pode ver */
+export interface ClienteResumo {
+  /** Telefone só com dígitos, sem o 55: é a identidade do cliente */
+  fone: string
+  nome: string
+  /** Telefone como foi digitado no agendamento mais recente */
+  telefone: string
+  atendimentos: number
+  faltas: number
+  cancelamentos: number
+  primeira_visita: string | null
+  ultima_visita: string | null
+  /** Próximo horário marcado (AAAA-MM-DDTHH:MM:SS) */
+  proximo: string | null
+  gasto: number
+  profissional: string | null
+  servico: string | null
+  /** Intervalo médio entre as visitas, em dias */
+  intervalo: number | null
+  dias_sem_vir: number | null
+  situacao: SituacaoCliente
+}
+
+export interface HistoricoCliente {
+  observacao: string | null
+  agendamentos: {
+    id: string
+    barber_id: string
+    client_name: string | null
+    date: string
+    start_time: string
+    end_time: string
+    status: 'active' | 'cancelled'
+    presenca: 'faltou' | null
+    cancelled_by: 'client' | 'barber' | null
+    created_by: 'client' | 'barber'
+    preco: number | null
+    profissional: string
+    servico: string | null
+    passado: boolean
+  }[]
 }
