@@ -13,6 +13,8 @@ export interface AdminUser {
   name: string
   email: string
   avatarUrl: string | null
+  /** Acesso de suporte do administrador da plataforma */
+  suporte?: boolean
 }
 
 interface Props {
@@ -92,6 +94,7 @@ export default function AdminShell({ me, children }: Props) {
               <p className="text-[10px] truncate" style={{ color: 'var(--color-gray)' }}>
                 {me.email}
               </p>
+              {me.suporte && <SeloSuporte />}
             </div>
           </div>
           <div className="flex gap-2">
@@ -140,6 +143,7 @@ export default function AdminShell({ me, children }: Props) {
             <span className="text-sm font-medium truncate" style={{ color: 'var(--color-text)' }}>
               {me.name}
             </span>
+            {me.suporte && <SeloSuporte />}
           </div>
           <div className="flex items-center gap-2">
             <BotaoTema
@@ -193,6 +197,18 @@ export default function AdminShell({ me, children }: Props) {
         })}
       </nav>
     </div>
+  )
+}
+
+function SeloSuporte() {
+  return (
+    <span
+      className="inline-block mt-1 shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded"
+      style={{ backgroundColor: '#fff4d6', color: '#5c4400' }}
+      title="Você está no painel deste negócio como administrador da plataforma"
+    >
+      Suporte
+    </span>
   )
 }
 

@@ -40,6 +40,12 @@ export interface Business {
   booking_account: boolean
 }
 
+/** Sites de demonstração usados nas apresentações: sem a faixa de "exemplo" no topo. */
+const VITRINES = ['barbearia-modelo']
+export function mostraFaixaDemo(b: Pick<Business, 'status' | 'slug'>): boolean {
+  return isDemo(b) && !VITRINES.includes(b.slug)
+}
+
 export function isDemo(b: Pick<Business, 'status'>): boolean {
   return b.status === 'demo'
 }

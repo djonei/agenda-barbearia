@@ -7,6 +7,8 @@ export interface StaffMembership {
   barber_id: string | null
   /** Só a própria agenda, vê a da equipe (sem alterar) ou gerencia a da equipe. O dono sempre gerencia. */
   agenda_access: AcessoAgenda
+  /** Administrador da plataforma entrando num negócio que não é dele (acesso de suporte, com poderes de dono) */
+  suporte: boolean
 }
 
 export type AcessoAgenda = 'propria' | 'ver_equipe' | 'gerenciar_equipe'

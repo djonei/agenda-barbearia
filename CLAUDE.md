@@ -38,6 +38,11 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   Cada um vê só o que `pode_gerenciar_agenda` permite. Situação: novo / frequente / atrasado (>1,5× intervalo, mín. 14d) /
   sumiu (>2× intervalo, mín. 30d; 60d com 1 visita), só sem horário marcado. Botão de WhatsApp com mensagem pronta.
 - `appointments.preco`: preço do serviço gravado no agendamento por trigger (o app não altera; muda só se o serviço mudar).
+- Acesso de suporte: o administrador da plataforma (`private.platform_admins`) entra no painel de qualquer negócio
+  como dono (funções `is_owner_of`, `is_staff_of`, `pode_gerenciar_agenda` etc. incluem `is_platform_admin()`);
+  `my_staff_memberships` devolve os demais negócios com `suporte = true` e o painel mostra o selo "Suporte".
+  Não entra em `business_staff`: não aparece na equipe nem recebe avisos push.
+- A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
 - A `barbearia-modelo` ganhou histórico de demonstração (jun–dez/2026, ~4.400 agendamentos, 781 clientes).
   Ao gerar dados de demonstração, inserir agendamentos ativos como `created_by='barber'` e trocar depois: insert com
   `created_by='client'` dispara aviso push.

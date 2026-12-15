@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { isDemo, isDemoExpired, themeCss } from '@/lib/business'
+import { isDemo, isDemoExpired, mostraFaixaDemo, themeCss } from '@/lib/business'
 import { SITE_URL } from '@/lib/plans'
 import { getBusiness } from '@/lib/business-server'
 import { BusinessProvider } from '@/components/business-context'
@@ -62,7 +62,7 @@ export default async function BusinessLayout({ children, params }: Props) {
   return (
     <BusinessProvider business={business}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(business) }} />
-      {isDemo(business) && <DemoBanner />}
+      {mostraFaixaDemo(business) && <DemoBanner />}
       <RegistroDeVisitas slug={business.slug} />
       {children}
     </BusinessProvider>

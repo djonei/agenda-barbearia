@@ -44,6 +44,7 @@ export default async function AdminLayout({
     name: barber?.name || meta.full_name || meta.name || user.email?.split('@')[0] || 'Equipe',
     email: user.email || '',
     avatarUrl: barber?.avatar_url ?? null,
+    suporte: membership.suporte,
   }
 
   return (
