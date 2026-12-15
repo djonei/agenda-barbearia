@@ -14,6 +14,7 @@ import { AvisosPush } from '@/components/admin/avisos-push'
 import { AvisoFeriado } from '@/components/admin/aviso-feriado'
 import { nomeDosServicos } from '@/lib/servicos'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import { conflitoDoHorario, type FaixaOcupada } from '@/lib/conflito-horario'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -871,9 +872,31 @@ function ManualBookingModal({
   const extrasValidos = extraIds.filter((id) => id !== serviceId)
   const escolhidos = [serviceId, ...extrasValidos].map((id) => barberServices.find((s) => s.id === id)).filter((s): s is Service => !!s)
   const duracaoTotal = escolhidos.reduce((t, s) => t + s.duration_minutes, 0)
+  const intervalo = Math.max(0, ...escolhidos.map((s) => s.intervalo_minutos ?? 0))
   const [selectedTime, setSelectedTime] = useState(time)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [faixas, setFaixas] = useState<FaixaOcupada[]>([])
+
+  // Horários já ocupados do profissional no dia: avisa antes de salvar se os serviços não cabem
+  const buscarFaixas = useCallback(async () => {
+    const { data } = await supabase.rpc('get_busy_ranges', { p_barber: barberId, p_date: date })
+    return (data || []) as FaixaOcupada[]
+  }, [supabase, barberId, date])
+  async function carregarFaixas() {
+    const lista = await buscarFaixas()
+    setFaixas(lista)
+    return lista
+  }
+  useEffect(() => {
+    let ativo = true
+    buscarFaixas().then((lista) => { if (ativo) setFaixas(lista) })
+    return () => { ativo = false }
+  }, [buscarFaixas])
+
+  const aviso = selectedTime && duracaoTotal > 0
+    ? conflitoDoHorario(selectedTime, duracaoTotal, intervalo, faixas, extrasValidos.length > 0)
+    : null
 
   async function handleSave() {
     if (!clientName.trim() || !serviceId) return
@@ -902,11 +925,16 @@ function ManualBookingModal({
     })
 
     if (insertError) {
-      setError(
-        insertError.code === '23P01'
-          ? 'Esse horário já está ocupado. Escolha outro horário.'
-          : 'Não foi possível salvar o agendamento. Tente de novo.'
-      )
+      if (insertError.code === '23P01') {
+        // Alguém pode ter marcado com o modal aberto: recarrega e explica o que atrapalha
+        const atual = await carregarFaixas()
+        setError(
+          conflitoDoHorario(selectedTime, duracaoTotal, intervalo, atual, extrasValidos.length > 0)
+            ?? 'Esse horário já está ocupado. Escolha outro horário.'
+        )
+      } else {
+        setError('Não foi possível salvar o agendamento. Tente de novo.')
+      }
       setSaving(false)
       return
     }
@@ -933,7 +961,7 @@ function ManualBookingModal({
           <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Serviço</label>
           <select
             value={serviceId}
-            onChange={(e) => setServiceId(e.target.value)}
+            onChange={(e) => { setServiceId(e.target.value); setError(null) }}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none min-h-[48px]"
             style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
           >
@@ -956,7 +984,7 @@ function ManualBookingModal({
                     type="button"
                     aria-pressed={ativo}
                     disabled={!ativo && extrasValidos.length >= 4}
-                    onClick={() => setExtraIds(ativo ? extrasValidos.filter((x) => x !== s.id) : [...extrasValidos, s.id])}
+                    onClick={() => { setExtraIds(ativo ? extrasValidos.filter((x) => x !== s.id) : [...extrasValidos, s.id]); setError(null) }}
                     className="rounded-full px-3 py-1.5 text-xs font-medium disabled:opacity-40"
                     style={{
                       backgroundColor: ativo ? 'var(--color-primary)' : 'transparent',
@@ -976,12 +1004,12 @@ function ManualBookingModal({
             )}
           </div>
         )}
-        <InputField label="Horário" value={selectedTime} onChange={setSelectedTime} type="time" />
+        <InputField label="Horário" value={selectedTime} onChange={(v) => { setSelectedTime(v); setError(null) }} type="time" />
       </div>
 
-      {error && (
-        <div className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
-          {error}
+      {(aviso || error) && (
+        <div role="alert" className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
+          {aviso || error}
         </div>
       )}
 
