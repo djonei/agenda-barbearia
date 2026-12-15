@@ -55,6 +55,9 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   `cancelar_por_token`, `remarcar_por_token`, `agendamento_por_token` e no guard (cliente com conta). Front: `calculateAvailableSlots`.
 - Intervalo entre atendimentos: `catalogo_servicos.intervalo_minutos` → copiado para `services`; `appointments.fim_ocupado`
   (fim + intervalo, por trigger) é o que a regra de não sobrepor e `get_busy_ranges` usam. Cliente vê o `end_time`.
+- Aviso de feriados (Agenda, só para quem gerencia a equipe): `src/lib/feriados.ts` (nacionais + Carnaval/Corpus Christi,
+  sem estaduais/municipais) e `src/components/admin/aviso-feriado.tsx`. Próximo feriado em até 21 dias com alguém atendendo
+  e sem bloqueio de dia inteiro → "Fechar o dia" (cria `blocked_slots` all_day) ou "Vamos abrir" (guardado no navegador).
 - A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
 - Vitrine sempre atual: `private.vitrines` (negócio, `referencia`) + `private.atualizar_vitrines()` rodando todo dia
   03:15 (pg_cron `atualizar-vitrines`): adianta os agendamentos da vitrine em semanas inteiras (apaga e regrava, mesmos ids/tokens).

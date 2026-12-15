@@ -11,6 +11,7 @@ import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot } from '
 import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
 import { RemarcarModal } from '@/components/admin/remarcar'
 import { AvisosPush } from '@/components/admin/avisos-push'
+import { AvisoFeriado } from '@/components/admin/aviso-feriado'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -217,6 +218,15 @@ export default function AgendaPage() {
         Agenda
       </h1>
       <AvisosPush businessId={business.id} />
+      {!loading && papel.acesso === 'gerenciar_equipe' && (
+        <AvisoFeriado
+          businessId={business.id}
+          barbers={barbers}
+          schedules={schedules}
+          onVerDia={(d) => { setViewMode('day'); setCurrentDate(d) }}
+          onFechado={() => fetchAppointments(currentDate, viewMode)}
+        />
+      )}
 
       {/* Sticky date nav — sticks below mobile top bar (top-14) and at top on desktop */}
       <div
