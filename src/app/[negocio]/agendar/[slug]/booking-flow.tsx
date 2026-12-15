@@ -28,6 +28,8 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
   const allowGuest = business.booking_guest
   const allowAccount = business.booking_account
   const [done, setDone] = useState(false)
+  // Link do cliente para ver, remarcar ou cancelar (devolvido pelo agendamento sem login)
+  const [tokenCliente, setTokenCliente] = useState<string | null>(null)
   const contatoNegocio = linkWhatsappNegocio(business.whatsapp || business.phone)
 
   const storageKey = `booking_pending_${barber.id}`
@@ -185,7 +187,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
     }
     setConfirming(true)
     setError(null)
-    const { error: rpcError } = await supabase.rpc('book_as_guest', {
+    const { data: token, error: rpcError } = await supabase.rpc('book_as_guest', {
       p_barber: barber.id,
       p_service: selectedService.id,
       p_date: selectedDate,
@@ -201,6 +203,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
       return
     }
     sessionStorage.removeItem(storageKey)
+    if (typeof token === 'string') setTokenCliente(token)
     setDone(true)
   }
 
@@ -543,8 +546,22 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
                     <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
                       Te esperamos {formatDateDisplay(selectedDate).toLowerCase()}, às {selectedTime}.
                     </p>
+                    {tokenCliente && (
+                      <div className="mt-4 flex flex-col gap-2">
+                        <Link
+                          href={href(`/meu-horario/${tokenCliente}`)}
+                          className="block rounded-xl py-3 text-sm font-semibold"
+                          style={{ border: '1px solid var(--color-primary)', color: 'var(--color-accent)' }}
+                        >
+                          Salvar na agenda, remarcar ou cancelar
+                        </Link>
+                        <p className="text-xs" style={{ color: 'var(--color-gray)' }}>
+                          Salve esse link: é por ele que você remarca ou cancela.
+                        </p>
+                      </div>
+                    )}
                     <p className="text-sm mt-3" style={{ color: 'var(--color-gray)' }}>
-                      Precisa remarcar ou cancelar?{' '}
+                      {tokenCliente ? 'Dúvidas?' : 'Precisa remarcar ou cancelar?'}{' '}
                       {contatoNegocio ? (
                         <a href={contatoNegocio} className="font-semibold underline" style={{ color: 'var(--color-accent)' }}>
                           Fale com a {business.name}

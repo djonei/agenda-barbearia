@@ -2,12 +2,15 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
 import { formatDate, nowInSaoPaulo, formatPrice } from '@/lib/slots'
 import { DAY_NAMES_SHORT, DAY_NAMES } from '@/lib/constants'
 import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot } from '@/lib/types'
 import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
+import { RemarcarModal } from '@/components/admin/remarcar'
+import { AvisosPush } from '@/components/admin/avisos-push'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -24,7 +27,11 @@ export default function AgendaPage() {
   const today = nowInSaoPaulo()
 
   const [viewMode, setViewMode] = useState<ViewMode>('day')
-  const [currentDate, setCurrentDate] = useState(formatDate(today))
+  // ?data=AAAA-MM-DD abre direto no dia (é o link dos avisos no celular)
+  const dataDoLink = useSearchParams().get('data')
+  const [currentDate, setCurrentDate] = useState(() =>
+    dataDoLink && /^\d{4}-\d{2}-\d{2}$/.test(dataDoLink) ? dataDoLink : formatDate(today)
+  )
   const [filter, setFilter] = useState<BarberFilter>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('admin_barber_filter') || 'all'
@@ -43,6 +50,7 @@ export default function AgendaPage() {
   const [manualBooking, setManualBooking] = useState<ManualBooking | null>(null)
   const [detailAppointment, setDetailAppointment] = useState<Appointment | null>(null)
   const [blockFrom, setBlockFrom] = useState<ManualBooking | null>(null)
+  const [remarcando, setRemarcando] = useState<Appointment | null>(null)
   // Acesso à agenda (definido pelo dono na página do profissional; o banco aplica a mesma regra):
   // só a própria, vê a equipe (consulta) ou gerencia a equipe. O dono sempre gerencia.
   const papel = useMeuPapel(business.id)
@@ -122,6 +130,32 @@ export default function AgendaPage() {
     fetchAppointments(currentDate, viewMode)
   }, [currentDate, viewMode, fetchAppointments])
 
+  // Atualiza sozinha quando alguém agenda, cancela, remarca ou marca ausência (outro aparelho ou o cliente pelo site)
+  const recarregar = useRef(() => {})
+  useEffect(() => {
+    recarregar.current = () => fetchAppointments(currentDate, viewMode)
+  }, [currentDate, viewMode, fetchAppointments])
+  useEffect(() => {
+    let espera: ReturnType<typeof setTimeout> | undefined
+    const avisar = () => {
+      clearTimeout(espera)
+      espera = setTimeout(() => recarregar.current(), 400)
+    }
+    const canal = supabase
+      .channel(`agenda-${business.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, avisar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_slots' }, avisar)
+      .subscribe()
+    // Ao voltar para a aba ou desbloquear o celular, confere de novo (a conexão pode ter caído)
+    const aoVoltar = () => { if (document.visibilityState === 'visible') avisar() }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      clearTimeout(espera)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      supabase.removeChannel(canal)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Date nav
   function changeDate(days: number) {
     const d = new Date(currentDate + 'T12:00:00')
@@ -169,6 +203,7 @@ export default function AgendaPage() {
       >
         Agenda
       </h1>
+      <AvisosPush businessId={business.id} />
 
       {/* Sticky date nav — sticks below mobile top bar (top-14) and at top on desktop */}
       <div
@@ -309,6 +344,25 @@ export default function AgendaPage() {
           onClose={() => setDetailAppointment(null)}
           onCancelled={() => {
             setDetailAppointment(null)
+            fetchAppointments(currentDate, viewMode)
+          }}
+          onRemarcar={() => {
+            setRemarcando(detailAppointment)
+            setDetailAppointment(null)
+          }}
+        />
+      )}
+
+      {remarcando && (
+        <RemarcarModal
+          appointment={remarcando}
+          barbers={barbers.filter((b) => podeGerenciar(b.id))}
+          services={services}
+          schedules={schedules}
+          rotulo={business.staff_label || 'Profissional'}
+          onClose={() => setRemarcando(null)}
+          onSaved={() => {
+            setRemarcando(null)
             fetchAppointments(currentDate, viewMode)
           }}
         />
@@ -891,12 +945,14 @@ function AppointmentDetailModal({
   podeAlterar,
   onClose,
   onCancelled,
+  onRemarcar,
 }: {
   appointment: Appointment
   /** Falso quando é agenda de um colega que a pessoa só consulta */
   podeAlterar: boolean
   onClose: () => void
   onCancelled: () => void
+  onRemarcar: () => void
 }) {
   const supabase = createClient()
   const business = useBusiness()
@@ -999,6 +1055,15 @@ function AppointmentDetailModal({
           )
         )}
       </div>
+      {!isCancelled && podeAlterar && !confirmCancel && (
+        <button
+          onClick={onRemarcar}
+          className="w-full mt-2 rounded-xl py-3 text-sm font-semibold min-h-[48px]"
+          style={{ border: '1px solid var(--color-primary)', color: 'var(--color-accent)' }}
+        >
+          Remarcar
+        </button>
+      )}
     </ModalOverlay>
   )
 }

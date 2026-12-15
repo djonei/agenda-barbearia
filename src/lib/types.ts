@@ -66,6 +66,8 @@ export interface Appointment {
   created_by: 'client' | 'barber'
   cancelled_by: 'client' | 'barber' | null
   created_at: string
+  /** Chave do link que o cliente recebe para ver, remarcar ou cancelar */
+  token_cliente?: string
   // Joined fields
   service?: Service
   barber?: Barber

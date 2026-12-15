@@ -203,6 +203,7 @@ function AppointmentCard({
 }) {
   const [showConfirm, setShowConfirm] = useState(false)
   const isCancelled = apt.status === 'cancelled'
+  const href = useTenantHref()
 
   return (
     <div
@@ -273,13 +274,20 @@ function AppointmentCard({
       {canCancel && !isCancelled && (
         <div className="mt-3">
           {!showConfirm ? (
-            <button
-              onClick={() => setShowConfirm(true)}
-              className="text-xs font-medium py-1 transition-colors"
-              style={{ color: 'var(--color-error)' }}
-            >
-              Cancelar agendamento
-            </button>
+            <div className="flex items-center gap-4">
+              {apt.token_cliente && (
+                <Link href={href(`/meu-horario/${apt.token_cliente}`)} className="text-xs font-semibold py-1" style={{ color: 'var(--color-accent)' }}>
+                  Remarcar ou salvar na agenda
+                </Link>
+              )}
+              <button
+                onClick={() => setShowConfirm(true)}
+                className="text-xs font-medium py-1 transition-colors"
+                style={{ color: 'var(--color-error)' }}
+              >
+                Cancelar agendamento
+              </button>
+            </div>
           ) : (
             <div className="flex items-center gap-2">
               <span className="text-xs" style={{ color: 'var(--color-error)' }}>Tem certeza?</span>
