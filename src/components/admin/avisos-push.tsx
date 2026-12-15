@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 // Chave pública VAPID (a privada fica só no banco, para a função que envia os avisos)
 const VAPID_PUBLICA = 'BNPmQ28ms9hOFFb2TUTP9JU41GgmdqSCEDTL6C25CDyktdxtRCs-Vp5xGGemM6t212TI4cv6WUcHSstJrZPS7hA'
 const DISPENSADO = 'avisos-push-dispensado'
+const DICA_SINO = 'Se a pergunta não apareceu: toque no sino riscado ao lado do endereço do site (lá em cima) e escolha "Permitir". Os avisos ligam sozinhos.'
 
 type Estado = 'carregando' | 'sem-suporte' | 'iphone-instalar' | 'bloqueado' | 'ativo' | 'inativo'
 
@@ -65,27 +66,46 @@ export function AvisosPush({ businessId }: { businessId: string }) {
     if (error) throw error
   }
 
+  async function inscrever() {
+    const reg = await navigator.serviceWorker.register('/sw.js')
+    await navigator.serviceWorker.ready
+    const sub = (await reg.pushManager.getSubscription()) ||
+      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(VAPID_PUBLICA) }))
+    await salvar(sub)
+    setErro(null)
+    setEstado('ativo')
+  }
+
   async function ativar() {
     setOcupado(true)
     setErro(null)
+    // O Chrome pode esconder a pergunta (mostra só um sino riscado na barra de endereço)
+    const espera = setTimeout(() => setErro(DICA_SINO), 1500)
     try {
       const permissao = await Notification.requestPermission()
-      if (permissao !== 'granted') {
-        setEstado(permissao === 'denied' ? 'bloqueado' : 'inativo')
-        return
-      }
-      const reg = await navigator.serviceWorker.register('/sw.js')
-      await navigator.serviceWorker.ready
-      const sub = (await reg.pushManager.getSubscription()) ||
-        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(VAPID_PUBLICA) }))
-      await salvar(sub)
-      setEstado('ativo')
+      clearTimeout(espera)
+      if (permissao === 'denied') return setEstado('bloqueado')
+      if (permissao !== 'granted') return setErro(DICA_SINO)
+      await inscrever()
     } catch {
       setErro('Não foi possível ativar neste aparelho. Tente de novo.')
     } finally {
+      clearTimeout(espera)
       setOcupado(false)
     }
   }
+
+  // Se a pessoa liberar pelo sino da barra de endereço, ativa sozinho
+  useEffect(() => {
+    if (estado !== 'inativo' || !navigator.permissions) return
+    let st: PermissionStatus | null = null
+    const aoMudar = () => {
+      if (st?.state === 'granted') inscrever().catch(() => setErro('Não foi possível ativar neste aparelho. Tente de novo.'))
+      else if (st?.state === 'denied') setEstado('bloqueado')
+    }
+    navigator.permissions.query({ name: 'notifications' }).then((s) => { st = s; s.addEventListener('change', aoMudar) }).catch(() => {})
+    return () => st?.removeEventListener('change', aoMudar)
+  }, [estado]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function desativar() {
     setOcupado(true)
