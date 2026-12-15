@@ -114,12 +114,11 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
       (r) => ({ start_time: r.start_time, end_time: r.end_time, status: 'active' }) as Appointment
     )
 
-    // Fetch blocked slots for this date
-    const { data: blocked } = await supabase
-      .from('blocked_slots')
-      .select('*')
-      .eq('barber_id', barber.id)
-      .eq('date', selectedDate)
+    // Ausências do dia: só os horários (o motivo fica restrito à equipe)
+    const { data: blockedRanges } = await supabase.rpc('get_blocked_ranges', { p_barber: barber.id, p_date: selectedDate })
+    const blocked = ((blockedRanges || []) as { start_time: string; end_time: string }[]).map(
+      (r) => ({ start_time: r.start_time, end_time: r.end_time }) as BlockedSlot
+    )
 
     const available = calculateAvailableSlots(
       selectedDate,
