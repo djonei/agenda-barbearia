@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { tenantPath } from '@/lib/business'
+import { appIconPath, tenantPath } from '@/lib/business'
 import { getBusiness } from '@/lib/business-server'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ negocio: string }> }) {
@@ -20,8 +20,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ negocio
       background_color: bg,
       theme_color: bg,
       icons: [
-        { src: tenantPath(b.slug, '/app-icon?s=192'), sizes: '192x192', type: 'image/png' },
-        { src: tenantPath(b.slug, '/app-icon?s=512'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: appIconPath(b, 192), sizes: '192x192', type: 'image/png' },
+        { src: appIconPath(b, 512), sizes: '512x512', type: 'image/png', purpose: 'any' },
       ],
     },
     { headers: { 'Content-Type': 'application/manifest+json' } }

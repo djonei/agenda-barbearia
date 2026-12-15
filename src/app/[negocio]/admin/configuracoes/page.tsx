@@ -9,6 +9,7 @@ import { capasDaCategoria } from '@/lib/business'
 import { getMembershipFor } from '@/lib/staff'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 import BrandLogo from '@/components/brand-logo'
+import { ICONE_MINIMO, ICONE_TIPOS, prepararIcone } from '@/lib/icone-app'
 
 /**
  * Meu site: configurações do negócio (não de um profissional).
@@ -43,6 +44,7 @@ export default function MeuSitePage() {
       ) : dono ? (
         <>
           <LogoDoSite />
+          <IconeDoApp />
           <CapaDoSite />
           <ModoAgendamento />
           <RegrasAgendamento />
@@ -399,6 +401,142 @@ function LogoDoSite() {
         </button>
         <span className="text-[11px]" style={{ color: 'var(--color-gray)' }}>Prefira PNG com fundo transparente. Até 5 MB.</span>
         <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={enviar} />
+      </div>
+      {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
+    </section>
+  )
+}
+
+/* ---------- Ícone do app (tela inicial do celular e aba do navegador) ---------- */
+
+const ERROS_ICONE: Record<string, string> = {
+  tipo: 'Envie uma imagem PNG, JPG ou WebP.',
+  tamanho: 'A imagem passa de 5 MB. Escolha um arquivo menor.',
+  quadrada: 'A imagem precisa ser quadrada (mesma largura e altura).',
+  pequena: `A imagem precisa ter pelo menos ${ICONE_MINIMO} × ${ICONE_MINIMO} pixels.`,
+}
+
+function IconeDoApp() {
+  const [supabase] = useState(() => createClient())
+  const router = useRouter()
+  const business = useBusiness()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [atual, setAtual] = useState<string | null>(business.icone_url)
+  const [salvando, setSalvando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const prontos = business.icone_opcoes ?? []
+  const proprio = atual && !prontos.includes(atual) ? atual : null
+  // Sem ícone criado nem enviado, mostra o ícone padrão (a inicial na cor do negócio), que é o que está em uso
+  const opcoes: { url: string | null; proprio?: boolean }[] = [
+    ...(proprio ? [{ url: proprio, proprio: true }] : []),
+    ...prontos.map((url) => ({ url })),
+    ...(!atual && prontos.length === 0 ? [{ url: null }] : []),
+  ]
+
+  async function salvar(url: string) {
+    const anterior = atual
+    setAtual(url)
+    setSalvando(true)
+    setErro(null)
+    const { error } = await supabase.from('businesses').update({ icone_url: url }).eq('id', business.id)
+    setSalvando(false)
+    if (error) {
+      setAtual(anterior)
+      setErro('Não foi possível salvar. Tente de novo.')
+      return
+    }
+    router.refresh()
+  }
+
+  async function enviar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (inputRef.current) inputRef.current.value = ''
+    if (!file) return
+    setErro(null)
+    let png: Blob
+    try {
+      png = await prepararIcone(file)
+    } catch (falha) {
+      setErro(ERROS_ICONE[(falha as Error).message] ?? 'Não foi possível enviar o ícone. Tente de novo.')
+      return
+    }
+    setEnviando(true)
+    try {
+      const caminho = `${business.id}/icone-${Date.now()}.png`
+      const { error: upErr } = await supabase.storage.from('logos').upload(caminho, png, { contentType: 'image/png' })
+      if (upErr) throw upErr
+      const { data: { publicUrl } } = supabase.storage.from('logos').getPublicUrl(caminho)
+      await salvar(publicUrl)
+    } catch {
+      setErro('Não foi possível enviar o ícone. Tente de novo.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const ocupado = salvando || enviando
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-1 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        Ícone do app
+      </h2>
+      <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+        É o ícone que aparece na tela do celular quando o cliente salva o seu site, e na aba do navegador. Toque em um para usar ou envie o seu.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {opcoes.map((o) => {
+          const ativo = o.url === atual
+          return (
+            <button
+              key={o.url ?? 'padrao'}
+              type="button"
+              onClick={() => { if (o.url && !ativo && !ocupado) salvar(o.url) }}
+              disabled={ocupado || !o.url}
+              aria-pressed={ativo}
+              aria-label={o.proprio ? 'Seu ícone' : o.url ? 'Ícone criado para o negócio' : 'Ícone atual'}
+              className="relative h-20 w-20 overflow-hidden rounded-[22%]"
+              style={{
+                outline: `2px solid ${ativo ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                outlineOffset: 2,
+                cursor: ocupado || !o.url ? 'default' : 'pointer',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={o.url ?? `/${business.slug}/app-icon?s=160`} alt="" className="h-full w-full object-cover" loading="lazy" />
+              {o.proprio && (
+                <span className="absolute inset-x-0 bottom-0 py-0.5 text-center text-[10px]" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' }}>
+                  Seu ícone
+                </span>
+              )}
+              {ativo && (
+                <span
+                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                >
+                  ✓
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={ocupado}
+          className="rounded-xl px-4 py-2 text-xs font-semibold min-h-[40px] disabled:opacity-60"
+          style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+        >
+          {enviando ? 'Enviando…' : 'Enviar ícone'}
+        </button>
+        <span className="text-[11px]" style={{ color: 'var(--color-gray)' }}>
+          Imagem quadrada, a partir de {ICONE_MINIMO} × {ICONE_MINIMO} pixels. PNG, JPG ou WebP, até 5 MB.
+        </span>
+        <input ref={inputRef} type="file" accept={ICONE_TIPOS.join(',')} className="hidden" onChange={enviar} />
       </div>
       {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
     </section>

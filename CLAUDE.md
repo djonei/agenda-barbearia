@@ -35,6 +35,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 ## Segurança
 - Nunca ler/coletar segredos existentes (senha SMTP, chaves Resend, segredos das funções). Chave nova vem do dono por canal próprio.
 - Chaves VAPID privadas ficam só em `private.config_push` no banco. Nunca commitar segredos.
+- Chave da OpenAI (geração de ícones, chave `meunegocio-icones` criada pelo dono em 15/12/2026): fica só em
+  `C:\Users\DSch05\openai-meunegocio.txt`. Usar dentro de comandos, sem exibir, copiar ou commitar.
 - `token_cliente` (link do cliente) dá poder de cancelar/remarcar: não expor a outros profissionais.
 
 ## Já entregue (dez/2026)
@@ -85,6 +87,12 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   no bucket público `logos` (`<business_id>/<arquivo>.png`, só o dono grava: `private.dono_da_pasta`); salva em
   `businesses.logo_url`. Também escolhe entre `logo_options` ou as logos geradas (`logo_url` nulo + `logo_variant`).
   A prévia do link (`opengraph-image.tsx`) já lê a logo pelo endereço. Central de Ajuda: `src/conteudo/ajuda/`.
+- Ícone do app (tela inicial do celular e aba): `/<slug>/app-icon` usa `businesses.icone_url` (ou a inicial na cor do
+  negócio); `appIconPath` põe a versão no endereço para o celular buscar o novo. Em /clientes, "Gerar ícone do app" chama
+  a Edge Function `gerar-icone` (OpenAI `gpt-image-2`, segredo `OPENAI_API_KEY` no Supabase, só admin da plataforma):
+  3 opções em `logos/<id>/icone-*.png` → `icone_opcoes`, escolhe uma (tema escuro → fundo escuro; claro → fundo na cor).
+  O dono troca em Meu site → Ícone do app ou envia o próprio (quadrado, mín. 512 px; `src/lib/icone-app.ts`).
+  O teste do banco (`scripts/testar-banco.sh`) precisa de jq e da credencial da Management API (só nas sessões na nuvem).
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.

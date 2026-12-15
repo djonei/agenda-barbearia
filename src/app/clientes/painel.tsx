@@ -26,6 +26,7 @@ import {
   type StatusNegocio,
 } from '@/lib/clientes'
 import RegistroDeVisitas from '@/components/registro-visitas'
+import { iniciaisDoIcone, referenciaDoIcone, type DadosDoIcone } from '@/lib/icone-app'
 import { MenuAdmin } from '@/components/admin-plataforma'
 
 type Filtro = 'ativos' | 'renovar' | 'demo' | 'inativos' | 'todos'
@@ -310,6 +311,7 @@ function CartaoCliente({
         <button onClick={() => setModo(modo === 'editar' ? null : 'editar')} className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold">
           Editar
         </button>
+        <GerarIcone c={c} onErro={onErro} />
         {contato && c.status === 'active' && PRECISA_ACAO.includes(s) && fim && (
           <a
             href={`https://wa.me/${contato.e164}?text=${encodeURIComponent(mensagemRenovacao(c))}`}
@@ -353,6 +355,52 @@ function CartaoCliente({
 
       {c.pagamentos.length > 0 && <Historico c={c} onMudou={onMudou} onErro={onErro} />}
     </article>
+  )
+}
+
+/** Gera 3 ícones do app a partir da logo (Edge Function gerar-icone) e já deixa um em uso; o dono troca em Meu site. */
+function GerarIcone({ c, onErro }: { c: Cliente; onErro: (m: string) => void }) {
+  const supabase = useMemo(() => createClient(), [])
+  const [gerando, setGerando] = useState(false)
+  const [versao, setVersao] = useState(0)
+
+  async function gerar() {
+    if (gerando || !window.confirm('Gera 3 ícones novos e troca o ícone atual do cliente. Continuar?')) return
+    setGerando(true)
+    try {
+      const { data: b, error: erroLeitura } = await supabase
+        .from('businesses')
+        .select('id, name, category, theme, primary_color, logo_url, brand_core, brand_descriptor')
+        .eq('id', c.id)
+        .single()
+      if (erroLeitura || !b) throw new Error('leitura')
+      const referencia = await referenciaDoIcone(b as DadosDoIcone)
+      const { error } = await supabase.functions.invoke('gerar-icone', {
+        body: { business_id: c.id, referencia, iniciais: iniciaisDoIcone(b as DadosDoIcone) },
+      })
+      if (error) {
+        const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
+        throw new Error(corpo?.erro === 'sem_chave' ? 'sem_chave' : corpo?.detalhe || corpo?.erro || error.message)
+      }
+      setVersao(Date.now())
+    } catch (e) {
+      const m = (e as Error).message
+      onErro(m === 'sem_chave' ? 'Falta a chave da OpenAI no Supabase.' : `Não foi possível gerar o ícone. ${m}`)
+    } finally {
+      setGerando(false)
+    }
+  }
+
+  return (
+    <button
+      onClick={gerar}
+      disabled={gerando}
+      className="inline-flex items-center gap-2 rounded-full border border-stone-300 py-1.5 pl-1.5 pr-4 text-sm font-semibold disabled:opacity-60"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/${c.slug}/app-icon?s=96${versao ? `&r=${versao}` : ''}`} alt="" className="h-7 w-7 rounded-lg" />
+      {gerando ? 'Gerando…' : 'Gerar ícone do app'}
+    </button>
   )
 }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { isDemo, isDemoExpired, mostraFaixaDemo, themeCss } from '@/lib/business'
+import { appIconPath, isDemo, isDemoExpired, mostraFaixaDemo, themeCss } from '@/lib/business'
 import { SITE_URL } from '@/lib/plans'
 import { getBusiness } from '@/lib/business-server'
 import { BusinessProvider } from '@/components/business-context'
@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ negocio: 
     robots: isDemo(b) ? { index: false, follow: false, nocache: true } : undefined,
     manifest: `/${b.slug}/manifest.webmanifest`,
     icons: {
-      icon: [{ url: `/${b.slug}/app-icon?s=64`, sizes: '64x64', type: 'image/png' }],
-      apple: [{ url: `/${b.slug}/app-icon?s=180`, sizes: '180x180', type: 'image/png' }],
+      icon: [{ url: appIconPath(b, 64), sizes: '64x64', type: 'image/png' }],
+      apple: [{ url: appIconPath(b, 180), sizes: '180x180', type: 'image/png' }],
     },
     openGraph: {
       title: b.name,

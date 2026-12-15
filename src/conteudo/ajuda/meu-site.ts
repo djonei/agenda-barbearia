@@ -3,11 +3,11 @@ import type { ArtigoAjuda } from '@/lib/ajuda/tipos'
 export const meuSite: ArtigoAjuda = {
   slug: 'meu-site',
   titulo: 'Meu site',
-  resumo: 'A logo e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
+  resumo: 'A logo, o ícone do app e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
   tela: '/admin/configuracoes',
   video: { id: 'H8Hd-a_tFkI', titulo: 'Regras de agendamento' },
   perfis: ['dono'],
-  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca'],
+  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial'],
   secoes: [
     {
       id: 'logo',
@@ -22,6 +22,23 @@ Para usar a sua, toque em **Enviar logo** e escolha a imagem no celular ou no co
 - O tamanho é ajustado sozinho, não precisa recortar.
 
 A logo enviada aparece primeiro, marcada como **Sua logo**. Ela também aparece na prévia quando você manda o link do site pelo WhatsApp.`,
+    },
+    {
+      id: 'icone',
+      titulo: 'Ícone do app',
+      texto: `
+É o ícone que aparece na tela do celular quando o cliente salva o seu site, e na aba do navegador.
+
+Os ícones criados para o seu negócio aparecem aqui. Toque em um para usar. A troca é salva na hora.
+
+Para usar o seu, toque em **Enviar ícone** e escolha a imagem:
+
+- A imagem precisa ser quadrada, com pelo menos 512 × 512 pixels.
+- Pode ser PNG, JPG ou WebP, com até 5 MB.
+
+O ícone enviado aparece primeiro, marcado como **Seu ícone**.
+
+> No iPhone, quem já salvou o site na tela continua com o ícone antigo: para ver o novo, é preciso apagar o atalho e salvar o site de novo. No Android, a troca pode levar alguns dias.`,
     },
     {
       id: 'capa',
@@ -65,6 +82,8 @@ Só o dono muda as configurações do site.`,
   ],
   perguntas: [
     { pergunta: 'Como troco a logo do meu negócio?', resposta: 'Em Logo, toque em Enviar logo e escolha a imagem. Prefira PNG com fundo transparente.', secao: 'logo' },
+    { pergunta: 'Como troco o ícone que aparece no celular?', resposta: 'Em Ícone do app, toque no ícone que quiser ou em Enviar ícone.', secao: 'icone' },
+    { pergunta: 'Troquei o ícone e o celular continua com o antigo. Por quê?', resposta: 'No iPhone, apague o atalho e salve o site de novo. No Android, a troca pode levar alguns dias.', secao: 'icone' },
     { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
     { pergunta: 'Como faço o cliente marcar sem criar conta?', resposta: 'Em Como o cliente confirma o horário, deixe marcado Só nome e telefone.', secao: 'confirmar' },
     { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, escolha a Antecedência mínima.', secao: 'regras' },

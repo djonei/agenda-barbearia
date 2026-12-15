@@ -31,6 +31,10 @@ export interface Business {
   logo_variant: 1 | 2
   /** Logos criadas para o negócio escolher; a usada no site fica em logo_url. */
   logo_options: string[] | null
+  /** Ícone do app (quadrado, PNG 512×512) criado pela plataforma; sem ele, o ícone é a inicial na cor do negócio. */
+  icone_url: string | null
+  /** Ícones do app gerados pela plataforma para o dono escolher em Meu site. */
+  icone_opcoes: string[] | null
   /** Domínios .com.br livres na última consulta ao Registro.br. */
   domain_suggestions: string[] | null
   domains_checked_at: string | null
@@ -72,6 +76,12 @@ export function capasDaCategoria(category: Business['category']): string[] {
 export function tenantPath(slug: string, path = ''): string {
   if (!path || path === '/') return `/${slug}`
   return `/${slug}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+/** Endereço do ícone do app no tamanho pedido; a versão no endereço faz o celular buscar o ícone novo quando ele muda. */
+export function appIconPath(b: Pick<Business, 'slug' | 'icone_url'>, size: number): string {
+  const versao = b.icone_url ? `&v=${encodeURIComponent(b.icone_url.split('/').pop()!.replace(/\.\w+$/, ''))}` : ''
+  return tenantPath(b.slug, `/app-icon?s=${size}${versao}`)
 }
 
 export function luminance(hex: string): number {
