@@ -363,6 +363,7 @@ export default function AgendaPage() {
             setRemarcando(detailAppointment)
             setDetailAppointment(null)
           }}
+          onAtualizado={() => fetchAppointments(currentDate, viewMode)}
         />
       )}
 
@@ -534,6 +535,7 @@ function DayView({
                         <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                           {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
                         </span>
+                        <MarcaPresenca presenca={apt.presenca} />
                       </div>
                       <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-gray)' }}>
                         {apt.service?.name}
@@ -766,6 +768,7 @@ function WeekView({
                     <span style={{ color: 'var(--color-text)' }}>
                       {(a.client?.name || a.client_name || a.service?.name || '').split(' ')[0]}
                     </span>
+                    <MarcaPresenca presenca={a.presenca} pequeno />
                   </button>
                 )
               }
@@ -959,6 +962,7 @@ function AppointmentDetailModal({
   onClose,
   onCancelled,
   onRemarcar,
+  onAtualizado,
 }: {
   appointment: Appointment
   /** Falso quando é agenda de um colega que a pessoa só consulta */
@@ -966,11 +970,33 @@ function AppointmentDetailModal({
   onClose: () => void
   onCancelled: () => void
   onRemarcar: () => void
+  /** Presença marcada: atualiza a agenda sem fechar o detalhe */
+  onAtualizado: () => void
 }) {
   const supabase = createClient()
   const business = useBusiness()
   const [cancelling, setCancelling] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [presenca, setPresenca] = useState(appointment.presenca ?? null)
+  const [marcando, setMarcando] = useState(false)
+  const [erroPresenca, setErroPresenca] = useState<string | null>(null)
+  const agora = nowInSaoPaulo()
+  const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
+  const jaComecou = `${appointment.date} ${appointment.start_time.slice(0, 5)}` <= `${formatDate(agora)} ${horaAgora}`
+
+  async function marcarPresenca(valor: 'atendido' | 'faltou') {
+    const novo = presenca === valor ? null : valor // tocar de novo desmarca
+    setMarcando(true)
+    setErroPresenca(null)
+    const { error } = await supabase.from('appointments').update({ presenca: novo }).eq('id', appointment.id)
+    setMarcando(false)
+    if (error) {
+      setErroPresenca('Não foi possível marcar. Tente de novo.')
+      return
+    }
+    setPresenca(novo)
+    onAtualizado()
+  }
 
   async function handleCancel() {
     setCancelling(true)
@@ -1041,7 +1067,37 @@ function AppointmentDetailModal({
         <DetailRow label="Data" value={new Date(appointment.date + 'T12:00:00').toLocaleDateString('pt-BR')} />
         <DetailRow label="Horário" value={`${appointment.start_time.substring(0, 5)} — ${appointment.end_time.substring(0, 5)}`} />
         {appointment.service && <DetailRow label="Preço" value={formatPrice(appointment.service.price)} highlight />}
+        {!podeAlterar && presenca && <DetailRow label="Presença" value={presenca === 'atendido' ? 'Atendido' : 'Faltou'} />}
       </div>
+
+      {!isCancelled && podeAlterar && jaComecou && (
+        <div className="mt-5">
+          <p className="text-xs font-medium mb-2" style={{ color: 'var(--color-gray)' }}>O cliente veio?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(['atendido', 'faltou'] as const).map((v) => {
+              const ativo = presenca === v
+              const cor = v === 'atendido' ? COR_ATENDIDO : 'var(--color-error)'
+              return (
+                <button
+                  key={v}
+                  onClick={() => marcarPresenca(v)}
+                  disabled={marcando}
+                  className="rounded-xl py-3 text-sm font-semibold min-h-[48px] flex items-center justify-center gap-2 disabled:opacity-60"
+                  style={{
+                    backgroundColor: ativo ? cor : 'transparent',
+                    color: ativo ? '#fff' : cor,
+                    border: `1px solid ${cor}`,
+                  }}
+                >
+                  <MarcaPresenca presenca={v} cor={ativo ? '#fff' : undefined} decorativo />
+                  {v === 'atendido' ? 'Atendido' : 'Faltou'}
+                </button>
+              )
+            })}
+          </div>
+          {erroPresenca && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erroPresenca}</p>}
+        </div>
+      )}
 
       <div className="flex gap-2 mt-5">
         <button onClick={onClose} className="flex-1 rounded-xl py-3 text-sm min-h-[48px]" style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}>
@@ -1082,6 +1138,20 @@ function AppointmentDetailModal({
 }
 
 /* ---------- Shared Components ---------- */
+
+const COR_ATENDIDO = '#16a34a'
+
+/** ✓ atendido / ✗ faltou, ao lado do nome do cliente */
+function MarcaPresenca({ presenca, pequeno, cor, decorativo }: { presenca?: 'atendido' | 'faltou' | null; pequeno?: boolean; cor?: string; decorativo?: boolean }) {
+  if (!presenca) return null
+  const t = pequeno ? 10 : 14
+  const c = cor ?? (presenca === 'atendido' ? COR_ATENDIDO : 'var(--color-error)')
+  return (
+    <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline-block ml-0.5 align-[-1px]" role="img" aria-hidden={decorativo || undefined} aria-label={decorativo ? undefined : presenca === 'atendido' ? 'Atendido' : 'Faltou'}>
+      {presenca === 'atendido' ? <path d="M20 6L9 17l-5-5" /> : <path d="M18 6L6 18M6 6l12 12" />}
+    </svg>
+  )
+}
 
 function ModalOverlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   return (

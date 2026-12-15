@@ -89,6 +89,8 @@ export interface Appointment {
   created_at: string
   /** Chave do link que o cliente recebe para ver, remarcar ou cancelar */
   token_cliente?: string
+  /** Marcado pela equipe depois do horário */
+  presenca?: 'atendido' | 'faltou' | null
   // Joined fields
   service?: Service
   barber?: Barber
