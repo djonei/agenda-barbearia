@@ -7,6 +7,7 @@ import { useBusiness, useTenantHref } from '@/components/business-context'
 import { useMeuPapel } from '@/components/admin/ausencia'
 import { formatPrice } from '@/lib/slots'
 import type { ClienteResumo, HistoricoCliente, SituacaoCliente } from '@/lib/types'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 type Filtro = 'todos' | SituacaoCliente | 'faltosos'
 type Ordem = 'recentes' | 'visitas' | 'gasto' | 'nome'
@@ -121,9 +122,12 @@ export default function ClientesPage() {
 
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto">
-      <h1 className="text-3xl tracking-wide mb-1" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-        Clientes
-      </h1>
+      <div className="flex items-center gap-2 mb-1">
+        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+          Clientes
+        </h1>
+        <AtalhoAjuda tela="/admin/clientes" />
+      </div>
       <p className="text-xs mb-4" style={{ color: 'var(--color-gray)' }}>
         {papel.carregando ? ' ' : veTodos
           ? 'Montada a partir da agenda: cada telefone é um cliente.'

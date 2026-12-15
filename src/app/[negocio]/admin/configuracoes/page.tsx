@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
 import { capasDaCategoria } from '@/lib/business'
 import { getMembershipFor } from '@/lib/staff'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 /**
  * Meu site: configurações do negócio (não de um profissional).
@@ -28,9 +29,12 @@ export default function MeuSitePage() {
 
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto pb-28">
-      <h1 className="text-3xl mb-6 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-        Meu site
-      </h1>
+      <div className="flex items-center gap-2 mb-6">
+        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+          Meu site
+        </h1>
+        <AtalhoAjuda tela="/admin/configuracoes" />
+      </div>
       {dono === null ? (
         <div className="flex items-center justify-center py-16">
           <span className="inline-block w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />

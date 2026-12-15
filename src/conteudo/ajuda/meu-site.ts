@@ -1,0 +1,59 @@
+import type { ArtigoAjuda } from '@/lib/ajuda/tipos'
+
+export const meuSite: ArtigoAjuda = {
+  slug: 'meu-site',
+  titulo: 'Meu site',
+  resumo: 'A capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
+  tela: '/admin/configuracoes',
+  perfis: ['dono'],
+  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras'],
+  secoes: [
+    {
+      id: 'capa',
+      titulo: 'Capa do site',
+      texto: `
+É a foto que aparece no topo da sua página, atrás da logo. Toque numa das fotos para trocar, ou em **Sem foto**. A troca é salva na hora.
+
+Se o seu site usa uma foto própria, ela aparece primeiro, marcada como **Sua foto**.`,
+    },
+    {
+      id: 'confirmar',
+      titulo: 'Como o cliente confirma o horário',
+      texto: `
+- **Só nome e telefone**: o cliente escolhe o horário e informa o nome e o telefone. É o jeito mais rápido e o que menos faz o cliente desistir.
+- **Com conta (Google ou e-mail e senha)**: o cliente entra com a conta Google ou cria uma senha. Com conta, ele pode ver e cancelar os próprios horários pelo site.
+
+Marque uma ou as duas. Com as duas, o cliente escolhe na hora de confirmar. Pelo menos uma precisa ficar marcada: para desmarcar a única, marque a outra antes.`,
+    },
+    {
+      id: 'regras',
+      titulo: 'Regras de agendamento',
+      texto: `
+Valem para o que o cliente faz **pelo site**. Pelo painel, a equipe marca, remarca e cancela a qualquer hora.
+
+- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar. Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia.
+- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento, de 1 semana a 90 dias.
+- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho. Depois disso, só falando com vocês.
+
+A mudança é salva assim que você escolhe a opção e vale para os próximos agendamentos.`,
+    },
+    {
+      id: 'outras-telas',
+      titulo: 'O que fica em outras telas',
+      texto: `
+- **Foto e horários de cada pessoa**: em **Equipe**, tocando no lápis da pessoa.
+- **Serviços e preços**: em **Serviços**.
+- **Folgas, férias e feriados**: em **Ausências**.
+
+Só o dono muda as configurações do site.`,
+    },
+  ],
+  perguntas: [
+    { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
+    { pergunta: 'Como faço o cliente marcar sem criar conta?', resposta: 'Em Como o cliente confirma o horário, deixe marcado Só nome e telefone.', secao: 'confirmar' },
+    { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, escolha a Antecedência mínima.', secao: 'regras' },
+    { pergunta: 'Como abro a agenda para mais dias à frente?', resposta: 'Em Regras de agendamento, mude Agenda aberta até.', secao: 'regras' },
+    { pergunta: 'Qual é o prazo para o cliente cancelar sozinho pelo site?', resposta: 'Até o prazo escolhido em Cliente cancela ou remarca até. Depois, só falando com vocês.', secao: 'regras' },
+    { pergunta: 'Onde mudo os horários de atendimento?', resposta: 'Em Equipe, no lápis de cada pessoa.', secao: 'outras-telas' },
+  ],
+}

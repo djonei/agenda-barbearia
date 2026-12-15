@@ -13,6 +13,7 @@ import { RemarcarModal } from '@/components/admin/remarcar'
 import { AvisosPush } from '@/components/admin/avisos-push'
 import { AvisoFeriado } from '@/components/admin/aviso-feriado'
 import { nomeDosServicos } from '@/lib/servicos'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -212,12 +213,15 @@ export default function AgendaPage() {
 
   return (
     <div className="px-4 py-4" ref={paginaRef}>
-      <h1
-        className="text-3xl mb-4 tracking-wide"
-        style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
-      >
-        Agenda
-      </h1>
+      <div className="flex items-center gap-2 mb-4">
+        <h1
+          className="text-3xl tracking-wide"
+          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
+        >
+          Agenda
+        </h1>
+        <AtalhoAjuda tela="/admin/agenda" />
+      </div>
       <AvisosPush businessId={business.id} />
       {!loading && papel.acesso === 'gerenciar_equipe' && (
         <AvisoFeriado

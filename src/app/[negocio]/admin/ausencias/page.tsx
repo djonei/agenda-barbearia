@@ -6,6 +6,7 @@ import { useBusiness } from '@/components/business-context'
 import { formatDate, nowInSaoPaulo } from '@/lib/slots'
 import type { Barber, BlockedSlot } from '@/lib/types'
 import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 type MergedGroup = {
   ids: string[]
@@ -203,9 +204,12 @@ export default function AusenciasPage() {
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto pb-28">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-          Ausências
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+            Ausências
+          </h1>
+          <AtalhoAjuda tela="/admin/ausencias" />
+        </div>
         {visiveis.length > 0 && (
           <button
             onClick={() => setShowNewModal(true)}

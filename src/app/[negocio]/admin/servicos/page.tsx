@@ -6,6 +6,7 @@ import { useBusiness } from '@/components/business-context'
 import { formatPrice } from '@/lib/slots'
 import type { Barber, CatalogoServico, Service } from '@/lib/types'
 import { useMeuPapel } from '@/components/admin/ausencia'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 const campo = 'w-full rounded-xl px-4 py-3 text-sm outline-none min-h-[48px]'
 const estiloCampo = { backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
@@ -46,9 +47,12 @@ export default function ServicosPage() {
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-          Serviços
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+            Serviços
+          </h1>
+          <AtalhoAjuda tela="/admin/servicos" />
+        </div>
         {dono && (
           <button
             onClick={() => setEditando('novo')}

@@ -9,6 +9,7 @@ import { useBusiness, useTenantHref } from '@/components/business-context'
 import { getMembershipFor, type AcessoAgenda } from '@/lib/staff'
 import type { Barber } from '@/lib/types'
 import { AcessosPainel, type Acesso } from './acessos-painel'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 interface Member extends Barber {
   staff: { email: string; role: 'owner' | 'staff' } | null
@@ -114,9 +115,12 @@ export default function EquipePage() {
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto">
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-          Equipe
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+            Equipe
+          </h1>
+          <AtalhoAjuda tela="/admin/equipe" />
+        </div>
         {isOwner && (
           <button
             onClick={() => { if (atLimit) { setNotice(limitMessage); return } setNotice(null); setShowNew(true) }}

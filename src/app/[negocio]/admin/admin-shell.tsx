@@ -58,6 +58,8 @@ export default function AdminShell({ me, children }: Props) {
     ? { ...e, itens: e.itens.filter((i) => !(me.semRelatorios && i.href === '/admin/relatorios')).map(ajustar) }
     : ajustar(e)
   )).filter((e) => !ehGrupo(e) || e.itens.length > 0)
+  // Ajuda fica fora da barra de baixo do celular (lá ela é o "?" do topo)
+  const ajuda: ItemNav = { href: tenantHref('/admin/ajuda'), label: 'Ajuda', icon: AjudaIcon }
   const ativo = (href: string) => pathname.startsWith(href)
   const grupoAtivo = (e: EntradaNav) => ehGrupo(e) && e.itens.some((i) => ativo(i.href))
 
@@ -125,6 +127,9 @@ export default function AdminShell({ me, children }: Props) {
               </div>
             )
           })}
+          <div className="mt-auto pt-2">
+            <ItemLateral item={ajuda} ativo={ativo(ajuda.href)} />
+          </div>
         </nav>
 
         {/* Barber info + logout */}
@@ -199,6 +204,14 @@ export default function AdminShell({ me, children }: Props) {
             {me.suporte && <SeloSuporte />}
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href={ajuda.href}
+              aria-label="Ajuda"
+              className="px-2 py-1.5 rounded-lg flex items-center justify-center"
+              style={{ border: `1px solid ${ativo(ajuda.href) ? 'var(--color-primary)' : 'var(--color-border)'}` }}
+            >
+              <AjudaIcon active={ativo(ajuda.href)} tamanho={16} />
+            </Link>
             <BotaoTema
               className="px-2 py-1.5 rounded-lg flex items-center justify-center"
               style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
@@ -326,6 +339,18 @@ function SeloSuporte() {
 }
 
 /* --- Icons --- */
+
+function AjudaIcon({ active, tamanho = 20 }: { active: boolean; tamanho?: number }) {
+  return (
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none"
+      stroke={active ? 'var(--color-accent)' : 'var(--color-gray)'}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  )
+}
 
 function CalendarIcon({ active }: { active: boolean }) {
   return (

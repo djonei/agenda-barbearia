@@ -99,7 +99,7 @@ function origemDaSessao(): string | null {
  * prefixo do negócio ("/como-funciona", não "/slug/como-funciona"), igual em domínio próprio.
  */
 export default function RegistroDeVisitas({ slug }: { slug: string | null }) {
-  const pathname = usePathname()
+  const pathname = usePathname() ?? ''
 
   useEffect(() => {
     if (AREA_INTERNA.test(pathname)) {

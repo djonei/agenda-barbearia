@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
 import { formatDate, formatPrice, nowInSaoPaulo } from '@/lib/slots'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 interface Relatorio {
   de: string
@@ -104,9 +105,12 @@ export default function RelatoriosPage() {
 
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto">
-      <h1 className="text-3xl tracking-wide mb-1" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-        {rel && !rel.dono ? 'Seus números' : 'Relatórios'}
-      </h1>
+      <div className="flex items-center gap-2 mb-1">
+        <h1 className="text-3xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+          {rel && !rel.dono ? 'Seus números' : 'Relatórios'}
+        </h1>
+        <AtalhoAjuda tela="/admin/relatorios" />
+      </div>
       <p className="text-xs mb-4" style={{ color: 'var(--color-gray)' }}>
         Pelos atendimentos da agenda, com o preço do serviço na hora em que foi marcado. Descontos e produtos não entram.
       </p>
