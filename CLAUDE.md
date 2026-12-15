@@ -17,6 +17,13 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   Dívida de lint antiga (ignorar): set-state-in-effect na agenda (~linha 140), ausencias, servicos, equipe, booking-flow;
   variáveis não usadas DAY_NAMES/services/schedules na agenda.
 
+## Central de Ajuda (obrigatório)
+- Toda mudança que quem usa o painel percebe (tela, botão, texto, regra, permissão, quem vê o quê, ou configuração
+  do painel que muda o site do cliente) atualiza a ajuda **na mesma publicação**: usar a skill `ajuda-do-painel`
+  (`.claude/skills/ajuda-do-painel/SKILL.md`) antes de publicar. Mudança só interna não precisa.
+- Tela nova no painel ganha artigo e o "?" (`AtalhoAjuda`); `tests/ajuda-cobertura.test.ts` falha se faltar.
+- Na entrega, listar ao Djonei os artigos e seções alterados para ele revisar.
+
 ## Banco de dados
 - Acesso pela Management API: `POST https://api.supabase.com/v1/projects/ofmfgrwtrpuoihajenia/database/query`
   com corpo `{"query": "..."}` (a credencial é injetada pelo ambiente; só o último comando devolve resultado).

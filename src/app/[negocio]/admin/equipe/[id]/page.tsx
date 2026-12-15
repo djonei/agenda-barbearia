@@ -10,6 +10,7 @@ import { ACESSOS_AGENDA, getMembershipFor, type AcessoAgenda, type StaffMembersh
 import { DAY_NAMES } from '@/lib/constants'
 import { formatPrice } from '@/lib/slots'
 import type { Barber, BarberSchedule, CatalogoServico, Service } from '@/lib/types'
+import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 
 interface Member extends Barber {
   staff: { email: string; role: 'owner' | 'staff'; agenda_access: AcessoAgenda } | null
@@ -91,6 +92,7 @@ export default function ProfissionalPage() {
         </h1>
         {member.staff?.role === 'owner' && <Tag>DONO</Tag>}
         {!member.active && <Tag>INATIVO</Tag>}
+        <AtalhoAjuda tela="/admin/equipe" />
       </div>
 
       <Foto member={member} onChange={(url) => setMember({ ...member, avatar_url: url })} />
