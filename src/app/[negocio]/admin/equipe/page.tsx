@@ -38,6 +38,7 @@ export default function EquipePage() {
       supabase
         .from('barbers')
         .select('*, staff:business_staff(email, role), services(count)')
+        .eq('services.oferece', true)
         .eq('business_id', business.id)
         .not('slug', 'is', null)
         .order('active', { ascending: false })
@@ -280,7 +281,7 @@ function MemberModal({
   const supabase = createClient()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [copyFrom, setCopyFrom] = useState<string>(members[0]?.id || '')
+  const [copyFrom, setCopyFrom] = useState<string>('todos')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -295,7 +296,7 @@ function MemberModal({
       p_business: businessId,
       p_name: cleanName,
       p_email: cleanEmail || null,
-      p_copy_from: copyFrom || null,
+      p_copy_from: copyFrom && copyFrom !== 'todos' ? copyFrom : null,
     })
     if (rpcError || !data) {
       const code = rpcError?.code
@@ -307,7 +308,12 @@ function MemberModal({
       setSaving(false)
       return
     }
-    // Abre a página da pessoa, para conferir foto e horários
+    if (copyFrom === 'todos') {
+      // Todos os serviços ativos do catálogo, com o preço e a duração do serviço
+      const { data: cat } = await supabase.from('catalogo_servicos').select('id').eq('business_id', businessId).eq('active', true)
+      if (cat?.length) await supabase.from('services').insert(cat.map((c) => ({ barber_id: data as string, catalogo_id: c.id })))
+    }
+    // Abre a página da pessoa, para conferir serviços, foto e horários
     onCreated(data as string)
   }
 
@@ -353,20 +359,24 @@ function MemberModal({
           Com e-mail, a pessoa entra com a conta Google dela e vê a própria agenda; na página dela você libera, se quiser, a agenda da equipe. Sem e-mail, só aparece no site.
         </p>
 
-        {members.length > 0 && (
+        {(
           <>
-            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Serviços e preços</label>
+            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Serviços que faz</label>
             <select
               value={copyFrom}
               onChange={(e) => setCopyFrom(e.target.value)}
               className="w-full rounded-xl px-4 py-3 text-sm mb-4 outline-none"
               style={inputStyle}
             >
+              <option value="todos">Todos os serviços</option>
               {members.map((m) => (
-                <option key={m.id} value={m.id}>Copiar de {m.name}</option>
+                <option key={m.id} value={m.id}>Os mesmos de {m.name} (com os preços dele)</option>
               ))}
-              <option value="">Começar sem serviços</option>
+              <option value="">Nenhum (marco depois)</option>
             </select>
+            <p className="text-[11px] -mt-3 mb-4" style={{ color: 'var(--color-gray)' }}>
+              Depois de adicionar, você ajusta um a um na página da pessoa.
+            </p>
           </>
         )}
 

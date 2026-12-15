@@ -8,7 +8,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 import { ACESSOS_AGENDA, getMembershipFor, type AcessoAgenda, type StaffMembership } from '@/lib/staff'
 import { DAY_NAMES } from '@/lib/constants'
-import type { Barber, BarberSchedule } from '@/lib/types'
+import { formatPrice } from '@/lib/slots'
+import type { Barber, BarberSchedule, CatalogoServico, Service } from '@/lib/types'
 
 interface Member extends Barber {
   staff: { email: string; role: 'owner' | 'staff'; agenda_access: AcessoAgenda } | null
@@ -96,6 +97,8 @@ export default function ProfissionalPage() {
 
       {isOwner && <Dados key={versao} member={member} onSaved={() => setVersao((v) => v + 1)} />}
 
+      <ServicosSecao key={`serv-${versao}`} barberId={member.id} businessId={business.id} />
+
       {isOwner && member.staff && member.staff.role !== 'owner' && member.staff_id && (
         <AcessoAgendaSecao key={`${member.staff_id}-${versao}`} staffId={member.staff_id} inicial={member.staff.agenda_access} />
       )}
@@ -114,6 +117,170 @@ export default function ProfissionalPage() {
         Ausências
       </Link>
     </div>
+  )
+}
+
+interface LinhaServico {
+  faz: boolean
+  aberto: boolean // mostra os campos de preço e duração próprios
+  preco: string // vazio = usa o do serviço
+  duracao: string
+}
+
+/** Serviços que o profissional faz, marcados a partir do catálogo do negócio (o dono e o próprio editam). */
+function ServicosSecao({ barberId, businessId }: { barberId: string; businessId: string }) {
+  const [supabase] = useState(() => createClient())
+  const href = useTenantHref()
+  const [catalogo, setCatalogo] = useState<CatalogoServico[] | null>(null)
+  const [vinculos, setVinculos] = useState<Service[]>([])
+  const [linhas, setLinhas] = useState<Record<string, LinhaServico>>({})
+  const [salvando, setSalvando] = useState(false)
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
+  const [recarga, setRecarga] = useState(0)
+
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const [cat, vinc] = await Promise.all([
+        supabase.from('catalogo_servicos').select('*').eq('business_id', businessId).order('position').order('name'),
+        supabase.from('services').select('*').eq('barber_id', barberId),
+      ])
+      if (!vivo) return
+      const lista = (cat.data || []) as CatalogoServico[]
+      const vs = (vinc.data || []) as Service[]
+      setCatalogo(lista)
+      setVinculos(vs)
+      setLinhas(Object.fromEntries(lista.map((c) => {
+        const v = vs.find((x) => x.catalogo_id === c.id)
+        return [c.id, {
+          faz: !!v?.oferece,
+          aberto: !!(v?.preco_proprio || v?.duracao_propria),
+          preco: v?.preco_proprio ? String(v.price) : '',
+          duracao: v?.duracao_propria ? String(v.duration_minutes) : '',
+        }]
+      })))
+    })()
+    return () => { vivo = false }
+  }, [supabase, businessId, barberId, recarga])
+
+  const mudar = (id: string, parte: Partial<LinhaServico>) => {
+    setAviso(null)
+    setLinhas((ls) => ({ ...ls, [id]: { ...ls[id], ...parte } }))
+  }
+
+  async function salvar() {
+    if (!catalogo) return
+    setSalvando(true)
+    setAviso(null)
+    for (const c of catalogo) {
+      const l = linhas[c.id]
+      const v = vinculos.find((x) => x.catalogo_id === c.id)
+      const dados = {
+        oferece: l.faz,
+        preco_proprio: l.faz && l.preco !== '',
+        price: l.faz && l.preco !== '' ? parseFloat(l.preco) : null,
+        duracao_propria: l.faz && l.duracao !== '',
+        duration_minutes: l.faz && l.duracao !== '' ? parseInt(l.duracao) : null,
+      }
+      const mudou = v
+        ? v.oferece !== dados.oferece || v.preco_proprio !== dados.preco_proprio || v.duracao_propria !== dados.duracao_propria ||
+          (dados.preco_proprio && v.price !== dados.price) || (dados.duracao_propria && v.duration_minutes !== dados.duration_minutes)
+        : l.faz
+      if (!mudou) continue
+      const res = v
+        ? await supabase.from('services').update(dados).eq('id', v.id)
+        : await supabase.from('services').insert({ ...dados, barber_id: barberId, catalogo_id: c.id })
+      if (res.error) {
+        setAviso({ ok: false, texto: 'Não foi possível salvar todos os serviços. Tente de novo.' })
+        setSalvando(false)
+        return
+      }
+    }
+    setSalvando(false)
+    setAviso({ ok: true, texto: 'Serviços salvos.' })
+    setRecarga((n) => n + 1)
+  }
+
+  const marcados = catalogo ? catalogo.filter((c) => linhas[c.id]?.faz).length : 0
+
+  return (
+    <Secao titulo="Serviços">
+      {catalogo === null ? (
+        <p className="text-sm" style={{ color: 'var(--color-gray)' }}>Carregando...</p>
+      ) : catalogo.length === 0 ? (
+        <p className="text-sm" style={{ color: 'var(--color-gray)' }}>
+          Nenhum serviço cadastrado ainda. Cadastre em <Link href={href('/admin/servicos')} className="underline">Serviços</Link>.
+        </p>
+      ) : (
+        <>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs" style={{ color: 'var(--color-gray)' }}>
+              Marque o que faz. Por padrão vale o preço e a duração do serviço.
+            </p>
+            <button
+              onClick={() => { const todos = marcados < catalogo.length; catalogo.forEach((c) => mudar(c.id, { faz: todos })) }}
+              className="text-xs font-semibold shrink-0 ml-3"
+              style={{ color: 'var(--color-accent)' }}
+            >
+              {marcados < catalogo.length ? 'Marcar todos' : 'Desmarcar todos'}
+            </button>
+          </div>
+          <div className="flex flex-col gap-2">
+            {catalogo.map((c) => {
+              const l = linhas[c.id]
+              if (!l) return null
+              return (
+                <div key={c.id} className="rounded-xl p-3" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', opacity: c.active ? 1 : 0.6 }}>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" checked={l.faz} onChange={(e) => mudar(c.id, { faz: e.target.checked })} className="w-4 h-4 shrink-0" />
+                    <span className="flex-1 min-w-0 text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+                      {c.name}{!c.active && <span className="ml-2 text-[10px]" style={{ color: 'var(--color-gray)' }}>(inativo)</span>}
+                    </span>
+                    <span className="text-xs shrink-0" style={{ color: 'var(--color-gray)' }}>
+                      {l.faz && l.duracao ? l.duracao : c.duration_minutes} min · {formatPrice(l.faz && l.preco ? Number(l.preco) : c.price)}
+                    </span>
+                  </label>
+                  {l.faz && !l.aberto && (
+                    <button onClick={() => mudar(c.id, { aberto: true })} className="text-[11px] mt-1 pl-7" style={{ color: 'var(--color-gray)' }}>
+                      Preço ou duração diferente?
+                    </button>
+                  )}
+                  {l.faz && l.aberto && (
+                    <div className="grid grid-cols-2 gap-2 mt-2 pl-7">
+                      <input
+                        type="number" inputMode="decimal" step="0.01" value={l.preco}
+                        onChange={(e) => mudar(c.id, { preco: e.target.value })}
+                        placeholder={`Preço: R$ ${c.price}`} aria-label={`Preço próprio de ${c.name}`}
+                        className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                        style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                      />
+                      <input
+                        type="number" inputMode="numeric" value={l.duracao}
+                        onChange={(e) => mudar(c.id, { duracao: e.target.value })}
+                        placeholder={`Duração: ${c.duration_minutes} min`} aria-label={`Duração própria de ${c.name}`}
+                        className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                        style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="flex items-center gap-3 mt-3">
+            <button
+              onClick={salvar}
+              disabled={salvando}
+              className="rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+              style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+            >
+              {salvando ? 'Salvando...' : 'Salvar serviços'}
+            </button>
+            {aviso && <span className="text-xs" style={{ color: aviso.ok ? 'var(--color-accent)' : 'var(--color-error)' }}>{aviso.texto}</span>}
+          </div>
+        </>
+      )}
+    </Secao>
   )
 }
 
