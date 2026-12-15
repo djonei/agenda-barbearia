@@ -44,14 +44,22 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   como dono (funções `is_owner_of`, `is_staff_of`, `pode_gerenciar_agenda` etc. incluem `is_platform_admin()`);
   `my_staff_memberships` devolve os demais negócios com `suporte = true` e o painel mostra o selo "Suporte".
   Não entra em `business_staff`: não aparece na equipe nem recebe avisos push.
+- Recepção e outros acessos (Equipe → "Recepção e outros acessos"): `business_staff` sem profissional ligado,
+  com `nome`; criado por `adicionar_acesso_painel`, removido por `remover_acesso_painel`. Acesso sempre à agenda
+  da equipe (ver ou gerenciar). Não aparece na agenda/site e não conta no limite do plano.
+- Relatórios (painel → Relatórios): `relatorio_negocio(negócio, de, até)`; faturamento = soma de `appointments.preco`
+  dos atendidos. Dono vê tudo; profissional vê só os próprios números; recepção não vê.
+  Comissão: percentual em `comissoes` (por profissional, só o dono altera), editado em Equipe → profissional.
 - A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
 - A `barbearia-modelo` ganhou histórico de demonstração (jun–dez/2026, ~4.400 agendamentos, 781 clientes).
   Ao gerar dados de demonstração, inserir agendamentos ativos como `created_by='barber'` e trocar depois: insert com
   `created_by='client'` dispara aviso push.
 
-## Próximos itens de prioridade alta (nesta ordem)
-1. Recepcionista que não aparece como profissional na agenda/site.
-2. Relatórios e comissão (usar `appointments.preco`) (talvez com "fechar atendimento/comanda" como confirmação opcional).
+## Decisões pendentes do dono (relatórios e recepção, entregues em 15/12/2026)
+- Recepção deve ver faturamento/relatórios? (hoje não vê)
+- Profissional deve ver a própria comissão? (hoje vê)
+- Comissão sobre o valor cheio ou descontando taxa de cartão/produtos? Percentual atual vale para todo o período.
+- "Fechar comanda" (valor real cobrado, descontos, produtos) para o faturamento sair do valor da agenda.
 
 Pendências pequenas:
 - Apagar o agendamento de teste "Teste Presença" (id `082fe98a-ce93-4455-91e1-30d8307e4bb6`, Bruno, 14/12/2026 18:00) depois que o dono confirmar o teste da falta.
