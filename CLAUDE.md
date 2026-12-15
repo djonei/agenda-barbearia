@@ -51,19 +51,21 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   dos atendidos. Dono vê tudo; profissional vê só os próprios números; recepção não vê.
   Comissão: percentual em `comissoes` (por profissional, só o dono altera), editado em Equipe → profissional.
 - A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
+- Vitrine sempre atual: `private.vitrines` (negócio, `referencia`) + `private.atualizar_vitrines()` rodando todo dia
+  03:15 (pg_cron `atualizar-vitrines`): adianta os agendamentos da vitrine em semanas inteiras (apaga e regrava, mesmos ids/tokens).
+  `app.sem_aviso = 'on'` na sessão faz `avisar_equipe` não disparar push (usar em rotinas e cargas de dados).
 - A `barbearia-modelo` ganhou histórico de demonstração (jun–dez/2026, ~4.400 agendamentos, 781 clientes).
   Ao gerar dados de demonstração, inserir agendamentos ativos como `created_by='barber'` e trocar depois: insert com
   `created_by='client'` dispara aviso push.
 
-## Decisões pendentes do dono (relatórios e recepção, entregues em 15/12/2026)
-- Recepção deve ver faturamento/relatórios? (hoje não vê)
-- Profissional deve ver a própria comissão? (hoje vê)
-- Comissão sobre o valor cheio ou descontando taxa de cartão/produtos? Percentual atual vale para todo o período.
-- "Fechar comanda" (valor real cobrado, descontos, produtos) para o faturamento sair do valor da agenda.
+## Decisões do dono (15/12/2026)
+- Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.
+- Comissão = percentual sobre o preço cheio do serviço (sem taxa de cartão/produtos); o percentual atual vale para o período todo.
+- "Fechar comanda" (valor cobrado, forma de pagamento, desconto, produtos) será OPCIONAL: quem não fecha conta o valor da agenda.
+  Próximo item grande da lista.
 
 Pendências pequenas:
 - Apagar o agendamento de teste "Teste Presença" (id `082fe98a-ce93-4455-91e1-30d8307e4bb6`, Bruno, 14/12/2026 18:00) depois que o dono confirmar o teste da falta.
 - Crítico, adiado por custo: hospedagem paga (Vercel Pro + Supabase Pro, ~US$45/mês).
-- Demo `barbearia-modelo` só tem agendamentos até 12/01/2027: depois disso a agenda fica vazia e os clientes viram "sumiu".
 - Médios/baixos: regras configuráveis, turnos e intervalos, vários serviços num agendamento, sinal via Pix, feriados, testes automatizados, link de agendamento no Google, autoexclusão LGPD.
 - Antigos: robô em `MODO=real`, apagar `teste-expirado`, e-mail ao cliente via Resend (precisa da chave do dono).
