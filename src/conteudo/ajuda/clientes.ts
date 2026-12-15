@@ -5,6 +5,7 @@ export const clientes: ArtigoAjuda = {
   titulo: 'Clientes',
   resumo: 'Sua lista de clientes, montada sozinha pela agenda: quem vem sempre, quem está sumido, histórico e WhatsApp.',
   tela: '/admin/clientes',
+  video: 'SGzDRY4ihlM',
   palavras: ['clientes', 'lista de clientes', 'cadastro de clientes', 'fidelidade', 'quem sumiu'],
   secoes: [
     {

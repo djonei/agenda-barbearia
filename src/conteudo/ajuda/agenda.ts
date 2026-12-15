@@ -5,6 +5,7 @@ export const agenda: ArtigoAjuda = {
   titulo: 'Agenda',
   resumo: 'Veja os horários do dia ou da semana, marque clientes, remarque, cancele e registre faltas.',
   tela: '/admin/agenda',
+  video: 'XrfrUy6ZgQU',
   palavras: ['agenda', 'calendário', 'horários do dia', 'compromissos'],
   secoes: [
     {
