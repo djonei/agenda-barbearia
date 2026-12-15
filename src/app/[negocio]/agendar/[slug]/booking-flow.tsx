@@ -233,12 +233,16 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
     })
 
     if (insertError) {
+      // 23P01: outro agendamento no mesmo horário; horario_ocupado/horario_invalido: o banco recusou (ausência, expediente, antecedência)
+      const indisponivel = insertError.code === '23P01' || /horario_(ocupado|invalido)/.test(insertError.message ?? '')
       setError(
         insertError.code === '23P01'
           ? 'Esse horário acabou de ser reservado por outra pessoa. Escolha outro horário.'
-          : 'Erro ao confirmar agendamento. Tente novamente.'
+          : indisponivel
+            ? 'Esse horário não está mais disponível. Escolha outro horário.'
+            : 'Erro ao confirmar agendamento. Tente novamente.'
       )
-      if (insertError.code === '23P01') fetchSlots()
+      if (indisponivel) fetchSlots()
       setConfirming(false)
       return
     }
