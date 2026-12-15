@@ -246,6 +246,18 @@ function ServicosSecao({ barberId, businessId }: { barberId: string; businessId:
                     </button>
                   )}
                   {l.faz && l.aberto && (
+                    <div className="flex items-center justify-between gap-2 mt-2 pl-7 text-[11px]" style={{ color: 'var(--color-gray)' }}>
+                      <span>Valor só deste profissional (no serviço: {formatPrice(c.price)} · {c.duration_minutes} min)</span>
+                      <button
+                        onClick={() => mudar(c.id, { preco: '', duracao: '', aberto: false })}
+                        className="font-semibold shrink-0"
+                        style={{ color: 'var(--color-accent)' }}
+                      >
+                        Usar o do serviço
+                      </button>
+                    </div>
+                  )}
+                  {l.faz && l.aberto && (
                     <div className="grid grid-cols-2 gap-2 mt-2 pl-7">
                       <input
                         type="number" inputMode="decimal" step="0.01" value={l.preco}
