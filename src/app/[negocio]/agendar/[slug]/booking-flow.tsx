@@ -54,6 +54,13 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
 
   const [step, setStep] = useState<Step>(modoQualquer ? 2 : 1)
   const [selectedService, setSelectedService] = useState<Service | null>(modoQualquer ? qualquer![0].service : null)
+  // Outros serviços feitos na mesma visita (só com o profissional já escolhido)
+  const [extras, setExtras] = useState<Service[]>([])
+  const escolhidos = selectedService ? [selectedService, ...extras] : []
+  const duracaoTotal = escolhidos.reduce((t, s) => t + s.duration_minutes, 0)
+  const precoTotal = escolhidos.reduce((t, s) => t + Number(s.price), 0)
+  const intervaloTotal = Math.max(0, ...escolhidos.map((s) => s.intervalo_minutos ?? 0))
+  const nomeServicos = escolhidos.map((s) => s.name).join(' + ')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [selectedTime, setSelectedTime] = useState<string | null>(null)
   const [pendingRestore, setPendingRestore] = useState(false)
@@ -76,10 +83,11 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
     const raw = sessionStorage.getItem(storageKey)
     if (!raw) return
     try {
-      const data = JSON.parse(raw) as { serviceId: string; date: string; time: string }
+      const data = JSON.parse(raw) as { serviceId: string; extraIds?: string[]; date: string; time: string }
       const svc = services.find((s) => s.id === data.serviceId)
       if (svc && data.date && data.time) {
         setSelectedService(svc)
+        setExtras((data.extraIds ?? []).map((id) => services.find((s) => s.id === id)).filter((s): s is Service => !!s))
         setSelectedDate(data.date)
         setSelectedTime(data.time)
         setStep(4)
@@ -169,15 +177,15 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
       schedule,
       (appointments || []) as Appointment[],
       (blocked || []) as BlockedSlot[],
-      selectedService.duration_minutes,
+      duracaoTotal,
       false,
       business.antecedencia_minutos,
-      selectedService.intervalo_minutos ?? 0
+      intervaloTotal
     )
 
     setSlots(available)
     setLoadingSlots(false)
-  }, [selectedDate, selectedService, barber.id, schedules, supabase]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedDate, selectedService, extras, barber.id, schedules, supabase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (selectedDate && selectedService) fetchSlots()
@@ -186,6 +194,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
   // Step handlers
   function selectService(service: Service) {
     setSelectedService(service)
+    setExtras([])
     setSelectedDate(null)
     setSelectedTime(null)
     setStep(2)
@@ -223,7 +232,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
       setSelectedService(qualquer![0].service)
     }
     if (s < step) {
-      if (s <= 1) { setSelectedService(null); setSelectedDate(null); setSelectedTime(null) }
+      if (s <= 1) { setSelectedService(null); setExtras([]); setSelectedDate(null); setSelectedTime(null) }
       if (s <= 2) { setSelectedDate(null); setSelectedTime(null) }
       if (s <= 3) { setSelectedTime(null) }
       setStep(s)
@@ -236,6 +245,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
     if (selectedService && selectedDate && selectedTime) {
       sessionStorage.setItem(storageKey, JSON.stringify({
         serviceId: selectedService.id,
+        extraIds: extras.map((e) => e.id),
         date: selectedDate,
         time: selectedTime,
       }))
@@ -258,6 +268,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
       p_start: selectedTime,
       p_name: nome,
       p_phone: telefone,
+      p_extras: extras.map((e) => e.id),
     })
     setConfirming(false)
     if (rpcError) {
@@ -283,7 +294,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
 
     // Calculate end time
     const [h, m] = selectedTime.split(':').map(Number)
-    const endMinutes = h * 60 + m + selectedService.duration_minutes
+    const endMinutes = h * 60 + m + duracaoTotal
     const endH = Math.floor(endMinutes / 60)
     const endM = endMinutes % 60
     const endTime = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`
@@ -292,6 +303,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
       barber_id: barber.id,
       client_id: userId,
       service_id: selectedService.id,
+      extras: extras.map((e) => e.id),
       date: selectedDate,
       start_time: selectedTime,
       end_time: endTime,
@@ -450,8 +462,17 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
               Escolha a data
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--color-gray)' }}>
-              {selectedService.name} — {modoQualquer ? faixaPreco(qualquer!) : formatPrice(selectedService.price)}
+              {nomeServicos} — {modoQualquer ? faixaPreco(qualquer!) : `${formatPrice(precoTotal)} · ${duracaoTotal} min`}
             </p>
+
+            {!modoQualquer && services.length > 1 && (
+              <AdicionarServicos
+                principal={selectedService}
+                services={services}
+                extras={extras}
+                onChange={setExtras}
+              />
+            )}
 
             {/* Calendar */}
             <div
@@ -520,7 +541,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
               Escolha o horário
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--color-gray)' }}>
-              {selectedService.name} — {formatDateDisplay(selectedDate)}
+              {nomeServicos} — {formatDateDisplay(selectedDate)}
             </p>
 
             {loadingSlots ? (
@@ -577,15 +598,15 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
               style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
             >
               <SummaryRow label={business.staff_label} value={modoQualquer ? `${barber.name} (tem o horário livre)` : barber.name} />
-              <SummaryRow label="Serviço" value={selectedService.name} />
+              <SummaryRow label={extras.length ? 'Serviços' : 'Serviço'} value={nomeServicos} />
               <SummaryRow label="Data" value={formatDateDisplay(selectedDate)} />
               <SummaryRow label="Horário" value={selectedTime} />
-              <SummaryRow label="Duração" value={`${selectedService.duration_minutes} min`} />
+              <SummaryRow label="Duração" value={`${duracaoTotal} min`} />
               <div className="h-px" style={{ backgroundColor: 'var(--color-border)' }} />
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium" style={{ color: 'var(--color-gray)' }}>Total</span>
                 <span className="text-xl font-bold" style={{ color: 'var(--color-accent)' }}>
-                  {formatPrice(selectedService.price)}
+                  {formatPrice(precoTotal)}
                 </span>
               </div>
             </div>
@@ -715,6 +736,80 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
 }
 
 /* ---------- Sub-components ---------- */
+
+const MAX_EXTRAS = 4
+
+/** "Quer fazer mais alguma coisa?": junta outros serviços do mesmo profissional na mesma visita */
+function AdicionarServicos({
+  principal,
+  services,
+  extras,
+  onChange,
+}: {
+  principal: Service
+  services: Service[]
+  extras: Service[]
+  onChange: (extras: Service[]) => void
+}) {
+  const [aberto, setAberto] = useState(extras.length > 0)
+  const outros = services.filter((s) => s.id !== principal.id)
+  const marcado = (id: string) => extras.some((e) => e.id === id)
+
+  function alternar(s: Service) {
+    if (marcado(s.id)) onChange(extras.filter((e) => e.id !== s.id))
+    else if (extras.length < MAX_EXTRAS) onChange([...extras, s])
+  }
+
+  if (!aberto) {
+    return (
+      <button
+        onClick={() => setAberto(true)}
+        className="mb-4 w-full rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2"
+        style={{ border: '1px dashed var(--color-border)', color: 'var(--color-accent)' }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        Adicionar outro serviço
+      </button>
+    )
+  }
+
+  return (
+    <div className="mb-4 rounded-xl p-3" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
+      <p className="text-xs font-medium mb-2 px-1" style={{ color: 'var(--color-gray)' }}>Fazer junto, na mesma visita:</p>
+      <div className="flex flex-col gap-1">
+        {outros.map((s) => {
+          const ativo = marcado(s.id)
+          const bloqueado = !ativo && extras.length >= MAX_EXTRAS
+          return (
+            <button
+              key={s.id}
+              onClick={() => alternar(s)}
+              disabled={bloqueado}
+              aria-pressed={ativo}
+              className="flex items-center gap-3 rounded-lg px-2 py-2 text-left disabled:opacity-40"
+              style={{ backgroundColor: ativo ? 'var(--color-surface-2)' : 'transparent' }}
+            >
+              <span
+                className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0"
+                style={{
+                  border: `1.5px solid ${ativo ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                  backgroundColor: ativo ? 'var(--color-primary)' : 'transparent',
+                  color: 'var(--color-on-primary)',
+                }}
+              >
+                {ativo && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>}
+              </span>
+              <span className="flex-1 min-w-0 text-sm" style={{ color: 'var(--color-text)' }}>{s.name}</span>
+              <span className="text-xs whitespace-nowrap" style={{ color: 'var(--color-gray)' }}>
+                + {formatPrice(s.price)} · {s.duration_minutes} min
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 function faixaPreco(opcoes: OpcaoProfissional[]): string {
   const precos = opcoes.map((o) => o.service.price)

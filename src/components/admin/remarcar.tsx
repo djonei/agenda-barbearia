@@ -38,7 +38,9 @@ export function RemarcarModal({
     barberId === appointment.barber_id
       ? servicoAtual
       : services.find((s) => s.barber_id === barberId && s.catalogo_id === servicoAtual?.catalogo_id)
-  const opcoes = barbers.filter((b) => b.id === appointment.barber_id || servicoDe(b.id))
+  // Com vários serviços, fica com o mesmo profissional (os serviços extras são dele) e a mesma duração total
+  const comExtras = (appointment.extras?.length ?? 0) > 0
+  const opcoes = barbers.filter((b) => b.id === appointment.barber_id || (!comExtras && servicoDe(b.id)))
 
   const [barberId, setBarberId] = useState(appointment.barber_id)
   const [data, setData] = useState(appointment.date < hoje ? hoje : appointment.date)
@@ -48,7 +50,12 @@ export function RemarcarModal({
   const [erro, setErro] = useState<string | null>(null)
 
   const servico = servicoDe(barberId)
-  const duracao = servico?.duration_minutes ?? paraMin(appointment.end_time) - paraMin(appointment.start_time)
+  const duracao = comExtras || !servico
+    ? paraMin(appointment.end_time) - paraMin(appointment.start_time)
+    : servico.duration_minutes
+  const intervalo = comExtras
+    ? Math.max(0, ...[appointment.service_id, ...(appointment.extras ?? [])].map((id) => services.find((x) => x.id === id)?.intervalo_minutos ?? 0))
+    : servico?.intervalo_minutos ?? 0
 
   useEffect(() => {
     let vivo = true
@@ -62,7 +69,7 @@ export function RemarcarModal({
         supabase.from('blocked_slots').select('*').eq('barber_id', barberId).eq('date', data),
       ])
       const ausencias = bloq.data || []
-      const lista = calculateAvailableSlots(data, schedule, (apts.data || []) as Appointment[], [], duracao, true, 0, servico?.intervalo_minutos ?? 0).map((s) => {
+      const lista = calculateAvailableSlots(data, schedule, (apts.data || []) as Appointment[], [], duracao, true, 0, intervalo).map((s) => {
         const ini = paraMin(s.time)
         return { ...s, ausencia: ausencias.some((b) => ini < paraMin(b.end_time) && ini + duracao > paraMin(b.start_time)) }
       })
@@ -104,7 +111,7 @@ export function RemarcarModal({
           Remarcar
         </h2>
         <p className="text-xs mb-5" style={{ color: 'var(--color-gray)' }}>
-          {appointment.client?.name || appointment.client_name || 'Cliente'} · {servicoAtual?.name} · marcado para{' '}
+          {appointment.client?.name || appointment.client_name || 'Cliente'} · {appointment.servicos_descricao || servicoAtual?.name} · marcado para{' '}
           {new Date(appointment.date + 'T12:00:00').toLocaleDateString('pt-BR')} às {appointment.start_time.slice(0, 5)}
         </p>
 

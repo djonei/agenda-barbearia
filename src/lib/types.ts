@@ -99,6 +99,10 @@ export interface Appointment {
   preco?: number | null
   /** Até quando ocupa a agenda (fim + intervalo do serviço) */
   fim_ocupado?: string
+  /** Outros serviços feitos na mesma visita (além de service_id), na ordem */
+  extras?: string[]
+  /** "Corte + Barba": o banco preenche quando há extras */
+  servicos_descricao?: string | null
   // Joined fields
   service?: Service
   barber?: Barber

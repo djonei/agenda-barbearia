@@ -13,6 +13,8 @@ declare
   v_beto uuid;  -- profissional que vê só a própria agenda
   s_ana uuid;
   s_beto uuid;
+  s_barba uuid; -- segundo serviço da Ana (para agendamento com vários serviços)
+  v_tok3 uuid;
   v_staff_rec uuid;
   v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
   v_dia date;   -- primeiro dia de segunda a sexta a partir de 2 dias à frente (no máximo 4 dias)
@@ -169,6 +171,61 @@ begin
   exception when others then falhas := array_append(falhas, ('cancelar dentro do prazo: ' || sqlerrm));
   end;
 
+  -- Vários serviços num agendamento (Corte 30 min R$ 50 com 15 min de intervalo, do catálogo + Barba 30 min R$ 30 com 10):
+  -- vale o maior intervalo
+  perform set_config('role', 'postgres', true);
+  insert into public.services (barber_id, name, duration_minutes, price) values (v_ana, 'Barba', 30, 30) returning id into s_barba;
+  update public.catalogo_servicos set intervalo_minutos = 10 where id = (select catalogo_id from public.services where id = s_barba);
+  perform set_config('role', 'anon', true);
+  total := total + 1;
+  begin
+    v_tok3 := public.book_as_guest(v_ana, s_ana, v_dia, '10:00', 'Cliente Combo', '47999990005', array[s_barba]);
+  exception when others then falhas := array_append(falhas, ('agendar dois serviços: ' || sqlerrm));
+  end;
+  perform set_config('role', 'postgres', true);
+  total := total + 1;
+  select count(*) into v_n from public.appointments where token_cliente = v_tok3
+    and end_time = '11:00' and fim_ocupado = '11:15' and preco = 80 and servicos_descricao = 'Corte + Barba';
+  if v_n <> 1 then
+    falhas := array_append(falhas, ('dois serviços: duração, intervalo, preço ou descrição errados: ' || coalesce((
+      select concat_ws(' ', end_time, fim_ocupado, preco, servicos_descricao) from public.appointments where token_cliente = v_tok3), 'não gravou')));
+  end if;
+  perform set_config('role', 'anon', true);
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_ana, s_ana, v_dia, '10:30', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou horário dentro de um agendamento com dois serviços');
+  exception when others then null;
+  end;
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_ana, s_ana, v_dia, '16:30', 'Outro Cliente', '47999990003', array[s_beto]);
+    falhas := array_append(falhas, 'aceitou serviço extra de outro profissional');
+  exception when others then
+    if sqlerrm <> 'servico_invalido' then falhas := array_append(falhas, ('extra de outro profissional: erro inesperado ' || sqlerrm)); end if;
+  end;
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_ana, s_ana, v_dia, '16:30', 'Outro Cliente', '47999990003', array[s_ana]);
+    falhas := array_append(falhas, 'aceitou o mesmo serviço repetido');
+  exception when others then null;
+  end;
+  total := total + 1;
+  v_json := public.agendamento_por_token(v_tok3);
+  if (v_json#>>'{servico,duracao}')::int <> 60 or (v_json#>>'{servico,preco}')::numeric <> 80 then
+    falhas := array_append(falhas, ('link do cliente com dois serviços: ' || (v_json->'servico')::text));
+  end if;
+  total := total + 1;
+  begin
+    perform public.remarcar_por_token(v_tok3, v_dia, '16:30');
+    perform set_config('role', 'postgres', true);
+    if (select end_time from public.appointments where token_cliente = v_tok3) <> '17:30' then
+      falhas := array_append(falhas, 'remarcar dois serviços perdeu a duração total');
+    end if;
+    perform set_config('role', 'anon', true);
+  exception when others then falhas := array_append(falhas, ('remarcar dois serviços: ' || sqlerrm));
+  end;
+
   -- Visitante sem login não lê agendamentos nem clientes
   total := total + 1;
   select count(*) into v_n from public.appointments where barber_id in (v_ana, v_beto);
@@ -245,6 +302,18 @@ begin
   total := total + 1;
   select count(*) into v_n from public.appointments where barber_id in (v_ana, v_beto);
   if v_n < 3 then falhas := array_append(falhas, ('dona não vê todos os agendamentos: ' || v_n)); end if;
+
+  -- Relatório divide o valor de um atendimento com dois serviços (ontem, marcado pela equipe)
+  perform set_config('role', 'postgres', true);
+  insert into public.appointments (barber_id, client_name, client_phone, service_id, extras, date, start_time, end_time, created_by)
+    values (v_ana, 'Cliente Ontem', '(47) 99999-0006', s_ana, array[s_barba], v_hoje - 1, '09:00', '10:00', 'barber');
+  perform set_config('role', 'authenticated', true);
+  total := total + 1;
+  v_json := public.relatorio_negocio(v_biz, v_hoje - 1, v_hoje - 1);
+  if (v_json#>>'{total,faturamento}')::numeric <> 80
+     or (select (e->>'faturamento')::numeric from jsonb_array_elements(v_json->'por_servico') e where e->>'nome' = 'Barba') <> 30 then
+    falhas := array_append(falhas, ('relatório com dois serviços: ' || (v_json->'por_servico')::text));
+  end if;
 
   total := total + 1;
   begin

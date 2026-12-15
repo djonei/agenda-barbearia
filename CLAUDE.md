@@ -12,7 +12,7 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - `vercel.json` desliga as publicações de teste dos branches `claude/...` (cada push gerava 2 publicações; o plano
   gratuito tem 100 por dia). Em sessão nova, se o branch ainda gerar publicação de teste, incluir o nome exato dele lá.
 - Antes de publicar: `npx tsc --noEmit`, `npx eslint <arquivos alterados>`, `npm test`, `npm run build`.
-  Mudou permissão, agendamento ou regra no banco: `npm run test:banco` (33 testes em `supabase/tests/`, tudo desfeito
+  Mudou permissão, agendamento ou regra no banco: `npm run test:banco` (41 testes em `supabase/tests/`, tudo desfeito
   no fim; sucesso = "RESULTADO: N de N"). Teste novo no banco: `falhas := array_append(falhas, '...')`, nunca `falhas || '...'`.
   Dívida de lint antiga (ignorar): set-state-in-effect na agenda (~linha 140), ausencias, servicos, equipe, booking-flow;
   variáveis não usadas DAY_NAMES/services/schedules na agenda.
@@ -60,6 +60,10 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Aviso de feriados (Agenda, só para quem gerencia a equipe): `src/lib/feriados.ts` (nacionais + Carnaval/Corpus Christi,
   sem estaduais/municipais) e `src/components/admin/aviso-feriado.tsx`. Próximo feriado em até 21 dias com alguém atendendo
   e sem bloqueio de dia inteiro → "Fechar o dia" (cria `blocked_slots` all_day) ou "Vamos abrir" (guardado no navegador).
+- Vários serviços num agendamento: `appointments.service_id` (principal) + `extras uuid[]` (até 4, mesmo profissional).
+  Banco soma preço e duração, usa o maior intervalo e grava `servicos_descricao` ("Corte + Barba", só com extras);
+  front usa `nomeDosServicos()` (`src/lib/servicos.ts`). `book_as_guest`/`validar_horario_cliente` têm `p_extras`.
+  Sem extras no modo "qualquer profissional"; remarcar com extras fica com o mesmo profissional.
 - A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
 - Vitrine sempre atual: `private.vitrines` (negócio, `referencia`) + `private.atualizar_vitrines()` rodando todo dia
   03:15 (pg_cron `atualizar-vitrines`): adianta os agendamentos da vitrine em semanas inteiras (apaga e regrava, mesmos ids/tokens).

@@ -12,6 +12,7 @@ import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
 import { RemarcarModal } from '@/components/admin/remarcar'
 import { AvisosPush } from '@/components/admin/avisos-push'
 import { AvisoFeriado } from '@/components/admin/aviso-feriado'
+import { nomeDosServicos } from '@/lib/servicos'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -550,7 +551,7 @@ function DayView({
                         </span>
                       </div>
                       <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-gray)' }}>
-                        {apt.service?.name}
+                        {nomeDosServicos(apt)}
                       </span>
                     </button>
                   )
@@ -574,7 +575,7 @@ function DayView({
                         </span>
                       </div>
                       <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-faint)' }}>
-                        {spanningApt.service?.name}
+                        {nomeDosServicos(spanningApt)}
                       </span>
                     </button>
                   )
@@ -784,7 +785,7 @@ function WeekView({
                     style={{ backgroundColor: `color-mix(in srgb, ${cor} 28%, transparent)`, border: `1px solid ${cor}`, borderLeftWidth: variosProfissionais ? 4 : 1 }}
                   >
                     <span style={{ color: 'var(--color-text)' }}>
-                      {(a.client?.name || a.client_name || a.service?.name || '').split(' ')[0]}
+                      {(a.client?.name || a.client_name || nomeDosServicos(a) || '').split(' ')[0]}
                     </span>
                     {a.presenca === 'faltou' && <MarcaPresenca presenca="faltou" pequeno />}
                   </button>
@@ -803,7 +804,7 @@ function WeekView({
                     })()}
                   >
                     <span style={{ color: 'var(--color-gray)' }}>
-                      {(spanningAppt.client?.name || spanningAppt.client_name || spanningAppt.service?.name || '').split(' ')[0]}
+                      {(spanningAppt.client?.name || spanningAppt.client_name || nomeDosServicos(spanningAppt) || '').split(' ')[0]}
                     </span>
                   </button>
                 )
@@ -862,6 +863,10 @@ function ManualBookingModal({
   const [clientName, setClientName] = useState('')
   const [clientPhone, setClientPhone] = useState('')
   const [serviceId, setServiceId] = useState(barberServices[0]?.id || '')
+  const [extraIds, setExtraIds] = useState<string[]>([])
+  const extrasValidos = extraIds.filter((id) => id !== serviceId)
+  const escolhidos = [serviceId, ...extrasValidos].map((id) => barberServices.find((s) => s.id === id)).filter((s): s is Service => !!s)
+  const duracaoTotal = escolhidos.reduce((t, s) => t + s.duration_minutes, 0)
   const [selectedTime, setSelectedTime] = useState(time)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -875,7 +880,7 @@ function ManualBookingModal({
     if (!service) return
 
     const [h, m] = selectedTime.split(':').map(Number)
-    const endMin = h * 60 + m + service.duration_minutes
+    const endMin = h * 60 + m + duracaoTotal
     const endTime = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`
 
     const { error: insertError } = await supabase.from('appointments').insert({
@@ -884,6 +889,7 @@ function ManualBookingModal({
       client_name: clientName.trim(),
       client_phone: clientPhone.trim() || null,
       service_id: serviceId,
+      extras: extrasValidos,
       date,
       start_time: selectedTime,
       end_time: endTime,
@@ -934,6 +940,38 @@ function ManualBookingModal({
             ))}
           </select>
         </div>
+        {barberServices.length > 1 && (
+          <div>
+            <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Fazer junto (opcional)</label>
+            <div className="flex flex-wrap gap-2">
+              {barberServices.filter((s) => s.id !== serviceId).map((s) => {
+                const ativo = extrasValidos.includes(s.id)
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={ativo}
+                    disabled={!ativo && extrasValidos.length >= 4}
+                    onClick={() => setExtraIds(ativo ? extrasValidos.filter((x) => x !== s.id) : [...extrasValidos, s.id])}
+                    className="rounded-full px-3 py-1.5 text-xs font-medium disabled:opacity-40"
+                    style={{
+                      backgroundColor: ativo ? 'var(--color-primary)' : 'transparent',
+                      color: ativo ? 'var(--color-on-primary)' : 'var(--color-gray)',
+                      border: `1px solid ${ativo ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                    }}
+                  >
+                    {ativo ? '✓ ' : '+ '}{s.name}
+                  </button>
+                )
+              })}
+            </div>
+            {extrasValidos.length > 0 && (
+              <p className="text-xs mt-1.5" style={{ color: 'var(--color-gray)' }}>
+                Total: {duracaoTotal} min — {formatPrice(escolhidos.reduce((t, s) => t + Number(s.price), 0))}
+              </p>
+            )}
+          </div>
+        )}
         <InputField label="Horário" value={selectedTime} onChange={setSelectedTime} type="time" />
       </div>
 
@@ -1084,10 +1122,12 @@ function AppointmentDetailModal({
 
       <div className="flex flex-col gap-3">
         <DetailRow label={business.staff_label} value={appointment.barber?.name || '—'} />
-        <DetailRow label="Serviço" value={appointment.service?.name || '—'} />
+        <DetailRow label={appointment.servicos_descricao ? 'Serviços' : 'Serviço'} value={nomeDosServicos(appointment) || '—'} />
         <DetailRow label="Data" value={new Date(appointment.date + 'T12:00:00').toLocaleDateString('pt-BR')} />
         <DetailRow label="Horário" value={`${appointment.start_time.substring(0, 5)} — ${appointment.end_time.substring(0, 5)}`} />
-        {appointment.service && <DetailRow label="Preço" value={formatPrice(appointment.service.price)} highlight />}
+        {(appointment.preco != null || appointment.service) && (
+          <DetailRow label="Preço" value={formatPrice(Number(appointment.preco ?? appointment.service!.price))} highlight />
+        )}
       </div>
 
       {!isCancelled && jaComecou && (

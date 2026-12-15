@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 import { formatPrice, formatDateDisplay, nowInSaoPaulo, formatDate } from '@/lib/slots'
 import type { Appointment } from '@/lib/types'
+import { nomeDosServicos } from '@/lib/servicos'
 import UserMenu from '@/components/user-menu'
 import SiteFooter from '@/components/site-footer'
 import InstallBanner from '@/components/install-banner'
@@ -232,11 +233,11 @@ function AppointmentCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-                {apt.service?.name || 'Serviço'}
+                {nomeDosServicos(apt) || 'Serviço'}
               </p>
-              {apt.service && !isCancelled && (
+              {(apt.preco != null || apt.service) && !isCancelled && (
                 <span className="text-sm font-semibold shrink-0" style={{ color: 'var(--color-accent)' }}>
-                  {formatPrice(apt.service.price)}
+                  {formatPrice(Number(apt.preco ?? apt.service!.price))}
                 </span>
               )}
             </div>
