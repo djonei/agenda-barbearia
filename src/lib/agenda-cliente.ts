@@ -4,7 +4,7 @@ export interface MeuHorario {
   negocio: string
   negocio_nome: string
   profissional: { id: string; nome: string; slug: string | null }
-  servico: { id: string; nome: string; duracao: number; preco: number } | null
+  servico: { id: string; nome: string; duracao: number; preco: number; intervalo?: number } | null
   data: string // AAAA-MM-DD
   inicio: string // HH:MM:SS
   fim: string

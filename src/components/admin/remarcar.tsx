@@ -62,7 +62,7 @@ export function RemarcarModal({
         supabase.from('blocked_slots').select('*').eq('barber_id', barberId).eq('date', data),
       ])
       const ausencias = bloq.data || []
-      const lista = calculateAvailableSlots(data, schedule, (apts.data || []) as Appointment[], [], duracao, true).map((s) => {
+      const lista = calculateAvailableSlots(data, schedule, (apts.data || []) as Appointment[], [], duracao, true, 0, servico?.intervalo_minutos ?? 0).map((s) => {
         const ini = paraMin(s.time)
         return { ...s, ausencia: ausencias.some((b) => ini < paraMin(b.end_time) && ini + duracao > paraMin(b.start_time)) }
       })

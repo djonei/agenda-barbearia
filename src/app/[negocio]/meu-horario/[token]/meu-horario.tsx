@@ -229,7 +229,7 @@ function EscolherNovoHorario({
       const ocupados = ((busy.data || []) as Faixa[])
         .filter((r) => !(dia === h.data && r.start_time.slice(0, 5) === h.inicio.slice(0, 5) && r.end_time.slice(0, 5) === h.fim.slice(0, 5)))
         .map((r) => ({ ...r, status: 'active' }) as Appointment)
-      const lista = calculateAvailableSlots(dia, schedule, ocupados, (bloq.data || []) as BlockedSlot[], duracao, false, h.antecedencia_minutos ?? 60)
+      const lista = calculateAvailableSlots(dia, schedule, ocupados, (bloq.data || []) as BlockedSlot[], duracao, false, h.antecedencia_minutos ?? 60, h.servico?.intervalo ?? 0)
       if (vivo) setSlots(lista.filter((s) => s.available && !(dia === h.data && s.time === h.inicio.slice(0, 5))))
     })()
     return () => { vivo = false }

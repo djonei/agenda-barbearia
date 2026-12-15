@@ -138,7 +138,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
           supabase.rpc('get_blocked_ranges', { p_barber: opcao.barber.id, p_date: selectedDate }),
         ])
         const ocupados = ((busy.data || []) as Faixa[]).map((r) => ({ ...r, status: 'active' }) as Appointment)
-        const livres = calculateAvailableSlots(selectedDate, sched, ocupados, (bloq.data || []) as BlockedSlot[], opcao.service.duration_minutes, false, business.antecedencia_minutos)
+        const livres = calculateAvailableSlots(selectedDate, sched, ocupados, (bloq.data || []) as BlockedSlot[], opcao.service.duration_minutes, false, business.antecedencia_minutos, opcao.service.intervalo_minutos ?? 0)
         for (const sl of livres) {
           if (!sl.available) continue
           porHora.set(sl.time, [...(porHora.get(sl.time) || []), { opcao, ocupados: ocupados.length }])
@@ -171,7 +171,8 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
       (blocked || []) as BlockedSlot[],
       selectedService.duration_minutes,
       false,
-      business.antecedencia_minutos
+      business.antecedencia_minutos,
+      selectedService.intervalo_minutos ?? 0
     )
 
     setSlots(available)

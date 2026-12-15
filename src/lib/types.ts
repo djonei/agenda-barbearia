@@ -19,6 +19,8 @@ export interface CatalogoServico {
   price: number
   active: boolean
   position: number
+  /** Minutos de folga depois do atendimento (limpeza, preparo) */
+  intervalo_minutos: number
 }
 
 /**
@@ -37,6 +39,8 @@ export interface Service {
   oferece: boolean
   preco_proprio: boolean
   duracao_propria: boolean
+  /** Folga depois do atendimento, vinda do catálogo */
+  intervalo_minutos?: number
 }
 
 export interface Client {
@@ -93,6 +97,8 @@ export interface Appointment {
   presenca?: 'faltou' | null
   /** Preço do serviço na hora em que foi agendado (o banco preenche) */
   preco?: number | null
+  /** Até quando ocupa a agenda (fim + intervalo do serviço) */
+  fim_ocupado?: string
   // Joined fields
   service?: Service
   barber?: Barber

@@ -67,7 +67,9 @@ export function calculateAvailableSlots(
   serviceDurationMinutes: number,
   isBarberBooking: boolean = false,
   /** Antecedência mínima do negócio para o cliente (a equipe marca a qualquer hora) */
-  antecedenciaMinutos: number = MIN_ADVANCE_HOURS * 60
+  antecedenciaMinutos: number = MIN_ADVANCE_HOURS * 60,
+  /** Folga depois do atendimento: o próximo só pode começar após ela */
+  intervaloMinutos: number = 0
 ): TimeSlot[] {
   if (!schedule || !schedule.active) return []
 
@@ -131,8 +133,8 @@ export function calculateAvailableSlots(
 
       const hasAppointmentConflict = activeAppointments.some((apt) => {
         const aptStart = timeToMinutes(apt.start_time)
-        const aptEnd = timeToMinutes(apt.end_time)
-        return rangesOverlap(startMin, endMin, aptStart, aptEnd)
+        const aptEnd = timeToMinutes(apt.fim_ocupado ?? apt.end_time)
+        return rangesOverlap(startMin, endMin + intervaloMinutos, aptStart, aptEnd)
       })
 
       if (hasAppointmentConflict) {

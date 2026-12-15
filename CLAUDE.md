@@ -50,6 +50,11 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Relatórios (painel → Relatórios): `relatorio_negocio(negócio, de, até)`; faturamento = soma de `appointments.preco`
   dos atendidos. Dono vê tudo; profissional vê só os próprios números; recepção não vê.
   Comissão: percentual em `comissoes` (por profissional, só o dono altera), editado em Equipe → profissional.
+- Regras de agendamento por negócio (Meu site → Regras): `businesses.antecedencia_minutos` (60), `janela_dias` (30),
+  `cancelar_ate_horas` (1); `private.regras_do_profissional`; usadas em `validar_horario_cliente` (folga de 15 min),
+  `cancelar_por_token`, `remarcar_por_token`, `agendamento_por_token` e no guard (cliente com conta). Front: `calculateAvailableSlots`.
+- Intervalo entre atendimentos: `catalogo_servicos.intervalo_minutos` → copiado para `services`; `appointments.fim_ocupado`
+  (fim + intervalo, por trigger) é o que a regra de não sobrepor e `get_busy_ranges` usam. Cliente vê o `end_time`.
 - A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
 - Vitrine sempre atual: `private.vitrines` (negócio, `referencia`) + `private.atualizar_vitrines()` rodando todo dia
   03:15 (pg_cron `atualizar-vitrines`): adianta os agendamentos da vitrine em semanas inteiras (apaga e regrava, mesmos ids/tokens).

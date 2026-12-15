@@ -508,7 +508,7 @@ function DayView({
                   (a) => a.start_time.substring(0, 5) === time && ocupaHorario(a)
                 )
                 const spanningApt = !apt ? barberAppointments.find(
-                  (a) => ocupaHorario(a) && time > a.start_time.substring(0, 5) && time < a.end_time.substring(0, 5)
+                  (a) => ocupaHorario(a) && time > a.start_time.substring(0, 5) && time < (a.fim_ocupado ?? a.end_time).substring(0, 5)
                 ) : undefined
                 const liberadoApt = barberAppointments.find(
                   (a) => a.start_time.substring(0, 5) === time && a.status === 'active' && a.presenca === 'faltou'
@@ -738,7 +738,7 @@ function WeekView({
                 (a) => a.date === dayStr && a.start_time.substring(0, 5) === time && a.status === 'active'
               )
               const spanningAppt = dayAppts.length === 0 ? appointments.find(
-                (a) => a.date === dayStr && ocupaHorario(a) && time > a.start_time.substring(0, 5) && time < a.end_time.substring(0, 5)
+                (a) => a.date === dayStr && ocupaHorario(a) && time > a.start_time.substring(0, 5) && time < (a.fim_ocupado ?? a.end_time).substring(0, 5)
               ) : undefined
               const isBlocked = blockedSlots.some(
                 (b) => b.date === dayStr && b.start_time.substring(0, 5) <= time && b.end_time.substring(0, 5) > time

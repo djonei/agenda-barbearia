@@ -101,7 +101,7 @@ export default function ServicosPage() {
                       )}
                     </div>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--color-gray)' }}>
-                      {c.duration_minutes} min · <span style={{ color: 'var(--color-accent)' }}>{formatPrice(c.price)}</span>
+                      {c.duration_minutes} min{c.intervalo_minutos > 0 && ` + ${c.intervalo_minutos} de intervalo`} · <span style={{ color: 'var(--color-accent)' }}>{formatPrice(c.price)}</span>
                     </p>
                   </div>
                   <svg className="shrink-0 mt-1" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--color-gray)' }}>
@@ -179,6 +179,7 @@ function ServicoModal({
   const [name, setName] = useState(servico?.name || '')
   const [description, setDescription] = useState(servico?.description || '')
   const [duration, setDuration] = useState(String(servico?.duration_minutes || 30))
+  const [intervalo, setIntervalo] = useState(servico?.intervalo_minutos ?? 0)
   const [price, setPrice] = useState(servico ? String(servico.price) : '')
   const [active, setActive] = useState(servico?.active ?? true)
   const [linhas, setLinhas] = useState<LinhaProf[]>(() =>
@@ -207,7 +208,7 @@ function ServicoModal({
     setSaving(true)
     let catalogoId = servico?.id
     if (dono) {
-      const dados = { name: name.trim(), description: description.trim() || null, duration_minutes: parseInt(duration), price: parseFloat(price), active }
+      const dados = { name: name.trim(), description: description.trim() || null, duration_minutes: parseInt(duration), price: parseFloat(price), active, intervalo_minutos: intervalo }
       const res = novo
         ? await supabase.from('catalogo_servicos').insert({ ...dados, business_id: businessId, position: proximaPosicao }).select('id').single()
         : await supabase.from('catalogo_servicos').update(dados).eq('id', servico!.id).select('id').single()
@@ -282,6 +283,17 @@ function ServicoModal({
                 <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Preço (R$)</label>
                 <input type="number" inputMode="decimal" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className={campo} style={estiloCampo} />
               </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Intervalo depois do atendimento</label>
+              <select value={intervalo} onChange={(e) => setIntervalo(Number(e.target.value))} className={campo} style={estiloCampo}>
+                {[0, 5, 10, 15, 20, 30, 45, 60].map((m) => (
+                  <option key={m} value={m}>{m === 0 ? 'Sem intervalo' : `${m} minutos`}</option>
+                ))}
+              </select>
+              <p className="text-[11px] mt-1" style={{ color: 'var(--color-gray)' }}>
+                Tempo livre depois do serviço, para limpar ou preparar. O próximo cliente só pode marcar depois dele.
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Descrição (opcional)</label>
