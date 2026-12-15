@@ -38,6 +38,8 @@ export default function ServicosPage() {
   useEffect(() => { fetchData() }, [fetchData])
 
   const dono = papel.dono
+  // Recepção (acesso sem profissional) só consulta
+  const soConsulta = !dono && !papel.meuBarberId
   const quemFaz = (c: CatalogoServico) =>
     barbers.filter((b) => vinculos.some((v) => v.catalogo_id === c.id && v.barber_id === b.id && v.oferece))
 
@@ -61,7 +63,9 @@ export default function ServicosPage() {
         )}
       </div>
       <p className="text-xs mb-5" style={{ color: 'var(--color-gray)' }}>
-        {dono
+        {soConsulta
+          ? 'Os serviços e preços são cadastrados pelo dono e por cada profissional.'
+          : dono
           ? `Cada serviço é cadastrado uma vez. Dentro dele, marque quem faz e, se precisar, um preço ou duração diferente para alguém.`
           : `Os serviços são cadastrados pelo dono. Toque num serviço para dizer se você faz e, se combinado, o seu preço ou duração.`}
       </p>
@@ -82,7 +86,7 @@ export default function ServicosPage() {
             return (
               <button
                 key={c.id}
-                onClick={() => setEditando(c)}
+                onClick={() => { if (!soConsulta) setEditando(c) }}
                 className="rounded-xl p-4 text-left w-full"
                 style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', opacity: c.active ? 1 : 0.55 }}
               >

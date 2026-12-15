@@ -103,6 +103,8 @@ export default function ProfissionalPage() {
         <AcessoAgendaSecao key={`${member.staff_id}-${versao}`} staffId={member.staff_id} inicial={member.staff.agenda_access} />
       )}
 
+      {isOwner && <ComissaoSecao key={`com-${member.id}`} barberId={member.id} />}
+
       <Horarios barberId={member.id} />
 
       <Link
@@ -501,6 +503,87 @@ function Dados({ member, onSaved }: { member: Member; onSaved: () => void }) {
           {saving ? 'Salvando…' : 'Salvar dados'}
         </button>
         {salvo && <span className="text-xs" style={{ color: 'var(--color-gray)' }}>Salvo.</span>}
+      </div>
+    </Secao>
+  )
+}
+
+/* ---------- Comissão (só o dono) ---------- */
+
+function ComissaoSecao({ barberId }: { barberId: string }) {
+  const [supabase] = useState(() => createClient())
+  const [valor, setValor] = useState('')
+  const [salvo, setSalvo] = useState<string | null>(null)
+  const [carregando, setCarregando] = useState(true)
+  const [salvando, setSalvando] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    supabase.from('comissoes').select('percentual').eq('barber_id', barberId).maybeSingle().then(({ data }) => {
+      if (!vivo) return
+      const v = data ? String(Number((data as { percentual: number }).percentual)).replace('.', ',') : ''
+      setValor(v)
+      setSalvo(v)
+      setCarregando(false)
+    })
+    return () => { vivo = false }
+  }, [supabase, barberId])
+
+  async function salvar() {
+    const limpo = valor.trim().replace(',', '.')
+    setMsg(null)
+    if (limpo === '') {
+      setSalvando(true)
+      const { error } = await supabase.from('comissoes').delete().eq('barber_id', barberId)
+      setSalvando(false)
+      if (error) { setMsg('Não foi possível salvar.'); return }
+      setSalvo('')
+      setMsg('Sem comissão.')
+      return
+    }
+    const n = Number(limpo)
+    if (!Number.isFinite(n) || n < 0 || n > 100) { setMsg('Informe um percentual entre 0 e 100.'); return }
+    setSalvando(true)
+    const { error } = await supabase
+      .from('comissoes')
+      .upsert({ barber_id: barberId, percentual: n, atualizado_em: new Date().toISOString() }, { onConflict: 'barber_id' })
+    setSalvando(false)
+    if (error) { setMsg('Não foi possível salvar.'); return }
+    setSalvo(valor.trim())
+    setMsg('Salvo.')
+  }
+
+  return (
+    <Secao titulo="Comissão">
+      <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+        Percentual sobre o valor dos atendimentos. Aparece em Relatórios, junto com o quanto cada um faturou.
+      </p>
+      <div className="flex items-center gap-2">
+        <div className="relative w-32">
+          <input
+            inputMode="decimal"
+            value={valor}
+            onChange={(e) => { setValor(e.target.value.replace(/[^0-9,.]/g, '')); setMsg(null) }}
+            disabled={carregando}
+            placeholder="0"
+            aria-label="Percentual de comissão"
+            className="w-full rounded-xl pl-4 pr-8 py-3 text-sm outline-none"
+            style={inputStyle}
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: 'var(--color-gray)' }}>%</span>
+        </div>
+        {valor.trim() !== (salvo ?? '') && (
+          <button
+            onClick={salvar}
+            disabled={salvando}
+            className="rounded-xl px-4 py-3 text-sm font-semibold disabled:opacity-60"
+            style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+          >
+            {salvando ? 'Salvando…' : 'Salvar'}
+          </button>
+        )}
+        {msg && <span className="text-xs" style={{ color: msg.startsWith('Não') || msg.startsWith('Informe') ? 'var(--color-error)' : 'var(--color-gray)' }}>{msg}</span>}
       </div>
     </Secao>
   )

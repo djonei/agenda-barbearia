@@ -6,8 +6,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
-import { getMembershipFor } from '@/lib/staff'
+import { getMembershipFor, type AcessoAgenda } from '@/lib/staff'
 import type { Barber } from '@/lib/types'
+import { AcessosPainel, type Acesso } from './acessos-painel'
 
 interface Member extends Barber {
   staff: { email: string; role: 'owner' | 'staff' } | null
@@ -31,9 +32,10 @@ export default function EquipePage() {
   const [showNew, setShowNew] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [acessos, setAcessos] = useState<Acesso[]>([])
 
   const fetchData = useCallback(async () => {
-    const [membership, res] = await Promise.all([
+    const [membership, res, staffRes] = await Promise.all([
       getMembershipFor(supabase, business.id),
       supabase
         .from('barbers')
@@ -43,7 +45,11 @@ export default function EquipePage() {
         .not('slug', 'is', null)
         .order('active', { ascending: false })
         .order('name'),
+      supabase.from('business_staff').select('id, email, role, agenda_access, nome').eq('business_id', business.id).order('created_at'),
     ])
+    // Quem tem acesso ao painel e não está ligado a nenhum profissional: recepção, dono que não atende
+    const ligados = new Set(((res.data || []) as Member[]).map((m) => m.staff_id).filter(Boolean))
+    setAcessos(((staffRes.data || []) as (Acesso & { agenda_access: AcessoAgenda })[]).filter((s) => !ligados.has(s.id)))
     setIsOwner(membership?.role === 'owner')
     setMyBarberId(membership?.barber_id ?? null)
     setMembers((res.data || []) as Member[])
@@ -240,6 +246,10 @@ export default function EquipePage() {
       <p className="text-xs mt-6" style={{ color: 'var(--color-gray)' }}>
         Toque no lápis para mudar dados, foto e horários de atendimento. Serviços e preços ficam em Serviços.
       </p>
+
+      {!loading && (isOwner || acessos.length > 0) && (
+        <AcessosPainel businessId={business.id} acessos={acessos} isOwner={isOwner} onChange={fetchData} />
+      )}
 
       {showNew && (
         <MemberModal

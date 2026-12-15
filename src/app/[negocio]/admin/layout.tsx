@@ -34,14 +34,20 @@ export default async function AdminLayout({
   if (!membership) redirect(tenantPath(business.slug, '/acesso-negado'))
 
   let barber: Barber | null = null
+  let nomeEquipe: string | null = null
   if (membership.barber_id) {
     const { data } = await supabase.from('barbers').select('*').eq('id', membership.barber_id).maybeSingle()
     barber = (data as Barber) ?? null
+  } else if (!membership.suporte && user.email) {
+    // Recepção (acesso sem profissional): o nome cadastrado pelo dono
+    const { data } = await supabase
+      .from('business_staff').select('nome').eq('business_id', business.id).eq('email', user.email.toLowerCase()).maybeSingle()
+    nomeEquipe = (data as { nome: string | null } | null)?.nome ?? null
   }
 
   const meta = (user.user_metadata || {}) as { full_name?: string; name?: string }
   const me: AdminUser = {
-    name: barber?.name || meta.full_name || meta.name || user.email?.split('@')[0] || 'Equipe',
+    name: barber?.name || nomeEquipe || meta.full_name || meta.name || user.email?.split('@')[0] || 'Equipe',
     email: user.email || '',
     avatarUrl: barber?.avatar_url ?? null,
     suporte: membership.suporte,
