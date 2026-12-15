@@ -1,0 +1,297 @@
+-- Testes de permissão e de regras de horário, rodados no banco de produção sem deixar rastro:
+-- tudo acontece num único bloco que cria um negócio de teste e termina com um erro proposital,
+-- o que desfaz todas as alterações. A mensagem final diz quantos testes passaram e quais falharam.
+--
+-- Rodar: scripts/testar-banco.sh  (precisa de acesso à Management API do Supabase)
+-- Sucesso = mensagem "RESULTADO: N de N testes passaram".
+do $teste$
+declare
+  falhas text[] := '{}';
+  total int := 0;
+  v_biz uuid;
+  v_ana uuid;   -- profissional ligada à dona
+  v_beto uuid;  -- profissional que vê só a própria agenda
+  s_ana uuid;
+  s_beto uuid;
+  v_staff_rec uuid;
+  v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_dia date;   -- primeiro dia de segunda a sexta a partir de 2 dias à frente (no máximo 4 dias)
+  v_tok uuid;
+  v_tok2 uuid;
+  v_ag_ana uuid;
+  v_n int;
+  v_json jsonb;
+
+begin
+  perform set_config('app.sem_aviso', 'on', true);  -- nenhum aviso push durante os testes
+
+  ---------------------------------------------------------------------------
+  -- Montagem: negócio com dona (Ana) e um profissional (Beto, só a própria agenda)
+  ---------------------------------------------------------------------------
+  v_biz := private.create_business(jsonb_build_object(
+    'slug', 'teste-automatico-' || substr(md5(random()::text), 1, 8),
+    'name', 'Teste automático', 'status', 'active', 'owner_email', 'dona@teste.invalid',
+    'professionals', jsonb_build_array(
+      jsonb_build_object('name', 'Ana', 'slug', 'ana', 'is_owner', true),
+      jsonb_build_object('name', 'Beto', 'slug', 'beto')),
+    'services', jsonb_build_array(jsonb_build_object('name', 'Corte', 'duration', 30, 'price', 50))));
+  update public.businesses set booking_guest = true where id = v_biz;
+  select id into v_ana from public.barbers where business_id = v_biz and slug = 'ana';
+  select id into v_beto from public.barbers where business_id = v_biz and slug = 'beto';
+  insert into public.business_staff (business_id, email, role, agenda_access)
+    values (v_biz, 'beto@teste.invalid', 'staff', 'propria');
+  update public.barbers set staff_id = (select id from public.business_staff where business_id = v_biz and email = 'beto@teste.invalid')
+    where id = v_beto;
+  select id into s_ana from public.services where barber_id = v_ana;
+  select id into s_beto from public.services where barber_id = v_beto;
+  v_dia := v_hoje + 2;
+  while extract(dow from v_dia) in (0, 6) loop v_dia := v_dia + 1; end loop;
+
+  -- Agendamento da Ana marcado pela equipe (base para os testes de acesso)
+  insert into public.appointments (barber_id, client_name, client_phone, service_id, date, start_time, end_time, created_by)
+    values (v_ana, 'Cliente da Ana', '(47) 99999-0001', s_ana, v_dia, '09:00', '09:30', 'barber')
+    returning id into v_ag_ana;
+
+  ---------------------------------------------------------------------------
+  -- Regras de horário (cliente sem conta, papel anon)
+  ---------------------------------------------------------------------------
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  perform set_config('role', 'anon', true);
+
+  total := total + 1;
+  begin
+    v_tok := public.book_as_guest(v_beto, s_beto, v_dia, '10:00', 'Cliente Teste', '47999990002');
+    if v_tok is null then falhas := array_append(falhas, 'agendar horário livre devolveu vazio'); end if;
+  exception when others then falhas := array_append(falhas, ('agendar horário livre: ' || sqlerrm));
+  end;
+
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_dia, '10:00', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou dois clientes no mesmo horário');
+  exception when others then null;
+  end;
+
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_dia, '12:30', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou horário no almoço (fora do expediente)');
+  exception when others then
+    if sqlerrm <> 'horario_invalido' then falhas := array_append(falhas, ('almoço: erro inesperado ' || sqlerrm)); end if;
+  end;
+
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_dia + 35, '10:00', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou horário além da janela de 30 dias');
+  exception when others then
+    if sqlerrm <> 'horario_invalido' then falhas := array_append(falhas, ('janela: erro inesperado ' || sqlerrm)); end if;
+  end;
+
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_hoje - 1, '10:00', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou horário no passado');
+  exception when others then null;
+  end;
+
+  -- Antecedência maior que a distância até o dia: recusa
+  perform set_config('role', 'postgres', true);
+  update public.businesses set antecedencia_minutos = (v_dia - v_hoje + 1) * 1440 where id = v_biz;
+  perform set_config('role', 'anon', true);
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_dia, '16:00', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'ignorou a antecedência mínima do negócio');
+  exception when others then
+    if sqlerrm <> 'horario_invalido' then falhas := array_append(falhas, ('antecedência: erro inesperado ' || sqlerrm)); end if;
+  end;
+  perform set_config('role', 'postgres', true);
+  update public.businesses set antecedencia_minutos = 60 where id = v_biz;
+
+  -- Ausência bloqueia o horário
+  insert into public.blocked_slots (barber_id, date, start_time, end_time, reason) values (v_ana, v_dia, '15:00', '16:00', 'teste');
+  perform set_config('role', 'anon', true);
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_ana, s_ana, v_dia, '15:00', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou horário durante uma ausência');
+  exception when others then
+    if sqlerrm <> 'horario_ocupado' then falhas := array_append(falhas, ('ausência: erro inesperado ' || sqlerrm)); end if;
+  end;
+
+  -- Intervalo entre atendimentos (15 min depois do corte)
+  perform set_config('role', 'postgres', true);
+  update public.catalogo_servicos set intervalo_minutos = 15
+    where id = (select catalogo_id from public.services where id = s_beto);
+  total := total + 1;
+  if (select intervalo_minutos from public.services where id = s_beto) <> 15 then
+    falhas := array_append(falhas, 'intervalo do catálogo não chegou ao serviço do profissional');
+  end if;
+  perform set_config('role', 'anon', true);
+  v_tok2 := public.book_as_guest(v_beto, s_beto, v_dia, '14:00', 'Cliente Intervalo', '47999990004');
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_dia, '14:30', 'Outro Cliente', '47999990003');
+    falhas := array_append(falhas, 'aceitou horário dentro do intervalo do atendimento anterior');
+  exception when others then null;
+  end;
+  total := total + 1;
+  begin
+    perform public.book_as_guest(v_beto, s_beto, v_dia, '14:45', 'Outro Cliente', '47999990003');
+  exception when others then falhas := array_append(falhas, ('recusou horário logo após o intervalo: ' || sqlerrm));
+  end;
+
+  -- O link do cliente funciona sem login e mostra o preço do serviço
+  total := total + 1;
+  v_json := public.agendamento_por_token(v_tok);
+  if v_json is null or (v_json->>'pode_alterar')::boolean is not true then
+    falhas := array_append(falhas, ('link do cliente: ' || coalesce(v_json::text, 'vazio')));
+  end if;
+
+  -- Prazo para cancelar: com 168 h de prazo e o horário a no máximo 4 dias, recusa; com 1 h, aceita
+  perform set_config('role', 'postgres', true);
+  update public.businesses set cancelar_ate_horas = 168 where id = v_biz;
+  perform set_config('role', 'anon', true);
+  total := total + 1;
+  begin
+    perform public.cancelar_por_token(v_tok2);
+    falhas := array_append(falhas, 'cancelou fora do prazo do negócio');
+  exception when others then
+    if sqlerrm <> 'nao_pode_alterar' then falhas := array_append(falhas, ('prazo: erro inesperado ' || sqlerrm)); end if;
+  end;
+  perform set_config('role', 'postgres', true);
+  update public.businesses set cancelar_ate_horas = 1 where id = v_biz;
+  perform set_config('role', 'anon', true);
+  total := total + 1;
+  begin
+    perform public.cancelar_por_token(v_tok);
+  exception when others then falhas := array_append(falhas, ('cancelar dentro do prazo: ' || sqlerrm));
+  end;
+
+  -- Visitante sem login não lê agendamentos nem clientes
+  total := total + 1;
+  select count(*) into v_n from public.appointments where barber_id in (v_ana, v_beto);
+  if v_n <> 0 then falhas := array_append(falhas, 'visitante sem login leu agendamentos'); end if;
+
+  ---------------------------------------------------------------------------
+  -- Permissões de quem entra no painel
+  ---------------------------------------------------------------------------
+  perform set_config('role', 'postgres', true);
+  total := total + 1;
+  if (select preco from public.appointments where token_cliente = v_tok) <> 50 then
+    falhas := array_append(falhas, 'preço não foi gravado no agendamento');
+  end if;
+
+  -- Beto (só a própria agenda)
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"beto@teste.invalid","sub":"00000000-0000-0000-0000-0000000000b0"}', true);
+  perform set_config('role', 'authenticated', true);
+
+  total := total + 1;
+  select count(*) into v_n from public.appointments where barber_id = v_ana;
+  if v_n <> 0 then falhas := array_append(falhas, 'profissional leu agendamentos de colega'); end if;
+
+  total := total + 1;
+  select count(*) into v_n from public.appointments where barber_id = v_beto;
+  if v_n = 0 then falhas := array_append(falhas, 'profissional não vê os próprios agendamentos'); end if;
+
+  total := total + 1;
+  update public.appointments set client_name = 'alterado' where id = v_ag_ana;
+  get diagnostics v_n = row_count;
+  if v_n <> 0 then falhas := array_append(falhas, 'profissional alterou agendamento de colega'); end if;
+
+  total := total + 1;
+  v_json := public.relatorio_negocio(v_biz, v_hoje, v_hoje + 30);
+  if (v_json->>'profissionais_visiveis')::int <> 1 or (v_json->>'dono')::boolean then
+    falhas := array_append(falhas, ('relatório do profissional mostra outros: ' || (v_json->>'profissionais_visiveis')));
+  end if;
+
+  total := total + 1;
+  begin
+    insert into public.comissoes (barber_id, percentual) values (v_beto, 90);
+    falhas := array_append(falhas, 'profissional definiu a própria comissão');
+  exception when others then null;
+  end;
+
+  total := total + 1;
+  begin
+    perform public.adicionar_acesso_painel(v_biz, 'Intruso', 'intruso@teste.invalid', 'gerenciar_equipe');
+    falhas := array_append(falhas, 'profissional criou acesso ao painel');
+  exception when others then null;
+  end;
+
+  total := total + 1;
+  select count(*) into v_n from jsonb_array_elements(public.clientes_do_negocio(v_biz)) c
+    where c->>'fone' = private.fone_cliente('(47) 99999-0001');
+  if v_n <> 0 then falhas := array_append(falhas, 'profissional vê cliente só de colega na lista de clientes'); end if;
+
+  -- Pessoa de fora
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"estranho@teste.invalid","sub":"00000000-0000-0000-0000-0000000000e0"}', true);
+  total := total + 1;
+  select count(*) into v_n from public.appointments where barber_id in (v_ana, v_beto);
+  if v_n <> 0 then falhas := array_append(falhas, 'pessoa de fora leu agendamentos'); end if;
+  total := total + 1;
+  select count(*) into v_n from public.my_staff_memberships() where business_id = v_biz;
+  if v_n <> 0 then falhas := array_append(falhas, 'pessoa de fora aparece como da equipe'); end if;
+  total := total + 1;
+  begin
+    v_json := public.relatorio_negocio(v_biz, v_hoje, v_hoje + 30);
+    if (v_json->>'profissionais_visiveis')::int <> 0 then falhas := array_append(falhas, 'pessoa de fora viu relatório'); end if;
+  exception when others then null;
+  end;
+
+  -- Dona
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"dona@teste.invalid","sub":"00000000-0000-0000-0000-0000000000d0"}', true);
+  total := total + 1;
+  select count(*) into v_n from public.appointments where barber_id in (v_ana, v_beto);
+  if v_n < 3 then falhas := array_append(falhas, ('dona não vê todos os agendamentos: ' || v_n)); end if;
+
+  total := total + 1;
+  begin
+    insert into public.comissoes (barber_id, percentual) values (v_beto, 40);
+  exception when others then falhas := array_append(falhas, ('dona não conseguiu definir comissão: ' || sqlerrm));
+  end;
+
+  total := total + 1;
+  begin
+    v_staff_rec := public.adicionar_acesso_painel(v_biz, 'Recepção', 'recepcao@teste.invalid', 'gerenciar_equipe');
+  exception when others then falhas := array_append(falhas, ('dona não criou acesso de recepção: ' || sqlerrm));
+  end;
+  if v_staff_rec is null then
+    select id into v_staff_rec from public.business_staff where business_id = v_biz and email = 'recepcao@teste.invalid';
+  end if;
+
+  total := total + 1;
+  begin
+    perform public.remover_acesso_painel((select id from public.business_staff where business_id = v_biz and role = 'owner'));
+    falhas := array_append(falhas, 'removeu o acesso da dona');
+  exception when others then null;
+  end;
+
+  -- Recepção (gerencia a agenda da equipe, não vê faturamento nem administra acessos)
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"recepcao@teste.invalid","sub":"00000000-0000-0000-0000-0000000000c0"}', true);
+  total := total + 1;
+  update public.appointments set client_name = 'Cliente da Ana (remarcado)' where id = v_ag_ana;
+  get diagnostics v_n = row_count;
+  if v_n <> 1 then falhas := array_append(falhas, 'recepção não consegue gerenciar a agenda da equipe'); end if;
+
+  total := total + 1;
+  v_json := public.relatorio_negocio(v_biz, v_hoje, v_hoje + 30);
+  if (v_json->>'profissionais_visiveis')::int <> 0 then falhas := array_append(falhas, 'recepção vê faturamento'); end if;
+
+  total := total + 1;
+  select count(*) into v_n from public.comissoes where barber_id = v_beto;
+  if v_n <> 0 then falhas := array_append(falhas, 'recepção vê comissão'); end if;
+
+  total := total + 1;
+  begin
+    perform public.remover_acesso_painel(v_staff_rec);
+    falhas := array_append(falhas, 'recepção removeu acesso ao painel');
+  exception when others then null;
+  end;
+
+  perform set_config('role', 'postgres', true);
+  raise exception 'RESULTADO: % de % testes passaram.%', total - coalesce(array_length(falhas, 1), 0), total,
+    case when array_length(falhas, 1) is null then '' else ' FALHAS: ' || array_to_string(falhas, ' | ') end;
+end
+$teste$;
