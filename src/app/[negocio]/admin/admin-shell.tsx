@@ -1,9 +1,9 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import type { ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useTenantHref } from '@/components/business-context'
 import BusinessLogo from '@/components/business-logo'
@@ -15,6 +15,8 @@ export interface AdminUser {
   avatarUrl: string | null
   /** Acesso de suporte do administrador da plataforma */
   suporte?: boolean
+  /** Esconde Relatórios (recepção) */
+  semRelatorios?: boolean
 }
 
 interface Props {
@@ -22,20 +24,60 @@ interface Props {
   children: React.ReactNode
 }
 
-const NAV_ITEMS = [
+type Icone = (p: { active: boolean }) => React.JSX.Element
+interface ItemNav { href: string; label: string; icon: Icone }
+/** Um item solto ou um grupo (acordeão no computador; painel que sobe de baixo no celular) */
+type EntradaNav = ItemNav | { grupo: string; icon: Icone; itens: ItemNav[] }
+
+const NAV: EntradaNav[] = [
   { href: '/admin/agenda', label: 'Agenda', icon: CalendarIcon },
-  { href: '/admin/clientes', label: 'Clientes', icon: ClientesIcon },
-  { href: '/admin/relatorios', label: 'Relatórios', icon: RelatoriosIcon },
-  { href: '/admin/servicos', label: 'Serviços', icon: ScissorsIcon },
-  { href: '/admin/equipe', label: 'Equipe', icon: TeamIcon },
+  {
+    grupo: 'Gerencial', icon: RelatoriosIcon, itens: [
+      { href: '/admin/clientes', label: 'Clientes', icon: ClientesIcon },
+      { href: '/admin/relatorios', label: 'Relatórios', icon: RelatoriosIcon },
+      { href: '/admin/ausencias', label: 'Ausências', icon: AusenciaIcon },
+    ],
+  },
+  {
+    grupo: 'Administrativo', icon: TeamIcon, itens: [
+      { href: '/admin/servicos', label: 'Serviços', icon: ScissorsIcon },
+      { href: '/admin/equipe', label: 'Equipe', icon: TeamIcon },
+    ],
+  },
   { href: '/admin/configuracoes', label: 'Meu site', icon: SettingsIcon },
 ]
+
+const ehGrupo = (e: EntradaNav): e is Extract<EntradaNav, { grupo: string }> => 'grupo' in e
 
 export default function AdminShell({ me, children }: Props) {
   const pathname = usePathname()
   const supabase = createClient()
   const tenantHref = useTenantHref()
-  const navItems = NAV_ITEMS.map((i) => ({ ...i, href: tenantHref(i.href) }))
+  const ajustar = (i: ItemNav): ItemNav => ({ ...i, href: tenantHref(i.href) })
+  const nav = NAV.map((e) => (ehGrupo(e)
+    ? { ...e, itens: e.itens.filter((i) => !(me.semRelatorios && i.href === '/admin/relatorios')).map(ajustar) }
+    : ajustar(e)
+  )).filter((e) => !ehGrupo(e) || e.itens.length > 0)
+  const ativo = (href: string) => pathname.startsWith(href)
+  const grupoAtivo = (e: EntradaNav) => ehGrupo(e) && e.itens.some((i) => ativo(i.href))
+
+  // Computador: grupos abertos (o da tela atual sempre abre). Celular: painel do grupo tocado
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(nav.filter(grupoAtivo).map((e) => (e as { grupo: string }).grupo)))
+  const [painel, setPainel] = useState<string | null>(null)
+  useEffect(() => {
+    setPainel(null) // eslint-disable-line react-hooks/set-state-in-effect -- fecha o painel ao trocar de tela
+    const atual = nav.find(grupoAtivo)
+    if (atual && ehGrupo(atual)) setAbertos((a) => (a.has(atual.grupo) ? a : new Set(a).add(atual.grupo)))
+  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  function alternar(grupo: string) {
+    setAbertos((a) => {
+      const n = new Set(a)
+      if (n.has(grupo)) n.delete(grupo)
+      else n.add(grupo)
+      return n
+    })
+  }
+  const grupoDoPainel = nav.find((e) => ehGrupo(e) && e.grupo === painel) as Extract<EntradaNav, { grupo: string }> | undefined
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -55,22 +97,32 @@ export default function AdminShell({ me, children }: Props) {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 py-4 px-3 flex flex-col gap-1">
-          {navItems.map((item) => {
-            const isActive = pathname.startsWith(item.href)
+        <nav className="flex-1 py-4 px-3 flex flex-col gap-1 overflow-y-auto">
+          {nav.map((e) => {
+            if (!ehGrupo(e)) return <ItemLateral key={e.href} item={e} ativo={ativo(e.href)} />
+            const aberto = abertos.has(e.grupo)
+            const temAtivo = grupoAtivo(e)
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors"
-                style={{
-                  backgroundColor: isActive ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)' : 'transparent',
-                  color: isActive ? 'var(--color-accent)' : 'var(--color-gray)',
-                }}
-              >
-                <item.icon active={isActive} />
-                {item.label}
-              </Link>
+              <div key={e.grupo}>
+                <button
+                  onClick={() => alternar(e.grupo)}
+                  aria-expanded={aberto}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors"
+                  style={{ color: temAtivo ? 'var(--color-text)' : 'var(--color-gray)' }}
+                >
+                  <e.icon active={temAtivo} />
+                  <span className="flex-1 text-left">{e.grupo}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                    style={{ transform: aberto ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                {aberto && (
+                  <div className="flex flex-col gap-0.5 ml-4 pl-3 mb-1" style={{ borderLeft: '1px solid var(--color-border)' }}>
+                    {e.itens.map((i) => <ItemLateral key={i.href} item={i} ativo={ativo(i.href)} compacto />)}
+                  </div>
+                )}
+              </div>
             )
           })}
         </nav>
@@ -173,31 +225,91 @@ export default function AdminShell({ me, children }: Props) {
         {children}
       </div>
 
+      {/* Celular: painel do grupo, sobe de baixo */}
+      {grupoDoPainel && (
+        <div className="md:hidden fixed inset-0 z-30" onClick={() => setPainel(null)}>
+          <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} />
+          <div
+            role="dialog"
+            aria-label={grupoDoPainel.grupo}
+            className="absolute left-0 right-0 bottom-0 rounded-t-2xl px-4 pt-3 pb-24"
+            style={{ backgroundColor: 'var(--color-surface)', borderTop: '1px solid var(--color-border)' }}
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
+            <p className="text-xs font-semibold uppercase tracking-wide mb-2 px-1" style={{ color: 'var(--color-gray)' }}>{grupoDoPainel.grupo}</p>
+            <div className="flex flex-col gap-1">
+              {grupoDoPainel.itens.map((i) => {
+                const a = ativo(i.href)
+                return (
+                  <Link
+                    key={i.href}
+                    href={i.href}
+                    onClick={() => setPainel(null)}
+                    className="flex items-center gap-3 px-3 py-3.5 rounded-xl text-sm font-medium"
+                    style={{
+                      backgroundColor: a ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)' : 'var(--color-surface-2)',
+                      color: a ? 'var(--color-accent)' : 'var(--color-text)',
+                    }}
+                  >
+                    <i.icon active={a} />
+                    {i.label}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Mobile Bottom Bar */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-20 flex items-center justify-around py-2"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around py-2"
         style={{ backgroundColor: 'var(--color-surface)', borderTop: '1px solid var(--color-border)' }}
       >
-        {navItems.map((item) => {
-          const isActive = pathname.startsWith(item.href)
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
+        {nav.map((e) => {
+          const destaque = ehGrupo(e) ? grupoAtivo(e) || painel === e.grupo : ativo(e.href) && !painel
+          const conteudo = (
+            <>
+              <e.icon active={destaque} />
+              <span className="text-[10px] font-medium truncate max-w-full" style={{ color: destaque ? 'var(--color-accent)' : 'var(--color-gray)' }}>
+                {ehGrupo(e) ? e.grupo : e.label}
+              </span>
+            </>
+          )
+          return ehGrupo(e) ? (
+            <button
+              key={e.grupo}
+              onClick={() => setPainel(painel === e.grupo ? null : e.grupo)}
+              aria-expanded={painel === e.grupo}
               className="flex-1 min-w-0 flex flex-col items-center gap-1 px-0.5 py-1"
             >
-              <item.icon active={isActive} />
-              <span
-                className="text-[10px] font-medium truncate max-w-full"
-                style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-gray)' }}
-              >
-                {item.label}
-              </span>
+              {conteudo}
+            </button>
+          ) : (
+            <Link key={e.href} href={e.href} className="flex-1 min-w-0 flex flex-col items-center gap-1 px-0.5 py-1">
+              {conteudo}
             </Link>
           )
         })}
       </nav>
     </div>
+  )
+}
+
+function ItemLateral({ item, ativo, compacto }: { item: ItemNav; ativo: boolean; compacto?: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      className={`flex items-center gap-3 rounded-xl text-sm font-medium transition-colors ${compacto ? 'px-3 py-2.5' : 'px-4 py-3'}`}
+      style={{
+        backgroundColor: ativo ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)' : 'transparent',
+        color: ativo ? 'var(--color-accent)' : 'var(--color-gray)',
+      }}
+    >
+      <item.icon active={ativo} />
+      {item.label}
+    </Link>
   )
 }
 
@@ -237,6 +349,21 @@ function RelatoriosIcon({ active }: { active: boolean }) {
       <rect x="5" y="11" width="3" height="6" rx="1" />
       <rect x="10.5" y="6" width="3" height="11" rx="1" />
       <rect x="16" y="9" width="3" height="8" rx="1" />
+    </svg>
+  )
+}
+
+function AusenciaIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+      stroke={active ? 'var(--color-accent)' : 'var(--color-gray)'}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+      <line x1="9" y1="14" x2="15" y2="19" />
+      <line x1="15" y1="14" x2="9" y2="19" />
     </svg>
   )
 }

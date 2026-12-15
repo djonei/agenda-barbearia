@@ -51,6 +51,8 @@ export default async function AdminLayout({
     email: user.email || '',
     avatarUrl: barber?.avatar_url ?? null,
     suporte: membership.suporte,
+    // Recepção (sem profissional ligado) não vê faturamento
+    semRelatorios: membership.role !== 'owner' && !membership.barber_id,
   }
 
   return (

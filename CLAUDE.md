@@ -64,6 +64,9 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   Banco soma preço e duração, usa o maior intervalo e grava `servicos_descricao` ("Corte + Barba", só com extras);
   front usa `nomeDosServicos()` (`src/lib/servicos.ts`). `book_as_guest`/`validar_horario_cliente` têm `p_extras`.
   Sem extras no modo "qualquer profissional"; remarcar com extras fica com o mesmo profissional.
+- Menu do painel (`admin-shell.tsx`, `NAV`): Agenda · Gerencial (Clientes, Relatórios, Ausências) · Administrativo
+  (Serviços, Equipe) · Meu site. Computador: grupos em acordeão; celular: barra com 4 itens e o grupo abre um painel de baixo.
+  Recepção não vê Relatórios (`semRelatorios`). Ausências (`/admin/ausencias`): filtros de período, profissional e motivo.
 - A `barbearia-modelo` é a vitrine das apresentações: sem a faixa de demonstração (`VITRINES` em `src/lib/business.ts`).
 - Vitrine sempre atual: `private.vitrines` (negócio, `referencia`) + `private.atualizar_vitrines()` rodando todo dia
   03:15 (pg_cron `atualizar-vitrines`): adianta os agendamentos da vitrine em semanas inteiras (apaga e regrava, mesmos ids/tokens).
