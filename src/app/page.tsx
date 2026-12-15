@@ -370,7 +370,8 @@ export default function Home() {
           <Wordmark small />
           <p className="text-center sm:text-right">
             Agenda online para negócios de Brusque e região ·{' '}
-            <Link href="/quem-faz" className="underline">Quem faz</Link>
+            <Link href="/quem-faz" className="underline">Quem faz</Link> ·{' '}
+            <Link href="/privacidade" className="underline">Política de privacidade</Link>
           </p>
         </div>
       </footer>
