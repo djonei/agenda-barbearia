@@ -5,7 +5,7 @@ export const meuSite: ArtigoAjuda = {
   titulo: 'Meu site',
   resumo: 'A logo e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
   tela: '/admin/configuracoes',
-  video: 'H8Hd-a_tFkI',
+  video: { id: 'H8Hd-a_tFkI', titulo: 'Regras de agendamento' },
   perfis: ['dono'],
   palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca'],
   secoes: [

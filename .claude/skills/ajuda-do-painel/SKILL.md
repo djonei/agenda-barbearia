@@ -41,7 +41,8 @@ trecho ficou errado.
 - `perguntas`: 4 a 8 perguntas frequentes escritas como o usuário perguntaria; cada uma aponta para a `secao` que responde.
   A resposta tem uma ou duas frases e diz onde tocar.
 - `palavras`: termos que o usuário pode digitar e que não aparecem no texto.
-- `video`: código do vídeo no YouTube (não listado, vertical 9:16), só quando existir.
+- `video`: `{ id, titulo }` do vídeo no YouTube (não listado, vertical 9:16), só quando existir. `titulo` é o tema do
+  vídeo (o mesmo título do YouTube); aparece no fim do artigo como "Vídeo: <titulo>", com o botão **Ver o vídeo** no topo.
 
 ## Como escrever
 

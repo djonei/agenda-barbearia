@@ -5,7 +5,7 @@ export const relatorios: ArtigoAjuda = {
   titulo: 'Relatórios',
   resumo: 'Quanto o negócio faturou, quantos atendimentos, faltas e clientes, por profissional e por serviço.',
   tela: '/admin/relatorios',
-  video: 'N1xsrviy_LU',
+  video: { id: 'N1xsrviy_LU', titulo: 'Relatórios' },
   perfis: ['dono', 'profissional'],
   palavras: ['relatório', 'faturamento', 'quanto ganhei', 'quanto faturei', 'receita', 'vendas', 'números', 'resultado do mês', 'comissão'],
   secoes: [

@@ -36,8 +36,8 @@ export interface ArtigoAjuda {
   palavras: string[]
   secoes: SecaoAjuda[]
   perguntas: PerguntaAjuda[]
-  /** Código do vídeo no YouTube (não listado), vertical */
-  video?: string
+  /** Vídeo no YouTube (não listado, vertical): código e tema, que aparece no título da seção do vídeo */
+  video?: { id: string; titulo: string }
 }
 
 export const podeVer = (perfis: Perfil[] | undefined, perfil: Perfil | null) =>

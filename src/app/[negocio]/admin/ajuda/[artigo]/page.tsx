@@ -31,27 +31,28 @@ export default function ArtigoAjudaPage() {
       </h1>
       <p className="text-sm mb-4" style={{ color: 'var(--color-gray)' }}>{artigo.resumo}</p>
 
-      {artigo.tela && (
-        <Link
-          href={tenantHref(artigo.tela)}
-          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold mb-5"
-          style={{ border: '1px solid var(--color-primary)', color: 'var(--color-accent)' }}
-        >
-          Abrir a tela {artigo.titulo}
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M9 18l6-6-6-6" /></svg>
-        </Link>
-      )}
-
-      {artigo.video && (
-        <div className="mb-6 mx-auto w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden" style={{ border: '1px solid var(--color-border)' }}>
-          <iframe
-            src={`https://www.youtube-nocookie.com/embed/${artigo.video}?rel=0`}
-            title={`Vídeo: ${artigo.titulo}`}
-            className="w-full h-full"
-            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-            allowFullScreen
-            loading="lazy"
-          />
+      {(artigo.tela || artigo.video) && (
+        <div className="flex flex-wrap gap-2 mb-5">
+          {artigo.tela && (
+            <Link
+              href={tenantHref(artigo.tela)}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
+              style={{ border: '1px solid var(--color-primary)', color: 'var(--color-accent)' }}
+            >
+              Abrir a tela {artigo.titulo}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M9 18l6-6-6-6" /></svg>
+            </Link>
+          )}
+          {artigo.video && (
+            <a
+              href="#video"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
+              style={{ border: '1px solid var(--color-primary)', color: 'var(--color-accent)' }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+              Ver o vídeo
+            </a>
+          )}
         </div>
       )}
 
@@ -65,6 +66,9 @@ export default function ArtigoAjudaPage() {
             ))}
             {perguntas.length > 0 && (
               <li><a href="#perguntas" className="text-sm" style={{ color: 'var(--color-accent)' }}>Perguntas frequentes</a></li>
+            )}
+            {artigo.video && (
+              <li><a href="#video" className="text-sm" style={{ color: 'var(--color-accent)' }}>Vídeo: {artigo.video.titulo}</a></li>
             )}
           </ul>
         </nav>
@@ -96,6 +100,22 @@ export default function ArtigoAjudaPage() {
                   </p>
                 </details>
               ))}
+            </div>
+          </section>
+        )}
+
+        {artigo.video && (
+          <section id="video" className="scroll-mt-20 md:scroll-mt-6">
+            <h2 className="text-lg font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Vídeo: {artigo.video.titulo}</h2>
+            <div className="mx-auto w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden" style={{ border: '1px solid var(--color-border)' }}>
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${artigo.video.id}?rel=0`}
+                title={`Vídeo: ${artigo.video.titulo}`}
+                className="w-full h-full"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowFullScreen
+                loading="lazy"
+              />
             </div>
           </section>
         )}
