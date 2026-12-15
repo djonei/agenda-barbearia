@@ -28,7 +28,10 @@ export default function AgendaPage() {
 
   const [viewMode, setViewMode] = useState<ViewMode>('day')
   // ?data=AAAA-MM-DD abre direto no dia (é o link dos avisos no celular)
-  const dataDoLink = useSearchParams().get('data')
+  const parametros = useSearchParams()
+  const dataDoLink = parametros.get('data')
+  // ?ag=<id> abre o detalhe do agendamento do aviso assim que a agenda carregar
+  const abrirDoAviso = useRef(parametros.get('ag'))
   const [currentDate, setCurrentDate] = useState(() =>
     dataDoLink && /^\d{4}-\d{2}-\d{2}$/.test(dataDoLink) ? dataDoLink : formatDate(today)
   )
@@ -120,7 +123,17 @@ export default function AgendaPage() {
     }
 
     if (meuPedido !== pedido.current) return // uma busca mais nova já respondeu
-    setAppointments([...((aptsRes.data || []) as Appointment[]), ...daEquipe])
+    const lista = [...((aptsRes.data || []) as Appointment[]), ...daEquipe]
+    setAppointments(lista)
+    if (abrirDoAviso.current) {
+      const doAviso = lista.find((a) => a.id === abrirDoAviso.current)
+      abrirDoAviso.current = null
+      if (doAviso) setDetailAppointment(doAviso)
+      // Tira o ?ag= do endereço para não reabrir ao recarregar
+      const url = new URL(window.location.href)
+      url.searchParams.delete('ag')
+      window.history.replaceState(null, '', url.pathname + url.search)
+    }
     setBlockedSlots((blockedRes.data || []) as BlockedSlot[])
   }, [supabase, business.id, papel.acesso])
 

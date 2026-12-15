@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
         ? `${d.cliente} cancelou ${d.servico ?? 'o horário'} de ${q} (${d.profissional})`
         : `${d.cliente} remarcou para ${q} (${d.profissional})`
   // Caminho relativo: o aparelho abre no mesmo endereço em que ativou os avisos (domínio próprio ou meunegocio.vip)
-  const payload = JSON.stringify({ titulo, corpo, url: `/${d.negocio}/admin/agenda?data=${d.data}`, tag: `${id}-${evento}` })
+  const payload = JSON.stringify({ titulo, corpo, url: `/${d.negocio}/admin/agenda?data=${d.data}&ag=${id}`, tag: `${id}-${evento}` })
 
   const mortas: string[] = []
   await Promise.all(
