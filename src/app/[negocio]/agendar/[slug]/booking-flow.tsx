@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -12,13 +12,24 @@ import { useBusiness, useTenantHref } from '@/components/business-context'
 
 type Step = 1 | 2 | 3 | 4
 
+/** Um profissional que faz o serviço escolhido, para o modo "qualquer profissional" */
+export interface OpcaoProfissional {
+  barber: Barber
+  service: Service
+  schedules: BarberSchedule[]
+}
+
 interface Props {
   barber: Barber
   services: Service[]
   schedules: BarberSchedule[]
+  /** Modo "qualquer profissional": o serviço já está escolhido e o horário vem de todos que o fazem */
+  qualquer?: OpcaoProfissional[]
 }
 
-export default function BookingFlow({ barber, services, schedules }: Props) {
+type Faixa = { start_time: string; end_time: string }
+
+export default function BookingFlow({ barber: barberBase, services, schedules: schedulesBase, qualquer }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createClient()
@@ -32,10 +43,17 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
   const [tokenCliente, setTokenCliente] = useState<string | null>(null)
   const contatoNegocio = linkWhatsappNegocio(business.whatsapp || business.phone)
 
+  const modoQualquer = !!qualquer?.length
+  // No modo "qualquer", o profissional é definido ao escolher o horário
+  const [escolhido, setEscolhido] = useState<OpcaoProfissional | null>(null)
+  const barber = escolhido?.barber ?? barberBase
+  const schedules = useMemo(() => (qualquer?.length ? qualquer.flatMap((o) => o.schedules) : schedulesBase), [qualquer, schedulesBase])
+  const opcoesPorHora = useRef<Map<string, { opcao: OpcaoProfissional; ocupados: number }[]>>(new Map())
+
   const storageKey = `booking_pending_${barber.id}`
 
-  const [step, setStep] = useState<Step>(1)
-  const [selectedService, setSelectedService] = useState<Service | null>(null)
+  const [step, setStep] = useState<Step>(modoQualquer ? 2 : 1)
+  const [selectedService, setSelectedService] = useState<Service | null>(modoQualquer ? qualquer![0].service : null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [selectedTime, setSelectedTime] = useState<string | null>(null)
   const [pendingRestore, setPendingRestore] = useState(false)
@@ -43,7 +61,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
   // Preselect service from ?service= query param
   useEffect(() => {
     const serviceId = searchParams.get('service')
-    if (!serviceId) return
+    if (!serviceId || modoQualquer) return
     const svc = services.find((s) => s.id === serviceId)
     if (svc) {
       setSelectedService(svc)
@@ -54,7 +72,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
 
   // Restore pending booking from sessionStorage (after login redirect)
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || modoQualquer) return
     const raw = sessionStorage.getItem(storageKey)
     if (!raw) return
     try {
@@ -68,7 +86,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
         setPendingRestore(true)
       }
     } catch {}
-  }, [storageKey, services])
+  }, [storageKey, services]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calendar state
   const now = nowInSaoPaulo()
@@ -108,6 +126,30 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
     setLoadingSlots(true)
     const dateObj = new Date(selectedDate + 'T12:00:00')
     const dow = dateObj.getDay()
+
+    if (modoQualquer) {
+      // Junta os horários livres de todos que fazem o serviço (cada um com a própria duração)
+      const porHora = new Map<string, { opcao: OpcaoProfissional; ocupados: number }[]>()
+      await Promise.all(qualquer!.map(async (opcao) => {
+        const sched = opcao.schedules.find((x) => x.day_of_week === dow && x.active) || null
+        if (!sched) return
+        const [busy, bloq] = await Promise.all([
+          supabase.rpc('get_busy_ranges', { p_barber: opcao.barber.id, p_date: selectedDate }),
+          supabase.rpc('get_blocked_ranges', { p_barber: opcao.barber.id, p_date: selectedDate }),
+        ])
+        const ocupados = ((busy.data || []) as Faixa[]).map((r) => ({ ...r, status: 'active' }) as Appointment)
+        const livres = calculateAvailableSlots(selectedDate, sched, ocupados, (bloq.data || []) as BlockedSlot[], opcao.service.duration_minutes)
+        for (const sl of livres) {
+          if (!sl.available) continue
+          porHora.set(sl.time, [...(porHora.get(sl.time) || []), { opcao, ocupados: ocupados.length }])
+        }
+      }))
+      opcoesPorHora.current = porHora
+      setSlots([...porHora.keys()].sort().map((time) => ({ time, available: true })))
+      setLoadingSlots(false)
+      return
+    }
+
     const schedule = schedules.find((s) => s.day_of_week === dow && s.active) || null
 
     // Horários ocupados (sem dados de outros clientes)
@@ -132,7 +174,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
 
     setSlots(available)
     setLoadingSlots(false)
-  }, [selectedDate, selectedService, barber.id, schedules, supabase])
+  }, [selectedDate, selectedService, barber.id, schedules, supabase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (selectedDate && selectedService) fetchSlots()
@@ -153,11 +195,30 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
   }
 
   function selectTime(time: string) {
+    if (modoQualquer) {
+      // Quem tiver a agenda mais livre no dia atende (empate: alterna conforme o horário)
+      const opcoes = opcoesPorHora.current.get(time) || []
+      if (!opcoes.length) return
+      const menor = Math.min(...opcoes.map((o) => o.ocupados))
+      const empatados = opcoes.filter((o) => o.ocupados === menor)
+      const [hh, mm] = time.split(':').map(Number)
+      const sorteado = empatados[((hh * 60 + mm) / 30 | 0) % empatados.length].opcao
+      setEscolhido(sorteado)
+      setSelectedService(sorteado.service)
+    }
     setSelectedTime(time)
     setStep(4)
   }
 
   function goToStep(s: Step) {
+    if (modoQualquer && s === 1) {
+      router.push(href(`/agendar?servico=${qualquer![0].service.catalogo_id}`))
+      return
+    }
+    if (modoQualquer && s < step && s <= 3) {
+      setEscolhido(null)
+      setSelectedService(qualquer![0].service)
+    }
     if (s < step) {
       if (s <= 1) { setSelectedService(null); setSelectedDate(null); setSelectedTime(null) }
       if (s <= 2) { setSelectedDate(null); setSelectedTime(null) }
@@ -284,14 +345,18 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
           className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold overflow-hidden flex-shrink-0"
           style={{ border: '2px solid var(--color-primary)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-accent)' }}
         >
-          {barber.avatar_url ? (
+          {modoQualquer && !escolhido ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          ) : barber.avatar_url ? (
             <Image src={barber.avatar_url} alt={barber.name} width={40} height={40} className="rounded-full object-cover w-full h-full" />
           ) : (
             barber.name.charAt(0)
           )}
         </div>
         <div>
-          <p className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{barber.name}</p>
+          <p className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+            {modoQualquer && !escolhido ? `Qualquer ${business.staff_label.toLowerCase()}` : barber.name}
+          </p>
           <p className="text-xs" style={{ color: 'var(--color-gray)' }}>{business.name}</p>
         </div>
       </header>
@@ -382,7 +447,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
               Escolha a data
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--color-gray)' }}>
-              {selectedService.name} — {formatPrice(selectedService.price)}
+              {selectedService.name} — {modoQualquer ? faixaPreco(qualquer!) : formatPrice(selectedService.price)}
             </p>
 
             {/* Calendar */}
@@ -508,7 +573,7 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
               className="rounded-xl p-5 flex flex-col gap-4"
               style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
             >
-              <SummaryRow label={business.staff_label} value={barber.name} />
+              <SummaryRow label={business.staff_label} value={modoQualquer ? `${barber.name} (tem o horário livre)` : barber.name} />
               <SummaryRow label="Serviço" value={selectedService.name} />
               <SummaryRow label="Data" value={formatDateDisplay(selectedDate)} />
               <SummaryRow label="Horário" value={selectedTime} />
@@ -647,6 +712,12 @@ export default function BookingFlow({ barber, services, schedules }: Props) {
 }
 
 /* ---------- Sub-components ---------- */
+
+function faixaPreco(opcoes: OpcaoProfissional[]): string {
+  const precos = opcoes.map((o) => o.service.price)
+  const min = Math.min(...precos)
+  return Math.max(...precos) > min ? `a partir de ${formatPrice(min)}` : formatPrice(min)
+}
 
 function linkWhatsappNegocio(numero: string | null): string | null {
   if (!numero) return null

@@ -3,7 +3,9 @@ import { createClient } from '@/lib/supabase/server'
 import { tenantPath } from '@/lib/business'
 import { getBusiness } from '@/lib/business-server'
 import { getMembershipFor } from '@/lib/staff'
-import type { Barber, Service } from '@/lib/types'
+import Link from 'next/link'
+import { formatPrice } from '@/lib/slots'
+import type { Barber, CatalogoServico, Service } from '@/lib/types'
 import UserMenu from '@/components/user-menu'
 import SiteFooter from '@/components/site-footer'
 import BusinessLogo from '@/components/business-logo'
@@ -67,6 +69,13 @@ export default async function BusinessHomePage({
         .order('price')
     : { data: [] }
   const serviceList = (services || []) as Service[]
+  // Com mais de um profissional, o cliente também pode começar pelo serviço
+  const { data: catalogoRes } = barberList.length > 1
+    ? await supabase.from('catalogo_servicos').select('*').eq('business_id', business.id).eq('active', true).order('position').order('name')
+    : { data: [] }
+  const porServico = ((catalogoRes || []) as CatalogoServico[])
+    .map((c) => ({ c, vinculos: serviceList.filter((s) => s.catalogo_id === c.id) }))
+    .filter((x) => x.vinculos.length > 0)
   // Sobre a foto da capa, um halo na cor do fundo garante a leitura do título e do subtítulo
   const sombra = business.background_url ? '0 0 14px var(--color-bg), 0 0 4px var(--color-bg)' : undefined
 
@@ -105,6 +114,41 @@ export default async function BusinessHomePage({
             />
           ))}
         </div>
+
+        {porServico.length > 0 && (
+          <div className="mt-10">
+            <h2 className="text-3xl tracking-wide text-center" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+              Ou escolha pelo serviço
+            </h2>
+            <p className="text-xs text-center mt-1 mb-4" style={{ color: 'var(--color-gray)' }}>
+              Veja quem faz e os horários livres de todos.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {porServico.map(({ c, vinculos }) => {
+                const precos = vinculos.map((v) => v.price)
+                const min = Math.min(...precos)
+                return (
+                  <Link
+                    key={c.id}
+                    href={tenantPath(business.slug, `/agendar?servico=${c.id}`)}
+                    className="rounded-xl px-4 py-3 flex items-center justify-between gap-3"
+                    style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold truncate" style={{ color: 'var(--color-text)' }}>{c.name}</span>
+                      <span className="block text-xs" style={{ color: 'var(--color-gray)' }}>
+                        {c.duration_minutes} min · {vinculos.length === barberList.length ? 'todos fazem' : vinculos.length === 1 ? '1 faz' : `${vinculos.length} fazem`}
+                      </span>
+                    </span>
+                    <span className="text-sm font-semibold shrink-0" style={{ color: 'var(--color-accent)' }}>
+                      {Math.max(...precos) > min ? `a partir de ${formatPrice(min)}` : formatPrice(min)}
+                    </span>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <SiteFooter />

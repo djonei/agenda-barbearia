@@ -33,11 +33,11 @@ export function RemarcarModal({
   const supabase = createClient()
   const hoje = formatDate(nowInSaoPaulo())
   const servicoAtual = services.find((s) => s.id === appointment.service_id) || appointment.service
-  // O serviço é por profissional: ao trocar de profissional, usa o serviço de mesmo nome dele
+  // Ao trocar de profissional, usa o mesmo serviço do catálogo feito por ele (com o preço e a duração dele)
   const servicoDe = (barberId: string) =>
     barberId === appointment.barber_id
       ? servicoAtual
-      : services.find((s) => s.barber_id === barberId && s.name.trim().toLowerCase() === servicoAtual?.name.trim().toLowerCase())
+      : services.find((s) => s.barber_id === barberId && s.catalogo_id === servicoAtual?.catalogo_id)
   const opcoes = barbers.filter((b) => b.id === appointment.barber_id || servicoDe(b.id))
 
   const [barberId, setBarberId] = useState(appointment.barber_id)

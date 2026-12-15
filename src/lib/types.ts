@@ -9,13 +9,34 @@ export interface Barber {
   created_at: string
 }
 
-export interface Service {
+/** Serviço do negócio (catálogo): cadastrado uma vez, feito por um ou mais profissionais */
+export interface CatalogoServico {
   id: string
-  barber_id: string
+  business_id: string
   name: string
+  description: string | null
   duration_minutes: number
   price: number
   active: boolean
+  position: number
+}
+
+/**
+ * Serviço feito por um profissional (item do catálogo + profissional).
+ * name, price, duration_minutes e active já vêm calculados pelo banco a partir do catálogo.
+ */
+export interface Service {
+  id: string
+  barber_id: string
+  catalogo_id: string
+  name: string
+  duration_minutes: number
+  price: number
+  /** Ativo para agendar: o profissional faz (oferece) e o serviço do catálogo está ativo */
+  active: boolean
+  oferece: boolean
+  preco_proprio: boolean
+  duracao_propria: boolean
 }
 
 export interface Client {
