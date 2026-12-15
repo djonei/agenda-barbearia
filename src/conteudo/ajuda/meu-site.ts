@@ -3,11 +3,25 @@ import type { ArtigoAjuda } from '@/lib/ajuda/tipos'
 export const meuSite: ArtigoAjuda = {
   slug: 'meu-site',
   titulo: 'Meu site',
-  resumo: 'A capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
+  resumo: 'A logo e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
   tela: '/admin/configuracoes',
   perfis: ['dono'],
-  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras'],
+  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca'],
   secoes: [
+    {
+      id: 'logo',
+      titulo: 'Logo',
+      texto: `
+É a logo que aparece no topo do seu site e do painel. Toque numa das logos para trocar. A troca é salva na hora.
+
+Para usar a sua, toque em **Enviar logo** e escolha a imagem no celular ou no computador:
+
+- Pode ser PNG, JPG ou WebP, com até 5 MB.
+- Prefira PNG com fundo transparente: a logo fica bem sobre a cor do site.
+- O tamanho é ajustado sozinho, não precisa recortar.
+
+A logo enviada aparece primeiro, marcada como **Sua logo**. Ela também aparece na prévia quando você manda o link do site pelo WhatsApp.`,
+    },
     {
       id: 'capa',
       titulo: 'Capa do site',
@@ -49,6 +63,7 @@ Só o dono muda as configurações do site.`,
     },
   ],
   perguntas: [
+    { pergunta: 'Como troco a logo do meu negócio?', resposta: 'Em Logo, toque em Enviar logo e escolha a imagem. Prefira PNG com fundo transparente.', secao: 'logo' },
     { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
     { pergunta: 'Como faço o cliente marcar sem criar conta?', resposta: 'Em Como o cliente confirma o horário, deixe marcado Só nome e telefone.', secao: 'confirmar' },
     { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, escolha a Antecedência mínima.', secao: 'regras' },

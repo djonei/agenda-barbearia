@@ -53,6 +53,8 @@ test('telas de serviços, equipe, relatórios e meu site', () => {
   primeiro('quanto faturei no mês', 'relatorios', 'resumo')
   primeiro('qual serviço vende mais', 'relatorios', 'graficos')
   primeiro('trocar a foto do site', 'meu-site', 'capa')
+  primeiro('trocar a logomarca', 'meu-site', 'logo')
+  primeiro('colocar minha logo no site', 'meu-site', 'logo')
   primeiro('cliente marcando em cima da hora', 'meu-site', 'regras')
   primeiro('cliente marcar sem criar conta', 'meu-site', 'confirmar')
 })

@@ -70,6 +70,7 @@ const SINONIMOS: string[][] = [
   ['comissao', 'comissoes', 'porcentagem', 'percentual', 'repasse'],
   ['recepcao', 'recepcionista', 'secretaria', 'atendente'],
   ['capa', 'fundo', 'banner'],
+  ['logo', 'logomarca', 'logotipo'],
 ]
 
 const GRUPO_DE = new Map<string, number>()
