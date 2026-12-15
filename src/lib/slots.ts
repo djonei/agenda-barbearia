@@ -83,7 +83,7 @@ export function calculateAvailableSlots(
 
   // Active appointments for this date
   const activeAppointments = appointments.filter(
-    (a) => a.status === 'active'
+    (a) => a.status === 'active' && !a.presenca
   )
 
   // Build working periods (morning and/or afternoon)

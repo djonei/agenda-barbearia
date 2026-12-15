@@ -503,13 +503,16 @@ function DayView({
           <div key={barber.id}>
             <div className="flex flex-col gap-1">
               {slots.map((time) => {
+                // Falta libera o horário, igual ao cancelado: o card fica dividido para permitir encaixe
                 const apt = barberAppointments.find(
-                  (a) => a.start_time.substring(0, 5) === time && a.status === 'active'
+                  (a) => a.start_time.substring(0, 5) === time && ocupaHorario(a)
                 )
                 const spanningApt = !apt ? barberAppointments.find(
-                  (a) => a.status === 'active' && time > a.start_time.substring(0, 5) && time < a.end_time.substring(0, 5)
+                  (a) => ocupaHorario(a) && time > a.start_time.substring(0, 5) && time < a.end_time.substring(0, 5)
                 ) : undefined
-                const cancelledApt = barberAppointments.find(
+                const liberadoApt = barberAppointments.find(
+                  (a) => a.start_time.substring(0, 5) === time && a.status === 'active' && a.presenca === 'faltou'
+                ) ?? barberAppointments.find(
                   (a) => a.start_time.substring(0, 5) === time && a.status === 'cancelled'
                 )
                 const isBlocked = barberBlocked.some((b) => {
@@ -535,7 +538,6 @@ function DayView({
                         <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                           {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
                         </span>
-                        {apt.presenca === 'faltou' && <MarcaPresenca presenca="faltou" />}
                       </div>
                       <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-gray)' }}>
                         {apt.service?.name}
@@ -584,7 +586,8 @@ function DayView({
                   )
                 }
 
-                if (cancelledApt) {
+                if (liberadoApt) {
+                  const faltou = liberadoApt.status === 'active'
                   return (
                     <div
                       key={time}
@@ -593,14 +596,19 @@ function DayView({
                     >
                       {/* Left: cancelled info — click to see details */}
                       <button
-                        onClick={() => onAppointmentClick(cancelledApt)}
+                        onClick={() => onAppointmentClick(liberadoApt)}
+                        aria-label={faltou ? `Cliente faltou: ${liberadoApt.client?.name || liberadoApt.client_name || 'Cliente'}` : 'Agendamento cancelado'}
                         className="flex items-center gap-2 px-3 py-2.5 flex-1 min-w-0"
                         style={{ backgroundColor: isCurrentHour ? 'rgba(234,179,8,0.05)' : 'var(--color-error-bg)' }}
                       >
                         <span className="text-xs font-mono shrink-0" style={{ color: 'var(--color-faint)' }}>{time}</span>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--color-error)" strokeWidth="2.5" strokeLinecap="round" className="shrink-0">
-                          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-                        </svg>
+                        {faltou ? (
+                          <MarcaPresenca presenca="faltou" decorativo />
+                        ) : (
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--color-error)" strokeWidth="2.5" strokeLinecap="round" className="shrink-0">
+                            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                          </svg>
+                        )}
                       </button>
                       {/* Divider */}
                       <div className="w-px self-stretch" style={{ backgroundColor: isCurrentHour ? 'rgba(234,179,8,0.3)' : 'var(--color-error-bg)' }} />
@@ -730,7 +738,7 @@ function WeekView({
                 (a) => a.date === dayStr && a.start_time.substring(0, 5) === time && a.status === 'active'
               )
               const spanningAppt = dayAppts.length === 0 ? appointments.find(
-                (a) => a.date === dayStr && a.status === 'active' && time > a.start_time.substring(0, 5) && time < a.end_time.substring(0, 5)
+                (a) => a.date === dayStr && ocupaHorario(a) && time > a.start_time.substring(0, 5) && time < a.end_time.substring(0, 5)
               ) : undefined
               const isBlocked = blockedSlots.some(
                 (b) => b.date === dayStr && b.start_time.substring(0, 5) <= time && b.end_time.substring(0, 5) > time
@@ -992,7 +1000,9 @@ function AppointmentDetailModal({
     const { error } = await supabase.from('appointments').update({ presenca: novo }).eq('id', appointment.id)
     setMarcando(false)
     if (error) {
-      setErroPresenca('Não foi possível marcar. Tente de novo.')
+      setErroPresenca(error.code === '23P01'
+        ? 'Este horário já foi usado por outro agendamento depois da falta. Não dá para desfazer.'
+        : 'Não foi possível marcar. Tente de novo.')
       return
     }
     setPresenca(novo)
@@ -1137,6 +1147,11 @@ function AppointmentDetailModal({
 const COR_ATENDIDO = '#16a34a'
 
 /** ✓ atendido / ✗ faltou, ao lado do nome do cliente */
+// Agendamento que segura o horário na agenda (falta e cancelado liberam para encaixe)
+function ocupaHorario(a: Appointment) {
+  return a.status === 'active' && !a.presenca
+}
+
 function MarcaPresenca({ presenca, pequeno, cor, decorativo }: { presenca?: 'atendido' | 'faltou' | null; pequeno?: boolean; cor?: string; decorativo?: boolean }) {
   if (!presenca) return null
   const t = pequeno ? 10 : 14
