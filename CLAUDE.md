@@ -12,7 +12,7 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - `vercel.json` desliga as publicações de teste dos branches `claude/...` (cada push gerava 2 publicações; o plano
   gratuito tem 100 por dia). Em sessão nova, se o branch ainda gerar publicação de teste, incluir o nome exato dele lá.
 - Antes de publicar: `npx tsc --noEmit`, `npx eslint <arquivos alterados>`, `npm test`, `npm run build`.
-  Mudou permissão, agendamento ou regra no banco: `npm run test:banco` (41 testes em `supabase/tests/`, tudo desfeito
+  Mudou permissão, agendamento ou regra no banco: `npm run test:banco` (45 testes em `supabase/tests/`, tudo desfeito
   no fim; sucesso = "RESULTADO: N de N"). Teste novo no banco: `falhas := array_append(falhas, '...')`, nunca `falhas || '...'`.
   Dívida de lint antiga (ignorar): set-state-in-effect na agenda (~linha 140), ausencias, servicos, equipe, booking-flow;
   variáveis não usadas DAY_NAMES/services/schedules na agenda.
@@ -74,6 +74,10 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - A `barbearia-modelo` ganhou histórico de demonstração (jun–dez/2026, ~4.400 agendamentos, 781 clientes).
   Ao gerar dados de demonstração, inserir agendamentos ativos como `created_by='barber'` e trocar depois: insert com
   `created_by='client'` dispara aviso push.
+- Logo do negócio (Meu site → Logo, só o dono): envia PNG/JPG/WebP até 5 MB, o app reduz para 1000×500 e grava PNG
+  no bucket público `logos` (`<business_id>/<arquivo>.png`, só o dono grava: `private.dono_da_pasta`); salva em
+  `businesses.logo_url`. Também escolhe entre `logo_options` ou as logos geradas (`logo_url` nulo + `logo_variant`).
+  A prévia do link (`opengraph-image.tsx`) já lê a logo pelo endereço. Central de Ajuda: `src/conteudo/ajuda/`.
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.

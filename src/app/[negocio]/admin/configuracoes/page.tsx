@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -8,6 +8,7 @@ import { useBusiness } from '@/components/business-context'
 import { capasDaCategoria } from '@/lib/business'
 import { getMembershipFor } from '@/lib/staff'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import BrandLogo from '@/components/brand-logo'
 
 /**
  * Meu site: configurações do negócio (não de um profissional).
@@ -41,6 +42,7 @@ export default function MeuSitePage() {
         </div>
       ) : dono ? (
         <>
+          <LogoDoSite />
           <CapaDoSite />
           <ModoAgendamento />
           <RegrasAgendamento />
@@ -244,6 +246,164 @@ function ModoAgendamento() {
   )
 }
 
+
+/* ---------- Logo do negócio ---------- */
+
+const TIPOS_LOGO = ['image/png', 'image/jpeg', 'image/webp']
+const LIMITE_LOGO = 5 * 1024 * 1024
+
+/** Reduz a logo para caber em 1000×500 (sem aumentar) e grava em PNG, mantendo o fundo transparente. */
+async function prepararLogo(file: File, maxL = 1000, maxA = 500): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const escala = Math.min(1, maxL / img.width, maxA / img.height)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(img.width * escala))
+      canvas.height = Math.max(1, Math.round(img.height * escala))
+      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('conversao'))), 'image/png')
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('leitura')) }
+    img.src = url
+  })
+}
+
+type OpcaoLogo = { chave: string; url: string | null; variante?: 1 | 2; propria?: boolean }
+
+function LogoDoSite() {
+  const [supabase] = useState(() => createClient())
+  const router = useRouter()
+  const business = useBusiness()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [logo, setLogo] = useState({ url: business.logo_url, variante: business.logo_variant ?? 1 })
+  const [salvando, setSalvando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const prontas = business.logo_options ?? []
+  const propria = logo.url && !prontas.includes(logo.url) ? logo.url : null
+  // Logos criadas para o negócio; sem elas, as duas variações da logo gerada pelo nome
+  const opcoes: OpcaoLogo[] = [
+    ...(propria ? [{ chave: propria, url: propria, propria: true }] : []),
+    ...(prontas.length > 0
+      ? prontas.map((u) => ({ chave: u, url: u }))
+      : ([1, 2] as const).map((v) => ({ chave: `gerada-${v}`, url: null, variante: v }))),
+  ]
+  const marcada = (o: OpcaoLogo) => (o.url ? logo.url === o.url : !logo.url && logo.variante === o.variante)
+
+  async function salvar(url: string | null, variante: 1 | 2) {
+    const anterior = logo
+    setLogo({ url, variante })
+    setSalvando(true)
+    setErro(null)
+    const { error } = await supabase.from('businesses').update({ logo_url: url, logo_variant: variante }).eq('id', business.id)
+    setSalvando(false)
+    if (error) {
+      setLogo(anterior)
+      setErro('Não foi possível salvar. Tente de novo.')
+      return false
+    }
+    router.refresh()
+    return true
+  }
+
+  async function enviar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (inputRef.current) inputRef.current.value = ''
+    if (!file) return
+    setErro(null)
+    if (!TIPOS_LOGO.includes(file.type)) { setErro('Envie uma imagem PNG, JPG ou WebP.'); return }
+    if (file.size > LIMITE_LOGO) { setErro('A imagem passa de 5 MB. Escolha um arquivo menor.'); return }
+    setEnviando(true)
+    try {
+      let png = await prepararLogo(file)
+      if (png.size > 2 * 1024 * 1024) png = await prepararLogo(file, 600, 300)
+      const caminho = `${business.id}/${Date.now()}.png`
+      const { error: upErr } = await supabase.storage.from('logos').upload(caminho, png, { contentType: 'image/png' })
+      if (upErr) throw upErr
+      const { data: { publicUrl } } = supabase.storage.from('logos').getPublicUrl(caminho)
+      await salvar(publicUrl, logo.variante)
+    } catch {
+      setErro('Não foi possível enviar a logo. Tente de novo.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const ocupado = salvando || enviando
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-1 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        Logo
+      </h2>
+      <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+        A logo que aparece no topo do seu site. Toque em uma para trocar ou envie a sua.
+      </p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {opcoes.map((o) => {
+          const ativa = marcada(o)
+          return (
+            <button
+              key={o.chave}
+              type="button"
+              onClick={() => { if (!ativa && !ocupado) salvar(o.url, o.variante ?? logo.variante) }}
+              disabled={ocupado}
+              aria-pressed={ativa}
+              aria-label={o.propria ? 'Sua logo' : o.url ? 'Logo criada para o negócio' : o.variante === 1 ? 'Logo gerada: selo' : 'Logo gerada: assinatura'}
+              className="relative aspect-video overflow-hidden rounded-xl flex items-center justify-center p-3"
+              style={{
+                // Imagem enviada: sobre a cor de fundo do site, para conferir o contraste; logo gerada usa as cores do painel
+                backgroundColor: o.url ? (business.theme === 'light' ? '#faf7f3' : '#0e0e0e') : 'var(--color-bg)',
+                border: `2px solid ${ativa ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                cursor: ocupado ? 'default' : 'pointer',
+              }}
+            >
+              {o.url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={o.url} alt="" className="max-h-full max-w-full object-contain" />
+              ) : (
+                <span className="pointer-events-none flex max-h-full max-w-full items-center justify-center overflow-hidden">
+                  <BrandLogo business={business} variant={o.variante!} size="sm" align="center" />
+                </span>
+              )}
+              {o.propria && (
+                <span className="absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px]" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' }}>
+                  Sua logo
+                </span>
+              )}
+              {ativa && (
+                <span
+                  className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                >
+                  ✓
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={ocupado}
+          className="rounded-xl px-4 py-2 text-xs font-semibold min-h-[40px] disabled:opacity-60"
+          style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+        >
+          {enviando ? 'Enviando…' : 'Enviar logo'}
+        </button>
+        <span className="text-[11px]" style={{ color: 'var(--color-gray)' }}>Prefira PNG com fundo transparente. Até 5 MB.</span>
+        <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={enviar} />
+      </div>
+      {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
+    </section>
+  )
+}
 
 /* ---------- Capa do site (foto no topo da página) ---------- */
 

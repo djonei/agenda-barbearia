@@ -278,6 +278,13 @@ begin
   end;
 
   total := total + 1;
+  begin
+    insert into storage.objects (bucket_id, name) values ('logos', v_biz || '/teste-beto.png');
+    falhas := array_append(falhas, 'profissional enviou a logo do negócio');
+  exception when others then null;
+  end;
+
+  total := total + 1;
   select count(*) into v_n from jsonb_array_elements(public.clientes_do_negocio(v_biz)) c
     where c->>'fone' = private.fone_cliente('(47) 99999-0001');
   if v_n <> 0 then falhas := array_append(falhas, 'profissional vê cliente só de colega na lista de clientes'); end if;
@@ -294,6 +301,12 @@ begin
   begin
     v_json := public.relatorio_negocio(v_biz, v_hoje, v_hoje + 30);
     if (v_json->>'profissionais_visiveis')::int <> 0 then falhas := array_append(falhas, 'pessoa de fora viu relatório'); end if;
+  exception when others then null;
+  end;
+  total := total + 1;
+  begin
+    insert into storage.objects (bucket_id, name) values ('logos', v_biz || '/teste-estranho.png');
+    falhas := array_append(falhas, 'pessoa de fora enviou a logo do negócio');
   exception when others then null;
   end;
 
@@ -314,6 +327,12 @@ begin
      or (select (e->>'faturamento')::numeric from jsonb_array_elements(v_json->'por_servico') e where e->>'nome' = 'Barba') <> 30 then
     falhas := array_append(falhas, ('relatório com dois serviços: ' || (v_json->'por_servico')::text));
   end if;
+
+  total := total + 1;
+  begin
+    insert into storage.objects (bucket_id, name) values ('logos', v_biz || '/teste-dona.png');
+  exception when others then falhas := array_append(falhas, ('dona não conseguiu enviar a logo: ' || sqlerrm));
+  end;
 
   total := total + 1;
   begin
@@ -356,6 +375,13 @@ begin
   begin
     perform public.remover_acesso_painel(v_staff_rec);
     falhas := array_append(falhas, 'recepção removeu acesso ao painel');
+  exception when others then null;
+  end;
+
+  total := total + 1;
+  begin
+    insert into storage.objects (bucket_id, name) values ('logos', v_biz || '/teste-recepcao.png');
+    falhas := array_append(falhas, 'recepção enviou a logo do negócio');
   exception when others then null;
   end;
 
