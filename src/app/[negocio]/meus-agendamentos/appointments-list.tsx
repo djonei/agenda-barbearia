@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { useTenantHref } from '@/components/business-context'
+import { useBusiness, useTenantHref } from '@/components/business-context'
 import { formatPrice, formatDateDisplay, nowInSaoPaulo, formatDate } from '@/lib/slots'
 import type { Appointment } from '@/lib/types'
 import UserMenu from '@/components/user-menu'
@@ -19,6 +19,7 @@ interface Props {
 export default function AppointmentsList({ appointments: initialAppointments }: Props) {
   const router = useRouter()
   const href = useTenantHref()
+  const business = useBusiness()
   const searchParams = useSearchParams()
   const showSuccess = searchParams.get('sucesso') === '1'
 
@@ -42,8 +43,8 @@ export default function AppointmentsList({ appointments: initialAppointments }: 
   function canCancel(apt: Appointment): boolean {
     if (apt.status === 'cancelled') return false
     const aptDateTime = new Date(`${apt.date}T${apt.start_time}`)
-    const oneHourBefore = new Date(aptDateTime.getTime() - 60 * 60 * 1000)
-    return now < oneHourBefore
+    const prazo = new Date(aptDateTime.getTime() - business.cancelar_ate_horas * 60 * 60 * 1000)
+    return now < prazo
   }
 
   async function handleCancel(id: string) {

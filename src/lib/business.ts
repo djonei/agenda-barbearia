@@ -38,6 +38,12 @@ export interface Business {
   booking_guest: boolean
   /** Cliente pode agendar entrando com Google ou e-mail e senha. */
   booking_account: boolean
+  /** Antecedência mínima para o cliente agendar pelo site, em minutos (padrão 60). */
+  antecedencia_minutos: number
+  /** Até quantos dias à frente o site aceita agendamento (padrão 30). */
+  janela_dias: number
+  /** Até quantas horas antes o cliente pode cancelar ou remarcar sozinho (padrão 1). */
+  cancelar_ate_horas: number
 }
 
 /** Sites de demonstração usados nas apresentações: sem a faixa de "exemplo" no topo. */

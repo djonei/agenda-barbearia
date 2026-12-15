@@ -61,8 +61,9 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.
 - Comissão = percentual sobre o preço cheio do serviço (sem taxa de cartão/produtos); o percentual atual vale para o período todo.
-- "Fechar comanda" (valor cobrado, forma de pagamento, desconto, produtos) será OPCIONAL: quem não fecha conta o valor da agenda.
-  Próximo item grande da lista.
+- "Fechar comanda" descartada pelo dono (15/12/2026): faturamento segue o valor da agenda.
+- Ordem dos médios: regras por negócio (9) → intervalo entre atendimentos (10, sem 3º turno) → aviso de feriados (13,
+  não automático) → testes de permissão e horário (14) → vários serviços num agendamento (11). Sinal via Pix depois.
 
 Pendências pequenas:
 - Apagar o agendamento de teste "Teste Presença" (id `082fe98a-ce93-4455-91e1-30d8307e4bb6`, Bruno, 14/12/2026 18:00) depois que o dono confirmar o teste da falta.

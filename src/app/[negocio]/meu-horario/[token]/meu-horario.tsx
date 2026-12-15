@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 import { calculateAvailableSlots, formatDate, formatDateDisplay, formatPrice, nowInSaoPaulo } from '@/lib/slots'
-import { DAY_NAMES_SHORT, MAX_BOOKING_DAYS } from '@/lib/constants'
-import { linkGoogleAgenda, mensagemErroLink, type MeuHorario } from '@/lib/agenda-cliente'
+import { DAY_NAMES_SHORT } from '@/lib/constants'
+import { linkGoogleAgenda, mensagemErroLink, prazoTexto, type MeuHorario } from '@/lib/agenda-cliente'
 import type { Appointment, BarberSchedule, BlockedSlot, TimeSlot } from '@/lib/types'
 
 type Faixa = { start_time: string; end_time: string }
@@ -130,7 +130,7 @@ export default function MeuHorarioView({ token, inicial, schedules }: { token: s
             </div>
           ) : (
             <p className="text-sm mt-3" style={{ color: 'var(--color-gray)' }}>
-              Falta menos de 1 hora: para mudar, fale direto com a {business.name}.
+              {prazoTexto(h.cancelar_ate_horas ?? 1)}: para mudar, fale direto com a {business.name}.
             </p>
           )}
           <p className="text-xs mt-3" style={{ color: 'var(--color-gray)' }}>
@@ -199,7 +199,7 @@ function EscolherNovoHorario({
   // Próximos dias com expediente (mesma janela do agendamento pelo site)
   const dias: string[] = []
   const base = nowInSaoPaulo()
-  for (let i = 0; i <= MAX_BOOKING_DAYS; i++) {
+  for (let i = 0; i <= (h.janela_dias ?? 30); i++) {
     const d = new Date(base)
     d.setDate(base.getDate() + i)
     if (schedules.some((s) => s.day_of_week === d.getDay())) dias.push(formatDate(d))
@@ -229,7 +229,7 @@ function EscolherNovoHorario({
       const ocupados = ((busy.data || []) as Faixa[])
         .filter((r) => !(dia === h.data && r.start_time.slice(0, 5) === h.inicio.slice(0, 5) && r.end_time.slice(0, 5) === h.fim.slice(0, 5)))
         .map((r) => ({ ...r, status: 'active' }) as Appointment)
-      const lista = calculateAvailableSlots(dia, schedule, ocupados, (bloq.data || []) as BlockedSlot[], duracao)
+      const lista = calculateAvailableSlots(dia, schedule, ocupados, (bloq.data || []) as BlockedSlot[], duracao, false, h.antecedencia_minutos ?? 60)
       if (vivo) setSlots(lista.filter((s) => s.available && !(dia === h.data && s.time === h.inicio.slice(0, 5))))
     })()
     return () => { vivo = false }

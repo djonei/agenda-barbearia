@@ -12,11 +12,21 @@ export interface MeuHorario {
   cancelado_por: 'client' | 'barber' | null
   cliente: string | null
   pode_alterar: boolean
+  /** Regras do negócio (até quantas horas antes dá para mudar; antecedência e janela para remarcar) */
+  cancelar_ate_horas?: number
+  antecedencia_minutos?: number
+  janela_dias?: number
+}
+
+/** "Falta menos de 1 hora", "Faltam menos de 24 horas" ou, sem prazo, "O horário já começou" */
+export function prazoTexto(horas: number): string {
+  if (horas <= 0) return 'O horário já começou'
+  return horas === 1 ? 'Falta menos de 1 hora' : `Faltam menos de ${horas} horas`
 }
 
 /** Erros que o banco devolve ao remarcar ou cancelar pelo link */
 export function mensagemErroLink(msg: string | undefined, negocio: string): string {
-  if (/nao_pode_alterar/.test(msg ?? '')) return `Não dá mais para alterar por aqui (falta menos de 1 hora ou o horário já foi cancelado). Fale com a ${negocio}.`
+  if (/nao_pode_alterar/.test(msg ?? '')) return `Não dá mais para alterar por aqui (passou do prazo para mudanças ou o horário já foi cancelado). Fale com a ${negocio}.`
   if (/horario_ocupado|23P01/.test(msg ?? '')) return 'Esse horário acabou de ser ocupado. Escolha outro.'
   if (/horario_invalido|servico_invalido/.test(msg ?? '')) return 'Esse horário não está mais disponível. Escolha outro.'
   return 'Não foi possível concluir. Tente de novo.'

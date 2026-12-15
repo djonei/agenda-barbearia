@@ -65,7 +65,9 @@ export function calculateAvailableSlots(
   appointments: Appointment[],
   blockedSlots: BlockedSlot[],
   serviceDurationMinutes: number,
-  isBarberBooking: boolean = false
+  isBarberBooking: boolean = false,
+  /** Antecedência mínima do negócio para o cliente (a equipe marca a qualquer hora) */
+  antecedenciaMinutos: number = MIN_ADVANCE_HOURS * 60
 ): TimeSlot[] {
   if (!schedule || !schedule.active) return []
 
@@ -76,9 +78,11 @@ export function calculateAvailableSlots(
   const today = formatDate(now)
   let minStartMinutes = 0
 
-  if (date === today && !isBarberBooking) {
+  if (!isBarberBooking && date >= today) {
+    // Minutos entre o início do dia escolhido e o primeiro horário permitido (pode passar de vários dias)
+    const diasAte = Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000)
     const currentMinutes = now.getHours() * 60 + now.getMinutes()
-    minStartMinutes = currentMinutes + MIN_ADVANCE_HOURS * 60
+    minStartMinutes = currentMinutes + antecedenciaMinutos - diasAte * 1440
   }
 
   // Active appointments for this date

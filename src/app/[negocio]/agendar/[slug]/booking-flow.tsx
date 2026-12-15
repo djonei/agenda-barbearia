@@ -6,7 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { calculateAvailableSlots, formatPrice, formatDateDisplay, formatDate, nowInSaoPaulo, getDaysWithSchedule } from '@/lib/slots'
-import { MONTH_NAMES, DAY_NAMES_SHORT, MAX_BOOKING_DAYS } from '@/lib/constants'
+import { MONTH_NAMES, DAY_NAMES_SHORT } from '@/lib/constants'
 import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot, TimeSlot } from '@/lib/types'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 
@@ -117,7 +117,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
 
   // Max date
   const maxDate = new Date(now)
-  maxDate.setDate(maxDate.getDate() + MAX_BOOKING_DAYS)
+  maxDate.setDate(maxDate.getDate() + business.janela_dias)
 
   // Fetch slots when date changes
   const fetchSlots = useCallback(async () => {
@@ -138,7 +138,7 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
           supabase.rpc('get_blocked_ranges', { p_barber: opcao.barber.id, p_date: selectedDate }),
         ])
         const ocupados = ((busy.data || []) as Faixa[]).map((r) => ({ ...r, status: 'active' }) as Appointment)
-        const livres = calculateAvailableSlots(selectedDate, sched, ocupados, (bloq.data || []) as BlockedSlot[], opcao.service.duration_minutes)
+        const livres = calculateAvailableSlots(selectedDate, sched, ocupados, (bloq.data || []) as BlockedSlot[], opcao.service.duration_minutes, false, business.antecedencia_minutos)
         for (const sl of livres) {
           if (!sl.available) continue
           porHora.set(sl.time, [...(porHora.get(sl.time) || []), { opcao, ocupados: ocupados.length }])
@@ -169,7 +169,9 @@ export default function BookingFlow({ barber: barberBase, services, schedules: s
       schedule,
       (appointments || []) as Appointment[],
       (blocked || []) as BlockedSlot[],
-      selectedService.duration_minutes
+      selectedService.duration_minutes,
+      false,
+      business.antecedencia_minutos
     )
 
     setSlots(available)
