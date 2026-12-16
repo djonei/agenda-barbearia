@@ -5,11 +5,11 @@
 // ajuda_ia_registrar (com a sessão de quem pergunta) confere o acesso, aplica o limite diário e devolve o perfil;
 // o texto da ajuda vem do site publicado (/api/ajuda), para estar sempre igual aos artigos.
 // A chave da OpenAI fica no segredo OPENAI_API_KEY das Edge Functions (a mesma do gerar-icone).
+// Modelo: o "mini" mais novo que a conta tem (lista de /v1/models), para não quebrar quando a OpenAI aposenta um.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL')!
 const SITE = 'https://www.meunegocio.vip'
-const MODELO = 'gpt-5-mini'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -35,6 +35,28 @@ async function textoDaAjuda(perfil: string): Promise<string> {
   const texto = await res.text()
   cache.set(perfil, { texto, ate: Date.now() + 10 * 60_000 })
   return texto
+}
+
+// Modelo escolhido, guardado por 6 horas enquanto a função estiver viva
+let modelo: { id: string; ate: number } | null = null
+/** Modelos que a OpenAI recusou (aposentados): não são escolhidos de novo */
+const recusados = new Set<string>()
+async function escolherModelo(chave: string): Promise<string> {
+  if (modelo && modelo.ate > Date.now()) return modelo.id
+  const res = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${chave}` } })
+  const dados = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(`modelos: ${res.status} ${dados?.error?.message ?? ''}`)
+  const ids: string[] = (dados.data ?? []).map((m: { id: string }) => m.id).filter((id: string) => !recusados.has(id))
+  // gpt-<versão>-mini (sem data no nome), da versão mais alta; sem mini, o nano mais novo
+  const versao = (id: string, tipo: string) => {
+    const m = id.match(new RegExp(`^gpt-(\\d+(?:\\.\\d+)?)-${tipo}$`))
+    return m ? Number(m[1]) : -1
+  }
+  const melhor = (tipo: string) => ids.filter((id) => versao(id, tipo) >= 0).sort((a, b) => versao(b, tipo) - versao(a, tipo))[0]
+  const id = melhor('mini') ?? melhor('nano')
+  if (!id) throw new Error(`modelos: nenhum mini/nano entre ${ids.filter((i) => i.startsWith('gpt')).slice(0, 15).join(', ')}`)
+  modelo = { id, ate: Date.now() + 6 * 3600_000 }
+  return id
 }
 
 function instrucoes(negocio: string, perfil: string, ajuda: string, artigo: string | null) {
@@ -99,12 +121,13 @@ Deno.serve(async (req) => {
     .slice(-6)
     .map((m) => ({ role: m.papel === 'usuario' ? 'user' : 'assistant', content: m.texto.slice(0, 1500) }))
 
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+  let idModelo = ''
+  const chamar = (comEsforco: boolean) => fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: MODELO,
-      reasoning_effort: 'low',
+      model: idModelo,
+      ...(comEsforco ? { reasoning_effort: 'low' } : {}),
       messages: [
         { role: 'system', content: instrucoes(negocio?.name ?? 'seu negócio', reg.perfil, ajuda, typeof artigo === 'string' && ajuda.includes(`[${artigo}]`) ? artigo : null) },
         ...anteriores,
@@ -128,12 +151,31 @@ Deno.serve(async (req) => {
       },
     }),
   })
-  const dados = await res.json().catch(() => ({}))
-  if (!res.ok) return await falha('ia', `${res.status} ${dados?.error?.message ?? ''}`)
+  let res: Response | null = null
+  let dados: { error?: { message?: string; param?: string }; choices?: { message: { content: string } }[] } = {}
+  // Até 3 modelos: um aposentado (404) é descartado e o próximo da lista é tentado
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      idModelo = await escolherModelo(chave)
+    } catch (e) {
+      return await falha('ia', String((e as Error).message ?? e))
+    }
+    res = await chamar(true)
+    if (res.status === 400) {
+      // Modelo sem raciocínio ajustável: tenta de novo sem o parâmetro
+      const erro = await res.clone().json().catch(() => ({}))
+      if (String(erro?.error?.param ?? erro?.error?.message ?? '').includes('reasoning')) res = await chamar(false)
+    }
+    dados = await res.json().catch(() => ({}))
+    if (res.status !== 404) break
+    recusados.add(idModelo)
+    modelo = null
+  }
+  if (!res?.ok) return await falha('ia', `${idModelo}: ${res?.status} ${dados?.error?.message ?? ''}`)
 
   let saida: { resposta: string; fontes: string[] }
   try {
-    saida = JSON.parse(dados.choices[0].message.content)
+    saida = JSON.parse(dados.choices![0].message.content)
   } catch {
     return await falha('ia', 'resposta fora do formato')
   }
@@ -142,5 +184,6 @@ Deno.serve(async (req) => {
   const fontes = (saida.fontes ?? []).filter((f) => typeof f === 'string' && ajuda.includes(`[${f}]`)).slice(0, 3)
   await usuario.rpc('ajuda_ia_responder', { p_id: reg.id, p_resposta: saida.resposta, p_fontes: fontes })
 
-  return resposta({ resposta: saida.resposta, fontes, restantes: reg.restantes })
+  console.log('perguntar-ajuda modelo', idModelo)
+  return resposta({ resposta: saida.resposta, fontes, restantes: reg.restantes, modelo: idModelo })
 })
