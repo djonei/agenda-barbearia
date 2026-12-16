@@ -5,6 +5,7 @@ Roda no computador do Djonei, conectado ao WhatsApp como um aparelho a mais (com
 - Só fala com negócios do painel de prospecção. Conversas pessoais são ignoradas.
 - Escreve as respostas com o Claude do plano pessoal (Claude Code em modo automático), seguindo `docs/prospeccao-whatsapp.md`.
 - Primeiras mensagens: até `LIMITE_DIA` por dia, em horário comercial, com 12 a 30 minutos entre elas. Acompanhamentos 3 e 7 dias depois; sem resposta, marca "Perdido".
+- Quem conversou e sumiu recebe até 2 retomadas (2 dias depois da última resposta do robô e mais 5 dias depois); sem resposta, o robô avisa o Djonei e para, sem marcar "Perdido".
 - Quando as regras mandam, passa a conversa para o Djonei: avisa na conversa "você mesmo" do WhatsApp e para de responder aquele contato.
 - Se o Djonei escrever pelo celular numa conversa de prospecção, o robô para de responder ela.
 - Comandos na conversa "você mesmo": `pausar <nome>` e `retomar <nome>` (ou pelos botões da janela de conversas).

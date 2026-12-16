@@ -14,7 +14,7 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys'
 import { PASTA, config } from './config.js'
 import * as banco from './db.js'
-import { decidir, TAREFA_RESPOSTA, tarefaAcompanhamento } from './cerebro.js'
+import { decidir, TAREFA_RESPOSTA, tarefaAcompanhamento, tarefaRetomada } from './cerebro.js'
 import { primeiraMensagem } from './mensagens.js'
 import { esperar, hoje, horarioComercial, horarioDeResposta, log, somarDias } from './tempo.js'
 import { abrirJanela, iniciarPainel, notificar } from './painel.js'
@@ -260,9 +260,11 @@ async function responder(p) {
     await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto, waId: ids[i] })
   }
 
+  // Em conversa (respondeu/negociando), o robô retoma sozinho se o cliente sumir: 2 dias depois da última resposta
+  const emConversa = FASES_EM_CONVERSA.includes(d.fase) && d.mensagens.length > 0 && !d.passar_para_djonei
   const campos = {
     status: d.fase,
-    next_action_at: d.proxima_acao_em,
+    next_action_at: emConversa ? somarDias(hoje(), RETOMADA_DIAS[0]) : d.proxima_acao_em,
     notes: banco.anotar(p, d.nota),
     followups: 0,
     contacted_at: new Date().toISOString(),
@@ -282,11 +284,20 @@ async function responder(p) {
   }
 }
 
+/** Fases em que o cliente já conversou: se ele sumir, o robô retoma o contato. */
+const FASES_EM_CONVERSA = ['respondeu', 'negociando']
+/** Dias de silêncio antes da 1ª retomada, entre a 1ª e a 2ª, e depois da 2ª até avisar o Djonei. */
+const RETOMADA_DIAS = [2, 5, 3]
+
 async function acompanhar() {
   if (config.modo === 'real' && !horarioComercial()) return
   const ultimas = await banco.ultimasMensagens()
   const lista = await banco.prospects({ fresco: true })
   for (const p of lista) {
+    if (FASES_EM_CONVERSA.includes(p.status)) {
+      if (await retomar(p, ultimas.get(p.id))) return // um por ciclo, para espaçar
+      continue
+    }
     if (p.status !== 'mensagem_enviada' || p.robo_pausado || !p.whatsapp_jid || !p.next_action_at || !podeAgir(p)) continue
     if (p.next_action_at > hoje()) continue
     const u = ultimas.get(p.id)
@@ -313,6 +324,44 @@ async function acompanhar() {
     } catch (e) {
       await registrarFalha(p, e)
     }
+  }
+}
+
+/**
+ * Cliente que conversou e parou de responder: até 2 retomadas (2 e 7 dias depois da última resposta do robô).
+ * Sem resposta, avisa o Djonei e para; não marca como perdido, porque a pessoa já mostrou interesse.
+ * Devolve true quando enviou algo.
+ */
+async function retomar(p, ultima) {
+  if (p.robo_pausado || !p.whatsapp_jid || !p.next_action_at || !podeAgir(p)) return false
+  if (p.next_action_at > hoje()) return false
+  if (!ultima || ultima.direction === 'in') return false // a última palavra é do cliente: é com o responderPendentes
+  const nome = p.business?.name ?? p.name
+  try {
+    if (p.followups >= 2) {
+      await banco.atualizar(p.id, { next_action_at: null, notes: banco.anotar(p, 'sumiu depois de 2 retomadas; com o Djonei') })
+      await avisarDjonei(
+        `${nome} conversou, mas não respondeu às 2 retomadas. Parei de escrever para esse contato.\n\nSe quiser tentar de novo, escreva você mesmo pelo celular ou marque como perdido no painel.`,
+      )
+      log(`${p.name}: sem resposta depois de 2 retomadas, avisei você.`)
+      return false
+    }
+    const n = p.followups + 1
+    const d = await decidir(p, await banco.conversa(p.id), await banco.visitasDaDemo(p), tarefaRetomada(n))
+    if (!d.mensagens.length) return false
+    const ids = await enviarComCalma(p.whatsapp_jid, d.mensagens.slice(0, 1))
+    await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto: d.mensagens[0], waId: ids[0] })
+    await banco.atualizar(p.id, {
+      followups: n,
+      next_action_at: somarDias(hoje(), RETOMADA_DIAS[n]),
+      contacted_at: new Date().toISOString(),
+      notes: banco.anotar(p, `retomada ${n} enviada`),
+    })
+    log(`${p.name}: retomada ${n} enviada.`)
+    return true
+  } catch (e) {
+    await registrarFalha(p, e)
+    return false
   }
 }
 

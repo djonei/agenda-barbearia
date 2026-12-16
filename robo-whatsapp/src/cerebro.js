@@ -149,6 +149,11 @@ export const TAREFA_RESPOSTA =
 export const tarefaAcompanhamento = (n) =>
   `O cliente não respondeu. Escreva o acompanhamento número ${n} de 2, curto, sem repetir a primeira mensagem, sem cobrança e sem pressão. Mantenha a fase "mensagem_enviada".`
 
+export const tarefaRetomada = (n) =>
+  `O cliente já conversou, mas parou de responder depois da sua última mensagem. Escreva a retomada número ${n} de 2: uma mensagem curta, ligada ao último assunto da conversa, sem repetir o que já foi dito, sem cobrança e sem pressão, terminando com uma pergunta fácil de responder.` +
+  (n === 2 ? ' É a última: deixe a porta aberta, dizendo que fica à disposição se não for o momento.' : '') +
+  ' Nunca diga que sabe se ele abriu o link ou visitou a página. Mantenha a fase atual.'
+
 /** Teste rápido do login: node --env-file=.env src/cerebro.js */
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(PASTA, 'src', 'cerebro.js')) {
   rodar('Diga "ok" no campo nota e deixe o resto vazio, fase demo_criada.')

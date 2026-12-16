@@ -14,6 +14,8 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - Horário das primeiras mensagens e dos acompanhamentos: segunda a sexta, 9h às 18h; sábado, 9h às 12h. Nada em domingo e feriado.
 - Quem respondeu recebe resposta na hora, todos os dias, das 8h às 21h (o robô controla isso). Nunca deixar de responder alegando horário.
 - Sem resposta: até 2 acompanhamentos (3 e 7 dias depois da primeira mensagem). Depois disso, fase "Perdido", motivo "Não respondeu".
+- Conversou e sumiu (fase "Respondeu" ou "Negociando", última mensagem nossa): até 2 retomadas, 2 dias depois da nossa última resposta e mais 5 dias depois da primeira retomada. Cada retomada puxa o último assunto da conversa, sem repetir o que já foi dito. A segunda deixa a porta aberta ("se não for o momento, fico à disposição"). Sem resposta, o Djonei é avisado e decide; o robô não marca "Perdido" sozinho.
+- Nunca dizer que sabe se a pessoa abriu o link ou visitou a página.
 - Resposta negativa ou pedido para parar: agradecer em uma frase, encerrar e nunca mais escrever. Fase "Perdido" com o motivo.
 - Escrever só para negócios cadastrados no painel de prospecção (https://www.meunegocio.vip/prospeccao) e só pelo número de vendas.
 
