@@ -63,9 +63,11 @@ Marque uma ou as duas. Com as duas, o cliente escolhe na hora de confirmar. Pelo
       texto: `
 Valem para o que o cliente faz **pelo site**. Pelo painel, a equipe marca, remarca e cancela a qualquer hora.
 
-- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar. Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia.
-- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento, de 1 semana a 90 dias.
-- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho. Depois disso, só falando com vocês.
+- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar. Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia. Opções: **Sem antecedência**, 30 minutos, 1, 2, 3, 6 ou 12 horas, 1, 2 ou 3 dias.
+- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento. Opções: **1 semana**, **2 semanas**, **30 dias**, **60 dias** ou **90 dias**.
+- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho. Depois disso, só falando com vocês. Opções: **Até a hora do horário** ou 1, 2, 3, 6, 12, 24 ou 48 horas antes.
+
+> Só dá para escolher entre essas opções. Para um prazo diferente (por exemplo, 21 dias), escolha a opção mais próxima.
 
 A mudança é salva assim que você escolhe a opção e vale para os próximos agendamentos.`,
     },

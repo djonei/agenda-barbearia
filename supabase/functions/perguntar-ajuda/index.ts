@@ -65,6 +65,7 @@ Quem pergunta é ${NOME_PERFIL[perfil]}.${artigo ? `\nA pessoa está lendo o art
 
 Regras:
 - Responda só com base no texto da ajuda abaixo. Não invente telas, botões, recursos nem regras. Se a resposta não estiver na ajuda, diga com franqueza que não encontrou isso na ajuda e sugira falar com o suporte do meunegocio.vip pelo WhatsApp.
+- Quando a ajuda lista as opções de uma configuração, só existem aquelas: nunca diga que dá para escolher um valor entre elas.
 - Se a dúvida for sobre algo que esse perfil não pode fazer, diga isso e quem pode (normalmente o dono do negócio).
 - Português do Brasil, simples e direto, como quem explica no balcão. No máximo uns 120 palavras.
 - Para passo a passo, use lista numerada ("1. "). Nomes de botões, telas e menus em **negrito**. Só use parágrafos, listas com "- " ou "1. " e **negrito**: nada de títulos, tabelas ou links.
