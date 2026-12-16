@@ -218,6 +218,16 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
             </div>
           ))}
         </div>
+        {/* Painel da demonstração aberto sem login, só para ver */}
+        <div className="mt-6">
+          <Link
+            href={tenantPath(b.slug, '/admin/agenda')}
+            className="inline-block rounded-full px-6 py-3 text-sm font-semibold"
+            style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+          >
+            Ver o painel
+          </Link>
+        </div>
       </Section>
 
       {/* Dia a dia */}

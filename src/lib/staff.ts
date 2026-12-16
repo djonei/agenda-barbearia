@@ -9,6 +9,8 @@ export interface StaffMembership {
   agenda_access: AcessoAgenda
   /** Administrador da plataforma entrando num negócio que não é dele (acesso de suporte, com poderes de dono) */
   suporte: boolean
+  /** Visitante sem login no painel de uma demonstração: vê tudo como o dono, mas nada é salvo */
+  visitante?: boolean
 }
 
 export type AcessoAgenda = 'propria' | 'ver_equipe' | 'gerenciar_equipe'
@@ -28,5 +30,10 @@ export async function getMemberships(supabase: SupabaseClient): Promise<StaffMem
 
 export async function getMembershipFor(supabase: SupabaseClient, businessId: string): Promise<StaffMembership | null> {
   const list = await getMemberships(supabase)
-  return list.find((m) => m.business_id === businessId) ?? null
+  const m = list.find((x) => x.business_id === businessId)
+  if (m) return m
+  // Sem login, numa demonstração no prazo: painel só para ver, com a visão do dono
+  const { data: visitante } = await supabase.rpc('painel_visitante', { p_business: businessId })
+  if (visitante !== true) return null
+  return { business_id: businessId, business_slug: '', role: 'owner', barber_id: null, agenda_access: 'gerenciar_equipe', suporte: false, visitante: true }
 }

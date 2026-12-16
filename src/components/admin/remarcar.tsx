@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { calculateAvailableSlots, formatDate, nowInSaoPaulo } from '@/lib/slots'
-import type { Appointment, Barber, BarberSchedule, Service, TimeSlot } from '@/lib/types'
+import { COLUNAS_AGENDAMENTO, type Appointment, type Barber, type BarberSchedule, type Service, type TimeSlot } from '@/lib/types'
 
 const paraMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 const paraHora = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
@@ -65,7 +65,7 @@ export function RemarcarModal({
       const dow = new Date(data + 'T12:00:00').getDay()
       const schedule = schedules.find((s) => s.barber_id === barberId && s.day_of_week === dow) || null
       const [apts, bloq] = await Promise.all([
-        supabase.from('appointments').select('*').eq('barber_id', barberId).eq('date', data).eq('status', 'active').is('presenca', null).neq('id', appointment.id),
+        supabase.from('appointments').select(COLUNAS_AGENDAMENTO).eq('barber_id', barberId).eq('date', data).eq('status', 'active').is('presenca', null).neq('id', appointment.id),
         supabase.from('blocked_slots').select('*').eq('barber_id', barberId).eq('date', data),
       ])
       const ausencias = bloq.data || []

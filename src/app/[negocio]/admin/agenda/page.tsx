@@ -7,10 +7,12 @@ import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
 import { formatDate, nowInSaoPaulo, formatPrice } from '@/lib/slots'
 import { DAY_NAMES_SHORT, DAY_NAMES } from '@/lib/constants'
+import { COLUNAS_AGENDAMENTO } from '@/lib/types'
 import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot } from '@/lib/types'
 import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
 import { RemarcarModal } from '@/components/admin/remarcar'
 import { AvisosPush } from '@/components/admin/avisos-push'
+import { useVisitante } from '@/components/admin/visitante'
 import { AvisoFeriado } from '@/components/admin/aviso-feriado'
 import { nomeDosServicos } from '@/lib/servicos'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
@@ -61,6 +63,7 @@ export default function AgendaPage() {
   // Acesso à agenda (definido pelo dono na página do profissional; o banco aplica a mesma regra):
   // só a própria, vê a equipe (consulta) ou gerencia a equipe. O dono sempre gerencia.
   const papel = useMeuPapel(business.id)
+  const visitante = useVisitante()
   const podeGerenciar = papel.podeGerenciar
   const pedido = useRef(0)
 
@@ -107,7 +110,7 @@ export default function AgendaPage() {
     const [aptsRes, blockedRes] = await Promise.all([
       supabase
         .from('appointments')
-        .select('*, service:services(*), barber:barbers!inner(*), client:clients(*)')
+        .select(`${COLUNAS_AGENDAMENTO}, service:services(*), barber:barbers!inner(*), client:clients(*)`)
         .eq('barber.business_id', business.id)
         .gte('date', startDate)
         .lte('date', endDate),
@@ -127,7 +130,7 @@ export default function AgendaPage() {
     }
 
     if (meuPedido !== pedido.current) return // uma busca mais nova já respondeu
-    const lista = [...((aptsRes.data || []) as Appointment[]), ...daEquipe]
+    const lista = [...((aptsRes.data || []) as unknown as Appointment[]), ...daEquipe]
     setAppointments(lista)
     if (abrirDoAviso.current) {
       const doAviso = lista.find((a) => a.id === abrirDoAviso.current)
@@ -223,7 +226,7 @@ export default function AgendaPage() {
         </h1>
         <AtalhoAjuda tela="/admin/agenda" />
       </div>
-      <AvisosPush businessId={business.id} />
+      {!visitante && <AvisosPush businessId={business.id} />}
       {!loading && papel.acesso === 'gerenciar_equipe' && (
         <AvisoFeriado
           businessId={business.id}

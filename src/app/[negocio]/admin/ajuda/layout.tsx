@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useBusiness } from '@/components/business-context'
 import { AbrirAssistente, AssistenteAjuda, IconeAssistente, type PedidoAssistente } from '@/components/admin/assistente-ajuda'
+import { useVisitante } from '@/components/admin/visitante'
 
 /**
  * Toda tela da Central de Ajuda (lista e artigos) tem o botão do assistente. Ele abre um painel por cima
@@ -11,6 +12,7 @@ import { AbrirAssistente, AssistenteAjuda, IconeAssistente, type PedidoAssistent
  */
 export default function AjudaLayout({ children }: { children: React.ReactNode }) {
   const business = useBusiness()
+  const visitante = useVisitante()
   const params = useParams<{ artigo?: string }>()
   const [aberto, setAberto] = useState(false)
   /** Montado depois da primeira abertura e mantido, para não perder a conversa ao fechar */
@@ -35,7 +37,7 @@ export default function AjudaLayout({ children }: { children: React.ReactNode })
     <AbrirAssistente.Provider value={abrir}>
       {children}
 
-      {!aberto && (
+      {!aberto && !visitante && (
         <button
           type="button"
           onClick={() => abrir()}
@@ -47,7 +49,7 @@ export default function AjudaLayout({ children }: { children: React.ReactNode })
         </button>
       )}
 
-      {montado && (
+      {montado && !visitante && (
         <div className={aberto ? 'fixed inset-0 z-50' : 'hidden'} role="dialog" aria-modal="true" aria-label="Assistente da ajuda">
           <div className="absolute inset-0 bg-black/50" onClick={() => setAberto(false)} />
           <div

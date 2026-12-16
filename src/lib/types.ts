@@ -159,3 +159,7 @@ export interface HistoricoCliente {
     passado: boolean
   }[]
 }
+
+/** Colunas do agendamento que o painel lê (sem token_cliente: o link do cliente não aparece no painel, e o visitante da demonstração nem pode lê-lo) */
+export const COLUNAS_AGENDAMENTO =
+  'id, barber_id, service_id, client_id, client_name, client_phone, date, start_time, end_time, status, created_by, cancelled_by, created_at, extras, fim_ocupado, preco, presenca, presenca_em, servicos_descricao'

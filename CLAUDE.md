@@ -121,6 +121,11 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   (`candidatosDeDominio` + `/api/dominio`, 3 livres → `admin_salvar_dominios`; Refazer logo completa se faltar) → Edge Function `gerar-logo`
   (`gpt-image-2.6-flare`, o único com fundo transparente; 2 opções) → a página corta as sobras e grava em
   `logos/<id>/logo-*.png` (`admin_salvar_logos`, usa a 1ª) → ícone (`gerar-icone`). Código: `src/lib/demo-prospect.ts`.
+- Painel das demos aberto para ver (16/12/2026): sem login, `/<slug>/admin` de negócio `demo` no prazo abre com a visão do
+  dono (`painel_visitante` / `private.visitante_da_demo`; políticas `*_demo_visitante` só para `anon`; `proxy.ts` deixa passar).
+  O app recusa as gravações no próprio `createClient` (`definirSomenteLeitura`, aviso rápido no painel); sem assistente nem avisos push.
+  `anon` lê `appointments` sem `token_cliente`: o painel usa `COLUNAS_AGENDAMENTO`, nunca `select('*')`. Botão **Ver o painel** no
+  Como funciona. O site da demo não grava agendamento (o front simula; `book_as_guest` exige negócio ativo).
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.

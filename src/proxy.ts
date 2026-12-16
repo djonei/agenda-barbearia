@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// Áreas de cada negócio que exigem login: /<negocio>/admin e /<negocio>/meus-agendamentos
+// Áreas de cada negócio que exigem login: /<negocio>/admin (menos o das demonstrações) e /<negocio>/meus-agendamentos
 const PROTECTED = /^\/([a-z0-9-]+)\/(admin|meus-agendamentos)(\/|$)/
 
 // Hosts da própria plataforma; qualquer outro é o domínio próprio de um negócio.
@@ -23,6 +23,25 @@ async function slugForDomain(host: string): Promise<string | null> {
   }
   domainCache.set(host, { slug, at: Date.now() })
   return slug
+}
+
+const demoCache = new Map<string, { aberta: boolean; at: number }>()
+
+/** Negócio em demonstração dentro do prazo: o painel dele abre sem login, só para ver (cache de 1 minuto). */
+async function demoAberta(slug: string): Promise<boolean> {
+  const hit = demoCache.get(slug)
+  if (hit && Date.now() - hit.at < 60_000) return hit.aberta
+  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/businesses?select=status,demo_expires_at&slug=eq.${encodeURIComponent(slug)}&limit=1`
+  let aberta = false
+  try {
+    const res = await fetch(url, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! } })
+    const b = res.ok ? ((await res.json()) as { status: string; demo_expires_at: string | null }[])[0] : undefined
+    aberta = !!b && b.status === 'demo' && (!b.demo_expires_at || new Date(b.demo_expires_at) > new Date())
+  } catch {
+    aberta = false
+  }
+  demoCache.set(slug, { aberta, at: Date.now() })
+  return aberta
 }
 
 export async function proxy(request: NextRequest) {
@@ -66,7 +85,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const prot = pathname.match(PROTECTED)
-  if (prot && !user) {
+  if (prot && !user && !(prot[2] === 'admin' && await demoAberta(prot[1]))) {
     const url = new URL(`/${prot[1]}/login`, request.url)
     url.searchParams.set('next', pathname + search)
     return NextResponse.redirect(url)

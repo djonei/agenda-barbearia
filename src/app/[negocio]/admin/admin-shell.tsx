@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, definirSomenteLeitura, EVENTO_DEMO_BLOQUEADO, MSG_DEMO_BLOQUEADO } from '@/lib/supabase/client'
 import { useBusiness, useTenantHref } from '@/components/business-context'
 import BusinessLogo from '@/components/business-logo'
 import { BotaoTema } from '@/components/tema-painel'
+import { VisitanteContext } from '@/components/admin/visitante'
 
 export interface AdminUser {
   name: string
@@ -17,6 +18,8 @@ export interface AdminUser {
   suporte?: boolean
   /** Esconde Relatórios (recepção) */
   semRelatorios?: boolean
+  /** Visitante sem login no painel de uma demonstração: vê tudo, nada é salvo */
+  visitante?: boolean
 }
 
 interface Props {
@@ -82,6 +85,21 @@ export default function AdminShell({ me, children }: Props) {
   }
   const grupoDoPainel = nav.find((e) => ehGrupo(e) && e.grupo === painel) as Extract<EntradaNav, { grupo: string }> | undefined
 
+  // Demonstração aberta: gravações recusadas no próprio app, com um aviso rápido quando alguém tenta salvar
+  const [avisoDemo, setAvisoDemo] = useState(false)
+  useEffect(() => {
+    definirSomenteLeitura(!!me.visitante)
+    if (!me.visitante) return
+    let t: ReturnType<typeof setTimeout> | undefined
+    const mostrar = () => {
+      setAvisoDemo(true)
+      clearTimeout(t)
+      t = setTimeout(() => setAvisoDemo(false), 4000)
+    }
+    window.addEventListener(EVENTO_DEMO_BLOQUEADO, mostrar)
+    return () => { window.removeEventListener(EVENTO_DEMO_BLOQUEADO, mostrar); clearTimeout(t) }
+  }, [me.visitante])
+
   async function handleLogout() {
     await supabase.auth.signOut()
     window.location.href = tenantHref('/login')
@@ -142,7 +160,7 @@ export default function AdminShell({ me, children }: Props) {
 
         {/* Barber info + logout */}
         <div className="p-4" style={{ borderTop: '1px solid var(--color-border)' }}>
-          <div className="flex items-center gap-3 mb-3">
+          {!me.visitante && <div className="flex items-center gap-3 mb-3">
             <div
               className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 overflow-hidden"
               style={{ border: '2px solid var(--color-primary)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-accent)' }}
@@ -162,7 +180,7 @@ export default function AdminShell({ me, children }: Props) {
               </p>
               {me.suporte && <SeloSuporte />}
             </div>
-          </div>
+          </div>}
           <div className="flex gap-2">
             <BotaoTema
               className="px-2.5 py-2 rounded-lg flex items-center justify-center transition-colors"
@@ -177,13 +195,15 @@ export default function AdminShell({ me, children }: Props) {
             >
               Ver site
             </Link>
-            <button
-              onClick={handleLogout}
-              className="flex-1 text-xs py-2 rounded-lg transition-colors"
-              style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
-            >
-              Sair
-            </button>
+            {!me.visitante && (
+              <button
+                onClick={handleLogout}
+                className="flex-1 text-xs py-2 rounded-lg transition-colors"
+                style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
+              >
+                Sair
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -195,7 +215,7 @@ export default function AdminShell({ me, children }: Props) {
           className="md:hidden sticky top-[var(--faixa-demo,0px)] z-10 px-4 py-3 flex items-center justify-between"
           style={{ backgroundColor: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          {me.visitante ? <span /> : <div className="flex items-center gap-2 min-w-0">
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 overflow-hidden"
               style={{ border: '2px solid var(--color-primary)', backgroundColor: 'var(--color-surface-2)', color: 'var(--color-accent)' }}
@@ -210,7 +230,7 @@ export default function AdminShell({ me, children }: Props) {
               {me.name}
             </span>
             {me.suporte && <SeloSuporte />}
-          </div>
+          </div>}
           <div className="flex items-center gap-2">
             <Link
               href={ajuda.href}
@@ -233,18 +253,40 @@ export default function AdminShell({ me, children }: Props) {
             >
               Ver site
             </Link>
-            <button
-              onClick={handleLogout}
-              className="text-xs px-3 py-1.5 rounded-lg"
-              style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
-            >
-              Sair
-            </button>
+            {!me.visitante && (
+              <button
+                onClick={handleLogout}
+                className="text-xs px-3 py-1.5 rounded-lg"
+                style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}
+              >
+                Sair
+              </button>
+            )}
           </div>
         </header>
 
-        {children}
+        {me.visitante && (
+          <div
+            className="px-4 py-2.5 text-sm text-center"
+            style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface))', color: 'var(--color-text)', borderBottom: '1px solid var(--color-border)' }}
+          >
+            <strong>Painel de demonstração:</strong> navegue à vontade. Nada do que você mudar é salvo.
+          </div>
+        )}
+        <VisitanteContext.Provider value={!!me.visitante}>
+          {children}
+        </VisitanteContext.Provider>
       </div>
+
+      {avisoDemo && (
+        <div
+          role="status"
+          className="fixed z-50 left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 px-4 py-3 rounded-xl text-sm font-medium shadow-lg max-w-[90vw] text-center"
+          style={{ backgroundColor: 'var(--color-text)', color: 'var(--color-bg)' }}
+        >
+          {MSG_DEMO_BLOQUEADO}
+        </div>
+      )}
 
       {/* Celular: painel do grupo, sobe de baixo */}
       {grupoDoPainel && (
