@@ -78,14 +78,14 @@ export default function Painel({
     return c
   }, [ativos])
   const porEtapa = useMemo(() => {
-    const c: Record<EtapaDemo, number> = { sem_ficha: 0, pronto: 0, revisao: 0 }
+    const c: Record<EtapaDemo, number> = { sem_ficha: 0, pedida: 0, pronto: 0, revisao: 0 }
     ativos.forEach((p) => {
       const e = etapaDemo(p)
       if (e) c[e]++
     })
     return c
   }, [ativos])
-  const etapasDoFiltro: EtapaDemo[] = filtro === 'novo' ? ['sem_ficha', 'pronto'] : filtro === 'demo_criada' ? ['revisao'] : []
+  const etapasDoFiltro: EtapaDemo[] = filtro === 'novo' ? ['sem_ficha', 'pedida', 'pronto'] : filtro === 'demo_criada' ? ['revisao'] : []
   const andamento = EM_ANDAMENTO.reduce((s, f) => s + contagem[f], 0)
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
   const abriram = ativos.filter((p) => visitasDe(p)).length
@@ -442,6 +442,14 @@ function Cartao({
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
+          {etapa === 'sem_ficha' && !p.excluido_em && (
+            <button
+              onClick={() => atualizar({ ficha_pedida_em: new Date().toISOString() })}
+              className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white"
+            >
+              Pedir ficha
+            </button>
+          )}
           {etapa === 'pronto' && !p.excluido_em && (
             <button
               onClick={criarDemo}

@@ -72,27 +72,37 @@ export interface Prospect {
   robo_pausado: boolean
   /** Quando a ficha da demo foi conferida (Instagram); nulo = sem ficha pronta. */
   ficha_pronta: string | null
+  /** Pedido de ficha na fila da skill revisar-prospect; nulo = sem pedido. */
+  ficha_pedida_em: string | null
   /** Demonstração criada (nome limpo do negócio). */
   business?: { id: string; name: string } | null
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, ficha_pronta:demo_ficha->>conferida_em, business:businesses(id, name)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, business:businesses(id, name)'
 
 /**
- * Etapa da demo: sem ficha → pronto para demo (botão Gerar demo) → aguardando revisão (demo criada, robô pausado;
- * Liberar para o robô). A ficha é montada numa sessão com o Claude (Google + Instagram).
+ * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando
+ * revisão (demo criada, robô pausado; Liberar para o robô). A ficha é montada pela skill revisar-prospect, numa
+ * sessão do Claude no PC do dono (Google + Instagram). Concorrente não ganha ficha.
  */
-export type EtapaDemo = 'sem_ficha' | 'pronto' | 'revisao'
+export type EtapaDemo = 'sem_ficha' | 'pedida' | 'pronto' | 'revisao'
 
 export const ETAPAS: Record<EtapaDemo, { label: string; cor: string; fundo: string }> = {
   sem_ficha: { label: 'Sem ficha', cor: '#57534e', fundo: '#f0eeeb' },
+  pedida: { label: 'Ficha pedida', cor: '#1d4ed8', fundo: '#e3ebff' },
   pronto: { label: 'Pronto para demo', cor: '#047857', fundo: '#dcf5ea' },
   revisao: { label: 'Aguardando revisão', cor: '#b45309', fundo: '#fdf1dc' },
 }
 
-export function etapaDemo(p: Pick<Prospect, 'status' | 'ficha_pronta' | 'robo_pausado' | 'demo_slug'>): EtapaDemo | null {
-  if (p.status === 'novo' && !p.demo_slug) return p.ficha_pronta ? 'pronto' : 'sem_ficha'
+export function etapaDemo(
+  p: Pick<Prospect, 'status' | 'ficha_pronta' | 'ficha_pedida_em' | 'robo_pausado' | 'demo_slug' | 'website_kind'>
+): EtapaDemo | null {
+  if (p.status === 'novo' && !p.demo_slug) {
+    if (p.ficha_pronta) return 'pronto'
+    if (p.website_kind === 'concorrente') return null
+    return p.ficha_pedida_em ? 'pedida' : 'sem_ficha'
+  }
   if (p.status === 'demo_criada' && p.robo_pausado) return 'revisao'
   return null
 }

@@ -114,7 +114,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   do Instagram no Chrome do dono (só ler, devagar): cores, descrição da logo real (`logo.referencia`) e link da bio.
   Quem já usa sistema de agendamento (App Barber, CashBarber, Trinks etc., no site do Google ou no link da bio) vira
   `website_kind='concorrente'` e não ganha ficha; quem atende só por ordem de chegada sai da prospecção.
-  Ficha pronta = tem `conferida_em`. Etapas na tela: Sem ficha → Pronto para demo (botão Gerar demo) →
+  Ficha pronta = tem `conferida_em`. Etapas na tela: Sem ficha (botão Pedir ficha → `ficha_pedida_em`) →
+  Ficha pedida (fila atendida pela skill `revisar-prospect`, numa sessão no PC do dono) → Pronto para demo (botão Gerar demo) →
   Aguardando revisão (`demo_criada` + `robo_pausado`; botões Liberar para o robô e Refazer logo).
   Gerar demo: `admin_criar_demo` (negócio, profissionais, catálogo, horários) → Edge Function `gerar-logo`
   (`gpt-image-2.6-flare`, o único com fundo transparente; 2 opções) → a página corta as sobras e grava em
