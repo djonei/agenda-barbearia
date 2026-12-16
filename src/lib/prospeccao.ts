@@ -75,11 +75,11 @@ export interface Prospect {
   /** Pedido de ficha na fila da skill revisar-prospect; nulo = sem pedido. */
   ficha_pedida_em: string | null
   /** Demonstração criada (nome limpo do negócio). */
-  business?: { id: string; name: string } | null
+  business?: { id: string; name: string; status: string } | null
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, business:businesses(id, name)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, business:businesses(id, name, status)'
 
 /**
  * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando

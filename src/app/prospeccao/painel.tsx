@@ -31,6 +31,7 @@ import {
 } from '@/lib/prospeccao'
 import RegistroDeVisitas from '@/components/registro-visitas'
 import { MenuAdmin } from '@/components/admin-plataforma'
+import { VirarCliente } from './virar-cliente'
 
 type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | 'excluidos' | Fase
 
@@ -347,6 +348,8 @@ function Cartao({
   const [notas, setNotas] = useState(p.notes ?? '')
   const [salvouNotas, setSalvouNotas] = useState(false)
   const [perguntarEnvio, setPerguntarEnvio] = useState(false)
+  // Cliente com demo: o modal dá o acesso da dona e tira o site da demonstração
+  const [virando, setVirando] = useState(false)
 
   const fase = FASE[p.status]
   const tel = telefone(p.phone)
@@ -441,6 +444,10 @@ function Cartao({
             value={p.status}
             onChange={(e) => {
               const s = e.target.value as Fase
+              if (s === 'cliente' && p.business?.status === 'demo') {
+                setVirando(true)
+                return
+              }
               mudarFase(p, s).then((ok) => {
                 if (ok && aberto) carregarEventos()
               })
@@ -560,6 +567,16 @@ function Cartao({
           </button>
         </div>
 
+        {virando && (
+          <VirarCliente
+            p={p}
+            aoFechar={() => setVirando(false)}
+            aoConcluir={() => {
+              recarregar(p.id)
+              if (aberto) carregarEventos()
+            }}
+          />
+        )}
         {perguntarEnvio && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2.5 text-sm text-indigo-900">
             <span className="mr-auto">Enviou a mensagem?</span>
