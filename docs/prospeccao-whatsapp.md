@@ -10,7 +10,7 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 
 ## Limites
 
-- Primeiras mensagens: no máximo 10 por dia, com pelo menos 10 minutos entre uma e outra.
+- Primeiras mensagens: no máximo 5 por dia (`LIMITE_DIA` no `.env`), com 12 a 30 minutos entre uma e outra. Subir para 10 só depois de uma semana de conversas revisadas.
 - Horário das primeiras mensagens e dos acompanhamentos: segunda a sexta, 9h às 18h; sábado, 9h às 12h. Nada em domingo e feriado.
 - Quem respondeu recebe resposta na hora, todos os dias, das 8h às 21h (o robô controla isso). Nunca deixar de responder alegando horário.
 - Sem resposta: até 2 acompanhamentos (3 e 7 dias depois da primeira mensagem). Depois disso, fase "Perdido", motivo "Não respondeu".
