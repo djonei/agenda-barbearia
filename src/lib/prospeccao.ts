@@ -100,13 +100,13 @@ export function mensagemInicial(p: Prospect) {
   const quem = p.category === 'barbearia' ? 'o barbeiro' : 'a profissional'
   const elogio =
     nota && p.reviews
-      ? `Vi no Google que vocês têm nota ${nota} com ${p.reviews} avaliações, das melhores de Brusque. `
+      ? `Vi no Google que vocês têm nota ${nota} com ${p.reviews} avaliações, das melhores da cidade. `
       : `Vi o trabalho de vocês no Google e gostei muito. `
   return (
-    `Oi, tudo bem? ${elogio}` +
+    `Oi, tudo bem? Meu nome é Djonei, sou aqui de Brusque mesmo e trabalho com sites e aplicativos. ${elogio}` +
     `Montei uma demonstração de como ficaria um site de agendamento com o nome de vocês, onde o cliente escolhe ${quem} e marca o horário sozinho pelo celular: ` +
     `${SITE_URL.replace(/^https:\/\//, '')}/${p.demo_slug}\n\n` +
-    'É só uma demonstração, nada foi publicado em nome de vocês. Posso te mostrar como funciona?'
+    'É só uma demonstração, nada foi publicado em nome de vocês. Quando tiver um tempinho, dá uma olhada e me conta o que achou?'
   )
 }
 
