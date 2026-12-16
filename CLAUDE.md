@@ -93,6 +93,10 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   3 opções em `logos/<id>/icone-*.png` → `icone_opcoes`, escolhe uma (tema escuro → fundo escuro; claro → fundo na cor).
   O dono troca em Meu site → Ícone do app ou envia o próprio (quadrado, mín. 512 px; `src/lib/icone-app.ts`).
   O teste do banco (`scripts/testar-banco.sh`) precisa de jq e da credencial da Management API (só nas sessões na nuvem).
+- Assistente da ajuda (painel → Ajuda → "Pergunte ao assistente"): Edge Function `perguntar-ajuda` (OpenAI `gpt-5-mini`,
+  mesmo segredo `OPENAI_API_KEY`), responde só com o texto de `/api/ajuda?perfil=` (artigos filtrados por perfil, `src/lib/ajuda/texto-ia.ts`).
+  `ajuda_ia_registrar` confere acesso, define o perfil e limita 30 perguntas/pessoa/dia; perguntas e respostas em `private.ajuda_ia_perguntas`.
+  Próximo passo combinado: ações com confirmação (tool use) dentro do assistente, começando por comissão.
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.
