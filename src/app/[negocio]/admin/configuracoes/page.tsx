@@ -46,12 +46,12 @@ export default function MeuSitePage() {
         </div>
       ) : dono ? (
         <>
+          <ModoAgendamento />
+          <RegrasAgendamento />
           <LogoDoSite />
           <IconeDoApp />
           <QrCodeDoSite />
           <CapaDoSite />
-          <ModoAgendamento />
-          <RegrasAgendamento />
         </>
       ) : (
         <p className="rounded-xl p-6 text-center text-sm" style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-gray)' }}>

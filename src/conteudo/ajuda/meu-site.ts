@@ -3,12 +3,35 @@ import type { ArtigoAjuda } from '@/lib/ajuda/tipos'
 export const meuSite: ArtigoAjuda = {
   slug: 'meu-site',
   titulo: 'Meu site',
-  resumo: 'A logo, o ícone do app, o QR code e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
+  resumo: 'Como o cliente confirma o horário, as regras para marcar e cancelar pelo site, e a logo, o ícone do app, o QR code e a capa da sua página.',
   tela: '/admin/configuracoes',
   video: { id: 'H8Hd-a_tFkI', titulo: 'Regras de agendamento' },
   perfis: ['dono'],
   palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial', 'qrcode', 'qr', 'código qr'],
   secoes: [
+    {
+      id: 'confirmar',
+      titulo: 'Como o cliente confirma o horário',
+      texto: `
+- **Só nome e telefone**: o cliente escolhe o horário e informa o nome e o telefone. É o jeito mais rápido e o que menos faz o cliente desistir.
+- **Com conta (Google ou e-mail e senha)**: o cliente entra com a conta Google ou cria uma senha. Com conta, ele pode ver e cancelar os próprios horários pelo site.
+
+Marque uma ou as duas. Com as duas, o cliente escolhe na hora de confirmar. Pelo menos uma precisa ficar marcada: para desmarcar a única, marque a outra antes.`,
+    },
+    {
+      id: 'regras',
+      titulo: 'Regras de agendamento',
+      texto: `
+Valem para o que o cliente faz **pelo site**. Pelo painel, a equipe marca, remarca e cancela a qualquer hora.
+
+- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar, em minutos, horas ou dias (até 7 dias). Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia. Use **0** para sem antecedência.
+- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento, de 1 a 365 dias. Exemplo: com 21 dias, o cliente só vê horários das próximas 3 semanas.
+- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho, em horas ou dias (até 7 dias). Depois disso, só falando com vocês. Use **0** para até a hora do horário.
+
+Digite o número, escolha a unidade e toque em **Salvar**. Embaixo de cada campo aparece como a regra fica para o cliente.
+
+A mudança vale para os próximos agendamentos.`,
+    },
     {
       id: 'logo',
       titulo: 'Logo',
@@ -59,29 +82,6 @@ Embaixo do QR aparece o endereço que ele abre. Se o seu negócio tem domínio p
 Se o seu site usa uma foto própria, ela aparece primeiro, marcada como **Sua foto**.`,
     },
     {
-      id: 'confirmar',
-      titulo: 'Como o cliente confirma o horário',
-      texto: `
-- **Só nome e telefone**: o cliente escolhe o horário e informa o nome e o telefone. É o jeito mais rápido e o que menos faz o cliente desistir.
-- **Com conta (Google ou e-mail e senha)**: o cliente entra com a conta Google ou cria uma senha. Com conta, ele pode ver e cancelar os próprios horários pelo site.
-
-Marque uma ou as duas. Com as duas, o cliente escolhe na hora de confirmar. Pelo menos uma precisa ficar marcada: para desmarcar a única, marque a outra antes.`,
-    },
-    {
-      id: 'regras',
-      titulo: 'Regras de agendamento',
-      texto: `
-Valem para o que o cliente faz **pelo site**. Pelo painel, a equipe marca, remarca e cancela a qualquer hora.
-
-- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar, em minutos, horas ou dias (até 7 dias). Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia. Use **0** para sem antecedência.
-- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento, de 1 a 365 dias. Exemplo: com 21 dias, o cliente só vê horários das próximas 3 semanas.
-- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho, em horas ou dias (até 7 dias). Depois disso, só falando com vocês. Use **0** para até a hora do horário.
-
-Digite o número, escolha a unidade e toque em **Salvar**. Embaixo de cada campo aparece como a regra fica para o cliente.
-
-A mudança vale para os próximos agendamentos.`,
-    },
-    {
       id: 'outras-telas',
       titulo: 'O que fica em outras telas',
       texto: `
@@ -93,16 +93,16 @@ Só o dono muda as configurações do site.`,
     },
   ],
   perguntas: [
-    { pergunta: 'Como troco a logo do meu negócio?', resposta: 'Em Logo, toque em Enviar logo e escolha a imagem. Prefira PNG com fundo transparente.', secao: 'logo' },
-    { pergunta: 'Como troco o ícone que aparece no celular?', resposta: 'Em Ícone do app, toque no ícone que quiser ou em Enviar ícone.', secao: 'icone' },
-    { pergunta: 'Troquei o ícone e o celular continua com o antigo. Por quê?', resposta: 'No iPhone, apague o atalho e salve o site de novo. No Android, a troca pode levar alguns dias.', secao: 'icone' },
-    { pergunta: 'Onde pego o QR code do meu site?', resposta: 'Em QR code do site, toque em Baixar QR code e imprima a imagem.', secao: 'qr-code' },
-    { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
     { pergunta: 'Como faço o cliente marcar sem criar conta?', resposta: 'Em Como o cliente confirma o horário, deixe marcado Só nome e telefone.', secao: 'confirmar' },
     { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, digite a Antecedência mínima (por exemplo, 2 horas) e toque em Salvar.', secao: 'regras' },
     { pergunta: 'Como abro a agenda para mais dias à frente?', resposta: 'Em Regras de agendamento, digite em Agenda aberta até quantos dias à frente o cliente pode marcar (de 1 a 365) e toque em Salvar.', secao: 'regras' },
     { pergunta: 'Posso limitar o agendamento a 21 dias?', resposta: 'Sim. Em Regras de agendamento, digite 21 em Agenda aberta até e toque em Salvar.', secao: 'regras' },
     { pergunta: 'Qual é o prazo para o cliente cancelar sozinho pelo site?', resposta: 'Até o prazo escolhido em Cliente cancela ou remarca até. Depois, só falando com vocês.', secao: 'regras' },
+    { pergunta: 'Como troco a logo do meu negócio?', resposta: 'Em Logo, toque em Enviar logo e escolha a imagem. Prefira PNG com fundo transparente.', secao: 'logo' },
+    { pergunta: 'Como troco o ícone que aparece no celular?', resposta: 'Em Ícone do app, toque no ícone que quiser ou em Enviar ícone.', secao: 'icone' },
+    { pergunta: 'Troquei o ícone e o celular continua com o antigo. Por quê?', resposta: 'No iPhone, apague o atalho e salve o site de novo. No Android, a troca pode levar alguns dias.', secao: 'icone' },
+    { pergunta: 'Onde pego o QR code do meu site?', resposta: 'Em QR code do site, toque em Baixar QR code e imprima a imagem.', secao: 'qr-code' },
+    { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
     { pergunta: 'Onde mudo os horários de atendimento?', resposta: 'Em Equipe, no lápis de cada pessoa.', secao: 'outras-telas' },
   ],
 }
