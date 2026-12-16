@@ -47,7 +47,7 @@ export function cssTemaAdmin(b: Pick<Business, 'theme' | 'accent_color'>): strin
     const neutras = Object.fromEntries(Object.entries(p).map(([k, v]) => [`--color-${k}`, v]))
     return `${escopo}{` + vars({
       ...neutras,
-      // No tema oposto ao do negócio, o destaque é ajustado para continuar legível e a logo ganha uma faixa na cor original.
+      // No tema oposto ao do negócio, o destaque é ajustado para continuar legível e a logo em imagem ganha um cartão na cor original.
       '--color-accent': t === marca ? b.accent_color : legivelSobre(b.accent_color, p.bg),
       '--logo-fundo': t === marca ? 'transparent' : PALETTES[marca].bg,
       'color-scheme': t,

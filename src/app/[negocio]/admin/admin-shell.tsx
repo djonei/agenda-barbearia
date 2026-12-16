@@ -95,9 +95,15 @@ export default function AdminShell({ me, children }: Props) {
         style={{ backgroundColor: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}
       >
         {/* Logo */}
-        {/* Logo enviada tem cores fixas: no tema oposto ao do site ganha a faixa na cor original. A gerada segue o tema do painel. */}
-        <div className="p-5 flex items-center justify-center" style={{ borderBottom: '1px solid var(--color-border)', backgroundColor: business.logo_url ? 'var(--logo-fundo, transparent)' : undefined }}>
-          <BusinessLogo size="sm" />
+        {/* Logo em imagem tem cores fixas: no tema oposto ao do site fica num cartão arredondado na cor original
+            (no mesmo tema o cartão é transparente). A logo gerada pelo site segue o tema do painel. */}
+        <div className="px-4 pt-5 pb-4 flex items-center justify-center" style={{ borderBottom: '1px solid var(--color-border)' }}>
+          <div
+            className={business.logo_url ? 'rounded-2xl px-4 py-3 flex items-center justify-center' : 'flex items-center justify-center'}
+            style={business.logo_url ? { backgroundColor: 'var(--logo-fundo, transparent)' } : undefined}
+          >
+            <BusinessLogo size="sm" />
+          </div>
         </div>
 
         {/* Nav */}
