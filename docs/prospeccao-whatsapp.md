@@ -87,7 +87,7 @@ Vale para quem já usa outro aplicativo e para qualquer "não" educado no começ
 - Responder uma única vez, sem insistir e sem pergunta no final: agradecer, dar uma informação que combine com o motivo dela e deixar a porta aberta.
 - Já usa outro aplicativo: comparar pelo preço, sem falar mal do outro. Exemplo: "Entendi! O Trinks é bem completo. Só pra você ter como comparação: aqui é pago uma vez por ano, a partir de R$ 297, sem mensalidade. Se um dia quiser trocar, fico à disposição!"
 - Outro motivo: usar a vantagem que mais combina com o que a pessoa disse, ou o preço, no mesmo formato.
-- Se a pessoa não responder ou recusar de novo: encerrar. Fase "Perdido" com o motivo ("Já usa outro sistema", "Sem interesse", "Prefere só o WhatsApp"...), sem retomadas.
+- Já nessa resposta, marcar a fase "Perdido" com o motivo ("Já usa outro sistema", "Sem interesse", "Prefere só o WhatsApp"...). Assim não há retomadas. Se a pessoa voltar a escrever depois, o robô não responde: avisa o Djonei, que assume.
 - Não vale para pedido para parar, irritação ou motivo definitivo: nesses, encerrar na hora (ver "Limites").
 
 ## Fechamento
