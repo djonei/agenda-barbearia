@@ -48,6 +48,9 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - Explicação completa, com preços e perguntas comuns: meunegocio.vip/[slug]/como-funciona
 - Os nomes de profissionais, os serviços e os preços da demonstração são exemplos, montados a partir do que é público no Google (nome do negócio, endereço, avaliações). No site de verdade, o próprio dono cadastra a equipe, os serviços, os preços e os horários, e muda quando quiser.
 - A logo da demonstração foi criada só para o exemplo, porque não temos a do negócio. No site de verdade entra a logo do próprio negócio: o dono envia a dele pelo painel e troca quando quiser.
+- O endereço com o nome do negócio (www.nomedonegocio.com.br) está incluso no plano, sem custo extra. O Djonei registra e cuida de tudo, e o nome fica reservado enquanto o plano estiver ativo.
+- Na página da explicação (/como-funciona) há 3 nomes já consultados e livres, e um campo para consultar outro. A pessoa escolhe um deles e avisa.
+- Até o endereço próprio ficar pronto, o site funciona em meunegocio.vip/[slug].
 - De onde veio o número: do perfil do negócio no Google, junto com o endereço e as avaliações.
 - Se a pessoa desconfiar de golpe: o link é só uma página para ver, que não pede dado nenhum nem pagamento. Quem é o Djonei: meunegocio.vip/quem-faz
 - Nada foi publicado nem divulgado em nome do negócio: a demonstração só é vista por quem recebe o link.
@@ -111,7 +114,8 @@ Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sob
 
 
 - Desconto pedido de novo depois da resposta da seção "Pedido de desconto"; parcelamento diferente de 50% + 50%, mensalidade ou qualquer outra condição diferente da tabela.
-- Prazo de entrega, contrato, nota fiscal, domínio próprio.
+- Prazo de entrega (inclusive de quando o endereço próprio fica pronto), contrato, nota fiscal.
+- Endereço que a pessoa já tem registrado em outro lugar, ou terminação diferente de .com.br.
 - Funcionalidade que não está descrita acima.
 - Pedido de reunião ou visita (propor horário só depois que o Djonei confirmar).
 - Áudio: o robô não ouve. Toda mensagem de áudio passa a conversa para o Djonei na hora (o próprio robô faz isso, sem responder nada).
