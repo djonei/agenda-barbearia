@@ -129,7 +129,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Virar cliente (16/12/2026): na Prospecção, escolher **Cliente** num cartão com demo abre o modal (`src/app/prospeccao/virar-cliente.tsx`)
   → `admin_virar_cliente`: e-mail da dona vira `business_staff` owner (ligada a um profissional da demo, ou outra pessoa que
   atende — entra na equipe com os serviços e os horários do 1º profissional — ou só administra), `staff_limit`, domínio
-  opcional, `business_accounts`, negócio `active` sem prazo e cartão `cliente` com robô parado. No fim, mensagem pronta para a dona.
+  opcional (vai para `dominio_escolhido`: só vira `custom_domain` quando funcionar), `business_accounts`, negócio `active` sem prazo
+  e cartão `cliente` com robô parado. No fim, mensagem pronta para a dona.
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.
