@@ -43,6 +43,8 @@ let proximaPrimeira = 0
 
 // ---------- WhatsApp ----------
 
+const AUDIO = '[mandou um áudio]'
+
 function textoDa(msg) {
   const m = msg.message ?? {}
   const t =
@@ -54,7 +56,7 @@ function textoDa(msg) {
     m.ephemeralMessage?.message?.conversation ??
     m.ephemeralMessage?.message?.extendedTextMessage?.text
   if (t) return t
-  if (m.audioMessage) return '[mandou um áudio]'
+  if (m.audioMessage) return AUDIO
   if (m.imageMessage) return '[mandou uma imagem]'
   if (m.videoMessage) return '[mandou um vídeo]'
   if (m.stickerMessage) return '[mandou uma figurinha]'
@@ -174,6 +176,16 @@ async function tratarMensagem(msg) {
   log(`${p.name} escreveu: ${texto.slice(0, 80)}`)
   if (p.robo_pausado || p.status === 'cliente' || p.status === 'perdido') {
     await avisarDjonei(`${p.business?.name ?? p.name} escreveu (conversa com você, robô não responde):\n"${texto.slice(0, 300)}"`)
+    return
+  }
+  // Áudio: o robô não ouve, então a conversa passa sempre para o Djonei
+  if (texto === AUDIO) {
+    const nome = p.business?.name ?? p.name
+    await banco.atualizar(p.id, { robo_pausado: true, notes: banco.anotar(p, 'mandou áudio; passou para o Djonei') })
+    log(`${p.name}: mandou áudio, passou para você.`)
+    await avisarDjonei(
+      `${nome} mandou um áudio. Pausei o robô nessa conversa: ouça e responda pelo celular.\n\nPara o robô voltar a responder: escreva aqui "retomar ${nome.split(' ')[0].toLowerCase()}".`,
+    )
   }
 }
 

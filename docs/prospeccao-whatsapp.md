@@ -56,6 +56,7 @@ Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sob
 - Prazo de entrega, contrato, nota fiscal, domínio próprio.
 - Funcionalidade que não está descrita acima.
 - Pedido de reunião ou visita (propor horário só depois que o Djonei confirmar).
+- Áudio: o robô não ouve. Toda mensagem de áudio passa a conversa para o Djonei na hora (o próprio robô faz isso, sem responder nada).
 - Reclamação, irritação ou qualquer dúvida sobre o que responder.
 
 ## Registro no painel
