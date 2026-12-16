@@ -58,7 +58,7 @@ export function abrirJanela() {
 }
 
 /**
- * @param {{ estado: () => object, enviar: (id: string, texto: string) => Promise<void>, pausar: (id: string, pausado: boolean) => Promise<void> }} robo
+ * @param {{ estado: () => object, enviar: (id: string, texto: string) => Promise<void>, pausar: (id: string, pausado: boolean) => Promise<void>, ligar: (ligado: boolean) => void }} robo
  */
 export function iniciarPainel(robo) {
   return new Promise((resolve, reject) => {
@@ -112,6 +112,11 @@ export function iniciarPainel(robo) {
         if (req.method === 'POST' && url.pathname === '/api/robo') {
           const { id, pausado } = await lerCorpo(req)
           await robo.pausar(id, !!pausado)
+          return json(res, 200, { ok: true })
+        }
+        if (req.method === 'POST' && url.pathname === '/api/ligado') {
+          const { ligado } = await lerCorpo(req)
+          robo.ligar(!!ligado)
           return json(res, 200, { ok: true })
         }
         json(res, 404, { erro: 'não encontrado' })

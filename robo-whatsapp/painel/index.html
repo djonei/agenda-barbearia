@@ -22,6 +22,14 @@
   .status i { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; }
   .status.ok i { background: var(--verde); }
   .status.qr i { background: var(--ambar); }
+  .direita { display: flex; align-items: center; gap: 8px; }
+  .chave { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid var(--verde); background: var(--verde-suave); color: var(--verde-escuro); }
+  .chave[hidden] { display: none; }
+  .chave .trilho { width: 30px; height: 18px; border-radius: 999px; background: var(--verde); position: relative; transition: background .15s; }
+  .chave .trilho::after { content: ''; position: absolute; top: 2px; left: 14px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .chave.off { border-color: #f2cf96; background: var(--ambar-suave); color: var(--ambar); }
+  .chave.off .trilho { background: #d6c4a8; }
+  .chave.off .trilho::after { left: 2px; }
   .corpo { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
   /* Lista */
   .lista { display: flex; flex-direction: column; border-right: 1px solid var(--linha); background: #fff; min-height: 0; }
@@ -88,7 +96,10 @@
 <body>
   <header class="topo">
     <div class="marca">meunegocio<span>.vip</span><small>Conversas de prospecção</small></div>
-    <div id="status" class="status"><i></i><span>Conectando…</span></div>
+    <div class="direita">
+      <button id="chave" class="chave" type="button" role="switch" aria-checked="true" hidden><span class="trilho"></span><span id="chave-texto"></span></button>
+      <div id="status" class="status"><i></i><span>Conectando…</span></div>
+    </div>
   </header>
   <div class="corpo">
     <aside class="lista">
@@ -156,11 +167,29 @@ async function carregarEstado() {
       : e.qr ? 'Aguardando leitura do QR code' : 'Desconectado, tentando reconectar…'
     $('modal').hidden = !e.qr
     if (e.qr) $('qr').src = e.qr
+    desenharChave(e.ligado)
   } catch {
+    $('chave').hidden = true
     const s = $('status')
     s.className = 'status'
     s.querySelector('span').textContent = 'Robô desligado'
   }
+}
+
+function desenharChave(ligado) {
+  const c = $('chave')
+  c.hidden = false
+  c.disabled = false
+  c.dataset.ligado = ligado ? '1' : ''
+  c.classList.toggle('off', !ligado)
+  c.setAttribute('aria-checked', String(!!ligado))
+  $('chave-texto').textContent = ligado ? 'Robô ligado' : 'Robô desligado'
+}
+$('chave').onclick = async () => {
+  const c = $('chave')
+  c.disabled = true
+  try { await api('/api/ligado', { ligado: !c.dataset.ligado }) } catch (e) { alert(e.message) }
+  carregarEstado()
 }
 
 function desenharLista() {

@@ -20,6 +20,17 @@ import { esperar, hoje, horarioComercial, horarioDeResposta, log, somarDias } fr
 import { abrirJanela, iniciarPainel, notificar } from './painel.js'
 
 const SESSAO = path.join(PASTA, '.sessao-whatsapp')
+/** Chave da janela: desligado, o robô não envia nada (fica guardado neste computador e vale ao religar). */
+const ARQUIVO_LIGADO = path.join(PASTA, '.estado-robo.json')
+
+function lerLigado() {
+  try {
+    return JSON.parse(fs.readFileSync(ARQUIVO_LIGADO, 'utf8')).ligado !== false
+  } catch {
+    return true
+  }
+}
+let ligado = lerLigado()
 
 let sock = null
 let meuJid = null
@@ -182,6 +193,12 @@ async function tratarMensagem(msg) {
   await banco.salvarMensagem({ prospectId: p.id, direcao: 'in', autor: 'cliente', texto, waId: chave.id })
   ultimaRecebida.set(p.id, chave)
   log(`${p.name} escreveu: ${texto.slice(0, 80)}`)
+  // Robô desligado na janela: a conversa passa para o Djonei, para não ser respondida ao religar
+  if (!ligado && !p.robo_pausado && p.status !== 'cliente' && p.status !== 'perdido') {
+    await banco.atualizar(p.id, { robo_pausado: true })
+    p.robo_pausado = true
+    log(`${p.name}: escreveu com o robô desligado, passou para você.`)
+  }
   if (p.robo_pausado || p.status === 'cliente' || p.status === 'perdido') {
     await avisarDjonei(`${p.business?.name ?? p.name} escreveu (conversa com você, robô não responde):\n"${texto.slice(0, 300)}"`)
     return
@@ -220,7 +237,7 @@ async function comando(texto) {
 // ---------- Ciclo: responder, primeiras mensagens, acompanhamentos ----------
 
 async function ciclo() {
-  if (ocupado || !sock || !conectado) return
+  if (!ligado || ocupado || !sock || !conectado) return
   ocupado = true
   try {
     await responderPendentes()
@@ -555,7 +572,13 @@ async function enviarComoDjonei(id, texto) {
 }
 
 const robo = {
-  estado: () => ({ conectado, numero: meuJid?.split('@')[0] ?? null, modo: config.modo, qr: conectado ? null : qrAtual }),
+  estado: () => ({ conectado, ligado, numero: meuJid?.split('@')[0] ?? null, modo: config.modo, qr: conectado ? null : qrAtual }),
+  ligar: (valor) => {
+    ligado = !!valor
+    fs.writeFileSync(ARQUIVO_LIGADO, JSON.stringify({ ligado, em: new Date().toISOString() }))
+    log(ligado ? 'Robô ligado na janela: volta a enviar mensagens.' : 'Robô desligado na janela: não envia nada até ser ligado.')
+    notificar()
+  },
   enviar: enviarComoDjonei,
   pausar: async (id, pausado) => {
     await banco.atualizar(id, { robo_pausado: pausado })
@@ -580,6 +603,7 @@ try {
 }
 
 log(`Robô de prospecção do meunegocio.vip, modo ${config.modo.toUpperCase()}${config.modo === 'teste' ? ' (só prospects de teste, a qualquer hora)' : ''}.`)
+if (!ligado) log('O robô está desligado na janela: não envia nada até ser ligado.')
 abrirJanela()
 await conectar()
 setInterval(ciclo, 10_000)

@@ -5,3 +5,4 @@ node_modules/
 .trabalho/
 robo.log
 robo-erros.log
+.estado-robo.json
