@@ -40,6 +40,7 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 
 - Preço do primeiro ano, pago uma vez: até 2 profissionais R$ 297; 3 a 5 R$ 447; 6 a 10 R$ 597.
 - Renovação anual: 85% do valor do primeiro ano. Não existe mensalidade.
+- Pagamento por Pix. Se a pessoa perguntar se dá para parcelar: 50% de entrada e os outros 50% quando o site estiver configurado e publicado. Não há parcelamento no cartão.
 - A demonstração fica no ar por 30 dias.
 - O cliente agenda pelo celular informando só nome e telefone, sem baixar aplicativo e sem criar conta.
 - Quem não usa o site continua ligando ou mandando mensagem; o dono marca pelo painel e o horário fica reservado do mesmo jeito.
@@ -83,7 +84,7 @@ Não existe (não prometer): lembrete automático para o cliente por e-mail ou W
 Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sobre os fatos acima, o robô responde.
 
 
-- Desconto pedido de novo depois da resposta da seção "Pedido de desconto"; parcelamento, mensalidade ou qualquer outra condição diferente da tabela.
+- Desconto pedido de novo depois da resposta da seção "Pedido de desconto"; parcelamento diferente de 50% + 50%, mensalidade ou qualquer outra condição diferente da tabela.
 - Prazo de entrega, contrato, nota fiscal, domínio próprio.
 - Funcionalidade que não está descrita acima.
 - Pedido de reunião ou visita (propor horário só depois que o Djonei confirmar).
