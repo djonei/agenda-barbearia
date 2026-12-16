@@ -10,6 +10,7 @@ import { getMembershipFor } from '@/lib/staff'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 import BrandLogo from '@/components/brand-logo'
 import { ICONE_MINIMO, ICONE_TIPOS, prepararIcone } from '@/lib/icone-app'
+import { converter, descrever, REGRAS, unidadeDoValor, type RegraNumerica } from '@/lib/regras-agendamento'
 
 /**
  * Meu site: configurações do negócio (não de um profissional).
@@ -61,14 +62,6 @@ export default function MeuSitePage() {
 
 /* ---------- Regras de agendamento pelo site ---------- */
 
-const horas = (h: number) => (h === 1 ? '1 hora' : `${h} horas`)
-const OPCOES_ANTECEDENCIA = [0, 30, 60, 120, 180, 360, 720, 1440, 2880, 4320].map((m) => ({
-  valor: m,
-  rotulo: m === 0 ? 'Sem antecedência' : m < 60 ? `${m} minutos` : m < 1440 ? horas(m / 60) : m === 1440 ? '1 dia' : `${m / 1440} dias`,
-}))
-const OPCOES_JANELA = [7, 14, 30, 60, 90].map((d) => ({ valor: d, rotulo: d === 7 ? '1 semana' : d === 14 ? '2 semanas' : `${d} dias` }))
-const OPCOES_CANCELAR = [0, 1, 2, 3, 6, 12, 24, 48].map((h) => ({ valor: h, rotulo: h === 0 ? 'Até a hora do horário' : `${horas(h)} antes` }))
-
 function RegrasAgendamento() {
   const [supabase] = useState(() => createClient())
   const router = useRouter()
@@ -81,7 +74,7 @@ function RegrasAgendamento() {
   const [salvando, setSalvando] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
-  async function alterar(campo: keyof typeof regras, valor: number) {
+  async function alterar(campo: keyof typeof regras, valor: number): Promise<boolean> {
     const anterior = regras
     const novo = { ...regras, [campo]: valor }
     setRegras(novo)
@@ -92,30 +85,31 @@ function RegrasAgendamento() {
     if (error) {
       setRegras(anterior)
       setMsg('Não foi possível salvar. Tente de novo.')
-      return
+      return false
     }
     setMsg('Salvo. Vale para os próximos agendamentos.')
     router.refresh()
+    return true
   }
 
-  const campos: { campo: keyof typeof regras; titulo: string; texto: string; opcoes: { valor: number; rotulo: string }[] }[] = [
+  const campos: { campo: keyof typeof regras; titulo: string; texto: string; efeito: (v: number) => string }[] = [
     {
       campo: 'antecedencia_minutos',
       titulo: 'Antecedência mínima',
-      texto: 'Quanto tempo antes o cliente precisa marcar. Procedimentos longos costumam pedir 1 dia.',
-      opcoes: OPCOES_ANTECEDENCIA,
+      texto: 'Quanto tempo antes o cliente precisa marcar. Procedimentos longos costumam pedir 1 dia. Use 0 para sem antecedência.',
+      efeito: (v) => (v === 0 ? 'O cliente pode marcar até o horário começar.' : `O cliente marca com pelo menos ${descrever(REGRAS.antecedencia_minutos, v)} de antecedência.`),
     },
     {
       campo: 'janela_dias',
       titulo: 'Agenda aberta até',
-      texto: 'Até quantos dias à frente o site aceita agendamento.',
-      opcoes: OPCOES_JANELA,
+      texto: 'Até quantos dias à frente o site aceita agendamento (de 1 a 365).',
+      efeito: (v) => `O site mostra horários até ${descrever(REGRAS.janela_dias, v)} à frente.`,
     },
     {
       campo: 'cancelar_ate_horas',
       titulo: 'Cliente cancela ou remarca até',
-      texto: 'Depois desse prazo, só falando com vocês. A equipe sempre pode mudar pelo painel.',
-      opcoes: OPCOES_CANCELAR,
+      texto: 'Depois desse prazo, só falando com vocês. A equipe sempre pode mudar pelo painel. Use 0 para até a hora do horário.',
+      efeito: (v) => (v === 0 ? 'O cliente cancela ou remarca até a hora do horário.' : `O cliente cancela ou remarca até ${descrever(REGRAS.cancelar_ate_horas, v)} antes.`),
     },
   ]
 
@@ -128,28 +122,94 @@ function RegrasAgendamento() {
         Valem para o que o cliente faz pelo site. Pelo painel, a equipe marca e muda a qualquer hora.
       </p>
       <div className="flex flex-col gap-2">
-        {campos.map((c) => {
-          // Mantém na lista um valor que não esteja entre as opções (definido antes por suporte)
-          const opcoes = c.opcoes.some((o) => o.valor === regras[c.campo]) ? c.opcoes : [...c.opcoes, { valor: regras[c.campo], rotulo: String(regras[c.campo]) }]
-          return (
-            <label key={c.campo} className="rounded-xl p-4 block" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-              <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{c.titulo}</span>
-              <span className="block text-xs mt-0.5 mb-2" style={{ color: 'var(--color-gray)' }}>{c.texto}</span>
-              <select
-                value={regras[c.campo]}
-                onChange={(e) => alterar(c.campo, Number(e.target.value))}
-                disabled={salvando}
-                className="w-full rounded-xl px-3 py-2.5 text-sm outline-none"
-                style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
-              >
-                {opcoes.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
-              </select>
-            </label>
-          )
-        })}
+        {campos.map((c) => (
+          <CampoRegra
+            key={c.campo}
+            regra={REGRAS[c.campo]}
+            titulo={c.titulo}
+            texto={c.texto}
+            efeito={c.efeito}
+            valor={regras[c.campo]}
+            salvando={salvando}
+            aoSalvar={(v) => alterar(c.campo, v)}
+          />
+        ))}
       </div>
       {msg && <p className="text-xs mt-2" style={{ color: msg.startsWith('Não') ? 'var(--color-error)' : 'var(--color-gray)' }}>{msg}</p>}
     </section>
+  )
+}
+
+/** Uma regra: número + unidade; o botão Salvar aparece quando o valor muda */
+function CampoRegra({ regra, titulo, texto, efeito, valor, salvando, aoSalvar }: {
+  regra: RegraNumerica
+  titulo: string
+  texto: string
+  efeito: (valor: number) => string
+  valor: number
+  salvando: boolean
+  aoSalvar: (valor: number) => Promise<boolean>
+}) {
+  const inicial = unidadeDoValor(regra, valor)
+  const [numero, setNumero] = useState(String(valor / inicial.fator))
+  const [unidadeId, setUnidadeId] = useState(inicial.id)
+  const unidade = regra.unidades.find((u) => u.id === unidadeId) ?? regra.unidades[0]
+  const resultado = numero.trim() === '' ? { erro: 'Digite um número.' } : converter(regra, Number(numero.replace(',', '.')), unidade)
+  const novo = 'valor' in resultado ? resultado.valor : null
+  const mudou = novo !== null && novo !== valor
+  const campo = { backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
+
+  return (
+    <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
+      <label htmlFor={`regra-${regra.campo}`} className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{titulo}</label>
+      <span className="block text-xs mt-0.5 mb-2" style={{ color: 'var(--color-gray)' }}>{texto}</span>
+      <form
+        className="flex gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (mudou && novo !== null) await aoSalvar(novo)
+        }}
+      >
+        <input
+          id={`regra-${regra.campo}`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={numero}
+          onChange={(e) => setNumero(e.target.value)}
+          disabled={salvando}
+          className="w-24 rounded-xl px-3 py-2.5 text-base md:text-sm outline-none min-h-[44px]"
+          style={campo}
+        />
+        {regra.unidades.length > 1 ? (
+          <select
+            value={unidade.id}
+            onChange={(e) => setUnidadeId(e.target.value)}
+            disabled={salvando}
+            aria-label={`Unidade de ${titulo}`}
+            className="flex-1 min-w-0 rounded-xl px-3 py-2.5 text-sm outline-none min-h-[44px]"
+            style={campo}
+          >
+            {regra.unidades.map((u) => <option key={u.id} value={u.id}>{u.plural}</option>)}
+          </select>
+        ) : (
+          <span className="flex-1 self-center text-sm" style={{ color: 'var(--color-gray)' }}>{unidade.plural}</span>
+        )}
+        {mudou && (
+          <button
+            type="submit"
+            disabled={salvando}
+            className="rounded-xl px-4 text-sm font-semibold min-h-[44px] disabled:opacity-50"
+            style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+          >
+            Salvar
+          </button>
+        )}
+      </form>
+      <p className="text-xs mt-2" style={{ color: 'erro' in resultado ? 'var(--color-error)' : 'var(--color-gray)' }}>
+        {'erro' in resultado ? resultado.erro : efeito(novo ?? valor)}
+      </p>
+    </div>
   )
 }
 

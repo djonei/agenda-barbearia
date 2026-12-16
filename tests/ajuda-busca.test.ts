@@ -59,6 +59,8 @@ test('telas de serviços, equipe, relatórios e meu site', () => {
   primeiro('icone na tela do celular', 'meu-site', 'icone')
   primeiro('celular mostra o ícone antigo', 'meu-site', 'icone')
   primeiro('cliente marcando em cima da hora', 'meu-site', 'regras')
+  primeiro('limitar agendamento em 21 dias', 'meu-site', 'regras')
+  primeiro('quantos dias a frente o cliente pode marcar', 'meu-site', 'regras')
   primeiro('cliente marcar sem criar conta', 'meu-site', 'confirmar')
 })
 

@@ -63,13 +63,13 @@ Marque uma ou as duas. Com as duas, o cliente escolhe na hora de confirmar. Pelo
       texto: `
 Valem para o que o cliente faz **pelo site**. Pelo painel, a equipe marca, remarca e cancela a qualquer hora.
 
-- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar. Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia. Opções: **Sem antecedência**, 30 minutos, 1, 2, 3, 6 ou 12 horas, 1, 2 ou 3 dias.
-- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento. Opções: **1 semana**, **2 semanas**, **30 dias**, **60 dias** ou **90 dias**.
-- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho. Depois disso, só falando com vocês. Opções: **Até a hora do horário** ou 1, 2, 3, 6, 12, 24 ou 48 horas antes.
+- **Antecedência mínima**: quanto tempo antes o cliente precisa marcar, em minutos, horas ou dias (até 7 dias). Exemplo: com 2 horas, às 14h o site só oferece horários a partir das 16h. Procedimentos longos costumam pedir 1 dia. Use **0** para sem antecedência.
+- **Agenda aberta até**: até quantos dias à frente o site aceita agendamento, de 1 a 365 dias. Exemplo: com 21 dias, o cliente só vê horários das próximas 3 semanas.
+- **Cliente cancela ou remarca até**: o prazo para o cliente cancelar ou remarcar sozinho, em horas ou dias (até 7 dias). Depois disso, só falando com vocês. Use **0** para até a hora do horário.
 
-> Só dá para escolher entre essas opções. Para um prazo diferente (por exemplo, 21 dias), escolha a opção mais próxima.
+Digite o número, escolha a unidade e toque em **Salvar**. Embaixo de cada campo aparece como a regra fica para o cliente.
 
-A mudança é salva assim que você escolhe a opção e vale para os próximos agendamentos.`,
+A mudança vale para os próximos agendamentos.`,
     },
     {
       id: 'outras-telas',
@@ -88,8 +88,9 @@ Só o dono muda as configurações do site.`,
     { pergunta: 'Troquei o ícone e o celular continua com o antigo. Por quê?', resposta: 'No iPhone, apague o atalho e salve o site de novo. No Android, a troca pode levar alguns dias.', secao: 'icone' },
     { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
     { pergunta: 'Como faço o cliente marcar sem criar conta?', resposta: 'Em Como o cliente confirma o horário, deixe marcado Só nome e telefone.', secao: 'confirmar' },
-    { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, escolha a Antecedência mínima.', secao: 'regras' },
-    { pergunta: 'Como abro a agenda para mais dias à frente?', resposta: 'Em Regras de agendamento, mude Agenda aberta até.', secao: 'regras' },
+    { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, digite a Antecedência mínima (por exemplo, 2 horas) e toque em Salvar.', secao: 'regras' },
+    { pergunta: 'Como abro a agenda para mais dias à frente?', resposta: 'Em Regras de agendamento, digite em Agenda aberta até quantos dias à frente o cliente pode marcar (de 1 a 365) e toque em Salvar.', secao: 'regras' },
+    { pergunta: 'Posso limitar o agendamento a 21 dias?', resposta: 'Sim. Em Regras de agendamento, digite 21 em Agenda aberta até e toque em Salvar.', secao: 'regras' },
     { pergunta: 'Qual é o prazo para o cliente cancelar sozinho pelo site?', resposta: 'Até o prazo escolhido em Cliente cancela ou remarca até. Depois, só falando com vocês.', secao: 'regras' },
     { pergunta: 'Onde mudo os horários de atendimento?', resposta: 'Em Equipe, no lápis de cada pessoa.', secao: 'outras-telas' },
   ],
