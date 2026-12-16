@@ -56,9 +56,19 @@ const ESQUEMA = {
       description:
         'Vazio se tudo o que você escreveu tem base nas REGRAS. Senão, diga em uma frase o que você disse sem base nas regras e por quê (para a revisão do Djonei).',
     },
+    novo_contato: {
+      type: ['object', 'null'],
+      properties: {
+        nome: { type: ['string', 'null'], description: 'Nome do responsável, se foi dito.' },
+        telefone: { type: 'string', description: 'WhatsApp do responsável, como a pessoa passou (com DDD).' },
+      },
+      required: ['nome', 'telefone'],
+      description:
+        'Só quando quem respondeu não é o responsável e passou o WhatsApp de quem é. O robô troca o contato do negócio e escreve para o responsável. Senão, null.',
+    },
     motivo_perda: { type: ['string', 'null'], enum: [...MOTIVOS_PERDA, null], description: 'Só quando a fase for perdido.' },
   },
-  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'motivo_perda'],
+  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'novo_contato', 'motivo_perda'],
 }
 
 const SISTEMA = `Você é o assistente comercial do Djonei, criador do meunegocio.vip, e conduz conversas de prospecção pelo WhatsApp em nome dele.
@@ -87,6 +97,7 @@ ${agoraTexto()}
 - Endereço: ${p.address ?? 'não informado'}
 - Demonstração: ${demo}${p.demo_slug ? ` (explicação e preços: ${demo}/como-funciona)` : ''}
 - Demonstração no ar até: ${p.business?.demo_expires_at ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(p.business.demo_expires_at)) : 'sem data de expiração'}
+- Responsável indicado: ${p.contato_nome ?? 'nenhum'}
 - Fase atual: ${p.status}
 - Acompanhamentos já enviados sem resposta: ${p.followups}
 - Anotações: ${p.notes ?? 'nenhuma'}
@@ -146,6 +157,7 @@ export async function decidir(p, historico, visitas, tarefa) {
   r.mensagens = (r.mensagens ?? []).map((m) => m.trim()).filter(Boolean).slice(0, 3)
   if (!FASES.includes(r.fase)) r.fase = p.status
   r.fora_das_regras = String(r.fora_das_regras ?? '').trim() || null
+  if (!r.novo_contato?.telefone) r.novo_contato = null
   if (r.proxima_acao_em && !/^\d{4}-\d{2}-\d{2}$/.test(r.proxima_acao_em)) r.proxima_acao_em = null
   return r
 }

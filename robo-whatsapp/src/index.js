@@ -15,7 +15,7 @@ import makeWASocket, {
 import { PASTA, config } from './config.js'
 import * as banco from './db.js'
 import { decidir, TAREFA_RESPOSTA, tarefaAcompanhamento, tarefaRetomada } from './cerebro.js'
-import { primeiraMensagem } from './mensagens.js'
+import { mensagemIndicado, primeiraMensagem } from './mensagens.js'
 import { esperar, hoje, horarioComercial, horarioDeResposta, log, somarDias } from './tempo.js'
 import { abrirJanela, iniciarPainel, notificar } from './painel.js'
 
@@ -61,6 +61,14 @@ function textoDa(msg) {
   if (m.videoMessage) return '[mandou um vídeo]'
   if (m.stickerMessage) return '[mandou uma figurinha]'
   if (m.documentMessage) return '[mandou um documento]'
+  const contatos = m.contactMessage ? [m.contactMessage] : (m.contactsArrayMessage?.contacts ?? [])
+  if (contatos.length) {
+    const lista = contatos.map((c) => {
+      const fone = c.vcard?.match(/waid=(\d+)/)?.[1] ?? c.vcard?.match(/TEL[^:]*:([+\d\s()-]+)/)?.[1]?.replace(/\D/g, '')
+      return `${c.displayName ?? 'sem nome'}${fone ? `, ${fone}` : ''}`
+    })
+    return `[mandou o contato: ${lista.join('; ')}]`
+  }
   if (m.reactionMessage) return null // reação não é conversa
   if (m.protocolMessage || m.senderKeyDistributionMessage) return null
   return '[mandou uma mensagem sem texto]'
@@ -217,6 +225,7 @@ async function ciclo() {
   try {
     await responderPendentes()
     await acompanhar()
+    await contatarIndicado()
     await primeiraDoDia()
   } catch (e) {
     log('Erro no ciclo:', e.message)
@@ -286,6 +295,8 @@ async function responder(p) {
   await banco.atualizar(p.id, campos)
   log(`${p.name}: ${d.mensagens.length} mensagem(ns) enviada(s), fase ${d.fase}${d.passar_para_djonei ? ', passou para você' : ''}.`)
 
+  if (d.novo_contato && !d.passar_para_djonei) await trocarContato(p, d.novo_contato)
+
   if (!d.passar_para_djonei && d.aviso_para_djonei?.trim()) {
     await avisarDjonei(`${p.business?.name ?? p.name}: ${d.aviso_para_djonei.trim()}\n\n(O robô continua respondendo.)`)
   }
@@ -300,6 +311,69 @@ async function responder(p) {
 const FASES_EM_CONVERSA = ['respondeu', 'negociando']
 /** Dias de silêncio antes da 1ª retomada, entre a 1ª e a 2ª, e depois da 2ª até avisar o Djonei. */
 const RETOMADA_DIAS = [2, 5, 3]
+
+/** Só dígitos, sem o 55 do Brasil: DDD + número. */
+function foneBrasil(texto) {
+  let d = String(texto ?? '').replace(/\D/g, '')
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2)
+  return d.length === 10 || d.length === 11 ? d : null
+}
+
+/** Quem respondeu não é o responsável e passou o contato de quem é: o negócio passa a ser desse contato. */
+async function trocarContato(antes, novo) {
+  const p = await banco.prospect(antes.id) // relido: a resposta acabou de atualizar as anotações
+  const nome = p.business?.name ?? p.name
+  const fone = foneBrasil(novo.telefone)
+  if (!fone) {
+    await avisarDjonei(`${nome}: passaram o contato do responsável, mas não entendi o número ("${novo.telefone}"). Confira a conversa.`)
+    return
+  }
+  if (banco.digitos(p.phone).endsWith(fone.slice(-8))) return // é o mesmo número
+  await banco.atualizar(p.id, {
+    phone: fone,
+    contato_nome: novo.nome?.trim() || null,
+    whatsapp_jid: null,
+    indicacao_pendente: true,
+    next_action_at: null,
+    followups: 0,
+    notes: banco.anotar(p, `indicou o responsável ${novo.nome ?? ''} (${fone}); número anterior ${p.phone ?? '?'}`.replace('  ', ' ')),
+  })
+  log(`${p.name}: indicaram o responsável ${novo.nome ?? ''} (${fone}).`)
+  await avisarDjonei(`${nome}: quem respondeu não é o responsável e passou o contato de ${novo.nome ?? 'quem é'} (${fone}). Vou escrever para essa pessoa no próximo horário comercial.`)
+}
+
+/** Primeira mensagem ao responsável indicado (uma por ciclo, em horário comercial). */
+async function contatarIndicado() {
+  if (config.modo === 'real' && !horarioComercial()) return
+  const lista = await banco.prospects({ fresco: true })
+  const p = lista.find((x) => x.indicacao_pendente && !x.robo_pausado && x.demo_slug && podeAgir(x))
+  if (!p) return
+  const nome = p.business?.name ?? p.name
+  try {
+    const [existe] = await sock.onWhatsApp(`55${banco.digitos(p.phone)}`)
+    if (!existe?.exists) {
+      await banco.atualizar(p.id, { indicacao_pendente: false, robo_pausado: true, notes: banco.anotar(p, 'número indicado sem WhatsApp') })
+      await avisarDjonei(`${nome}: o número indicado do responsável (${p.phone}) não tem WhatsApp. Pausei esse contato; veja com você.`)
+      return
+    }
+    const jid = jidNormalizedUser(existe.jid)
+    const texto = mensagemIndicado(p)
+    const [id] = await enviarComCalma(jid, [texto])
+    await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto, waId: id })
+    await banco.atualizar(p.id, {
+      status: 'mensagem_enviada',
+      whatsapp_jid: jid,
+      indicacao_pendente: false,
+      followups: 0,
+      next_action_at: somarDias(hoje(), 3),
+      contacted_at: new Date().toISOString(),
+      notes: banco.anotar(p, `primeira mensagem ao responsável indicado`),
+    })
+    log(`${p.name}: mensagem enviada ao responsável indicado.`)
+  } catch (e) {
+    await registrarFalha(p, e)
+  }
+}
 
 async function acompanhar() {
   if (config.modo === 'real' && !horarioComercial()) return

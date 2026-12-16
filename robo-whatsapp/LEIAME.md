@@ -7,6 +7,7 @@ Roda no computador do Djonei, conectado ao WhatsApp como um aparelho a mais (com
 - Primeiras mensagens: até `LIMITE_DIA` por dia, em horário comercial, com 12 a 30 minutos entre elas. Acompanhamentos 3 e 7 dias depois; sem resposta, marca "Perdido".
 - Quem conversou e sumiu recebe até 2 retomadas (2 dias depois da última resposta do robô e mais 5 dias depois); sem resposta, o robô avisa o Djonei e para, sem marcar "Perdido".
 - Quando as regras mandam, passa a conversa para o Djonei: avisa na conversa "você mesmo" do WhatsApp e para de responder aquele contato.
+- Quem respondeu não é o responsável e passou o WhatsApp de quem é: o robô troca o telefone do negócio, guarda o nome (`contato_nome`), te avisa e manda a primeira mensagem ao responsável no próximo horário comercial.
 - Cliente mandou áudio: o robô não responde, pausa a conversa e avisa o Djonei para ouvir e responder.
 - Se o Djonei escrever pelo celular numa conversa de prospecção, o robô para de responder ela.
 - Comandos na conversa "você mesmo": `pausar <nome>` e `retomar <nome>` (ou pelos botões da janela de conversas).
