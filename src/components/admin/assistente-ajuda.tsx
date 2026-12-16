@@ -136,9 +136,10 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-3">
         {mensagens.length === 0 && !carregando && (
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-            Escreva sua dúvida do seu jeito. O assistente responde com base em toda a ajuda do painel e também faz configurações por você (comissão, horários, serviços, regras, ausências e outras): ele mostra a mudança e só grava quando você tocar em Confirmar.
-          </p>
+          <div className="text-sm leading-relaxed">
+            <p className="font-semibold" style={{ color: 'var(--color-text)' }}>Oi! Pode me perguntar qualquer coisa sobre o sistema.</p>
+            <p className="mt-1" style={{ color: 'var(--color-gray)' }}>Se quiser, eu também configuro por aqui: é só me dizer o que precisa.</p>
+          </div>
         )}
 
         {mensagens.map((m, i) =>
@@ -230,7 +231,7 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             maxLength={500}
-            placeholder={mensagens.length ? 'Pergunte mais alguma coisa' : 'Ex.: como coloco comissão para a equipe?'}
+            placeholder={mensagens.length ? 'Pergunte mais alguma coisa' : 'Ex.: comissão de 40% para o Bruno'}
             aria-label="Pergunta ao assistente"
             className="flex-1 min-w-0 rounded-xl px-4 py-3 text-base md:text-sm outline-none min-h-[48px]"
             style={{ ...caixa, color: 'var(--color-text)' }}
@@ -245,7 +246,7 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
           </button>
         </form>
         <p className="text-[11px] leading-relaxed mt-2" style={{ color: 'var(--color-gray)' }}>
-          Respostas escritas por inteligência artificial a partir da ajuda. Na dúvida, confira no artigo indicado.
+          Respostas feitas por inteligência artificial.
         </p>
       </div>
     </div>
