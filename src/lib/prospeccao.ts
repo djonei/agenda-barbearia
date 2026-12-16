@@ -68,12 +68,34 @@ export interface Prospect {
   status_changed_at: string
   /** Quando foi tirado da prospecção (botão Excluir); nulo = na lista. */
   excluido_em: string | null
+  /** Robô não manda mensagem (demo aguardando revisão, ou pausado à mão). */
+  robo_pausado: boolean
+  /** Quando a ficha da demo foi conferida (Instagram); nulo = sem ficha pronta. */
+  ficha_pronta: string | null
   /** Demonstração criada (nome limpo do negócio). */
-  business?: { name: string } | null
+  business?: { id: string; name: string } | null
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, business:businesses(name)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, ficha_pronta:demo_ficha->>conferida_em, business:businesses(id, name)'
+
+/**
+ * Etapa da demo: sem ficha → pronto para demo (botão Gerar demo) → aguardando revisão (demo criada, robô pausado;
+ * Liberar para o robô). A ficha é montada numa sessão com o Claude (Google + Instagram).
+ */
+export type EtapaDemo = 'sem_ficha' | 'pronto' | 'revisao'
+
+export const ETAPAS: Record<EtapaDemo, { label: string; cor: string; fundo: string }> = {
+  sem_ficha: { label: 'Sem ficha', cor: '#57534e', fundo: '#f0eeeb' },
+  pronto: { label: 'Pronto para demo', cor: '#047857', fundo: '#dcf5ea' },
+  revisao: { label: 'Aguardando revisão', cor: '#b45309', fundo: '#fdf1dc' },
+}
+
+export function etapaDemo(p: Pick<Prospect, 'status' | 'ficha_pronta' | 'robo_pausado' | 'demo_slug'>): EtapaDemo | null {
+  if (p.status === 'novo' && !p.demo_slug) return p.ficha_pronta ? 'pronto' : 'sem_ficha'
+  if (p.status === 'demo_criada' && p.robo_pausado) return 'revisao'
+  return null
+}
 
 /** Nome para exibir: o da demonstração, ou o do Google sem as palavras-chave depois de " - " ou " | ". */
 export const nomeCurto = (p: Pick<Prospect, 'name' | 'business'>) =>

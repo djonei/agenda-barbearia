@@ -46,6 +46,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Chave da OpenAI (geração de ícones, chave `meunegocio-icones` criada pelo dono em 15/12/2026): fica só em
   `C:\Users\DSch05\openai-meunegocio.txt`. Usar dentro de comandos, sem exibir, copiar ou commitar.
 - `token_cliente` (link do cliente) dá poder de cancelar/remarcar: não expor a outros profissionais.
+- Chave do Google Places (coleta das fichas de prospecção, "Maps Platform API Key", restrita à Places API New):
+  fica só em `C:\Users\DSch05\google-places.txt`. Mesmas regras da chave da OpenAI.
 
 ## Já entregue (dez/2026)
 - Avisos push para a equipe (Edge Function `avisar-equipe`, `public/sw.js`, `src/components/admin/avisos-push.tsx`); clique abre o agendamento.
@@ -106,6 +108,17 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   inteira de `/api/ajuda?perfil=` (`src/lib/ajuda/texto-ia.ts`) e o retrato do negócio (`assistente_contexto`).
   `ajuda_ia_registrar` confere acesso, define o perfil e limita 30 perguntas/pessoa/dia; tudo em `private.ajuda_ia_perguntas`
   (motivo de falha gravado como "ERRO ..." na resposta). Ações com confirmação: ver "Assistente da ajuda (obrigatório)".
+
+- Demo pela Prospecção (16/12/2026): a ficha (`prospects.demo_ficha`) é montada numa sessão com o Claude, em lotes
+  de até 30: Google Places (endereço, horários, WhatsApp, 5 avaliações → frase, profissionais, especialidades) + leitura
+  do Instagram no Chrome do dono (só ler, devagar): cores, descrição da logo real (`logo.referencia`) e link da bio.
+  Quem já usa sistema de agendamento (App Barber, CashBarber, Trinks etc., no site do Google ou no link da bio) vira
+  `website_kind='concorrente'` e não ganha ficha; quem atende só por ordem de chegada sai da prospecção.
+  Ficha pronta = tem `conferida_em`. Etapas na tela: Sem ficha → Pronto para demo (botão Gerar demo) →
+  Aguardando revisão (`demo_criada` + `robo_pausado`; botões Liberar para o robô e Refazer logo).
+  Gerar demo: `admin_criar_demo` (negócio, profissionais, catálogo, horários) → Edge Function `gerar-logo`
+  (`gpt-image-2.6-flare`, o único com fundo transparente; 2 opções) → a página corta as sobras e grava em
+  `logos/<id>/logo-*.png` (`admin_salvar_logos`, usa a 1ª) → ícone (`gerar-icone`). Código: `src/lib/demo-prospect.ts`.
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.

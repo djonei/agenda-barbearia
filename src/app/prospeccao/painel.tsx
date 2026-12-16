@@ -3,9 +3,13 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
+import { gerarDemo, refazerLogo } from '@/lib/demo-prospect'
 import {
   EM_ANDAMENTO,
   ENCERRADAS,
+  ETAPAS,
+  etapaDemo,
+  type EtapaDemo,
   FASE,
   FASES,
   MOTIVOS_PERDA,
@@ -65,11 +69,23 @@ export default function Painel({
     inicial.some((p) => !p.excluido_em && p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
   )
 
+  // Etapa da demo dentro de Novo (Sem ficha, Pronto para demo) e de Demo criada (Aguardando revisão)
+  const [etapa, setEtapa] = useState<EtapaDemo | ''>('')
+
   const contagem = useMemo(() => {
     const c = Object.fromEntries(FASES.map((f) => [f.id, 0])) as Record<Fase, number>
     ativos.forEach((p) => c[p.status]++)
     return c
   }, [ativos])
+  const porEtapa = useMemo(() => {
+    const c: Record<EtapaDemo, number> = { sem_ficha: 0, pronto: 0, revisao: 0 }
+    ativos.forEach((p) => {
+      const e = etapaDemo(p)
+      if (e) c[e]++
+    })
+    return c
+  }, [ativos])
+  const etapasDoFiltro: EtapaDemo[] = filtro === 'novo' ? ['sem_ficha', 'pronto'] : filtro === 'demo_criada' ? ['revisao'] : []
   const andamento = EM_ANDAMENTO.reduce((s, f) => s + contagem[f], 0)
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
   const abriram = ativos.filter((p) => visitasDe(p)).length
@@ -94,6 +110,7 @@ export default function Painel({
         if (filtro === 'andamento') return EM_ANDAMENTO.includes(p.status)
         if (filtro === 'abriram') return !!visitasDe(p)
         if (filtro === 'todos') return true
+        if (etapa && etapaDemo(p) !== etapa) return false
         return p.status === filtro
       })
       .sort((a, b) => {
@@ -104,7 +121,13 @@ export default function Painel({
         return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, busca, ramo, filtro, hoje, visitas])
+  }, [lista, busca, ramo, filtro, etapa, hoje, visitas])
+
+  /** Lê de novo um negócio do banco (depois de Gerar demo, que muda fase, demo e robô de uma vez). */
+  async function recarregar(id: string) {
+    const { data } = await supabase.from('prospects').select(PROSPECT_COLUMNS).eq('id', id).single()
+    if (data) setLista((l) => l.map((p) => (p.id === id ? (data as unknown as Prospect) : p)))
+  }
 
   async function salvar(id: string, mudancas: Partial<Prospect>) {
     setErro(null)
@@ -156,7 +179,10 @@ export default function Painel({
               return (
                 <button
                   key={c.id}
-                  onClick={() => setFiltro(c.id)}
+                  onClick={() => {
+                    setFiltro(c.id)
+                    setEtapa('')
+                  }}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors ${ativo ? '' : c.destaque ? 'selo' : 'selo-texto'}`}
                   style={
                     ativo
@@ -171,6 +197,32 @@ export default function Painel({
               )
             })}
           </div>
+          {etapasDoFiltro.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {etapasDoFiltro.map((e) => {
+                const ativo = etapa === e
+                return (
+                  <button
+                    key={e}
+                    onClick={() => setEtapa(ativo ? '' : e)}
+                    aria-pressed={ativo}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${ativo ? '' : 'selo'}`}
+                    style={
+                      ativo
+                        ? { backgroundColor: ETAPAS[e].cor, borderColor: ETAPAS[e].cor, color: '#fff' }
+                        : ({
+                            '--selo-cor': ETAPAS[e].cor,
+                            '--selo-fundo': ETAPAS[e].fundo,
+                            borderColor: `color-mix(in srgb, ${ETAPAS[e].cor} 30%, transparent)`,
+                          } as CSSProperties)
+                    }
+                  >
+                    {ETAPAS[e].label} <span className="tabular-nums opacity-70">{porEtapa[e]}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
           <div className="mt-3 flex gap-2">
             <input
               value={busca}
@@ -203,7 +255,16 @@ export default function Painel({
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2 items-start">
             {visiveis.map((p) => (
-              <Cartao key={p.id} p={p} hoje={hoje} salvar={salvar} mudarFase={mudarFase} visitas={visitasDe(p)} />
+              <Cartao
+                key={p.id}
+                p={p}
+                hoje={hoje}
+                salvar={salvar}
+                mudarFase={mudarFase}
+                recarregar={recarregar}
+                onErro={setErro}
+                visitas={visitasDe(p)}
+              />
             ))}
           </ul>
         )}
@@ -219,16 +280,22 @@ function Cartao({
   hoje,
   salvar,
   mudarFase,
+  recarregar,
+  onErro,
   visitas,
 }: {
   p: Prospect
   hoje: string
   salvar: (id: string, m: Partial<Prospect>) => Promise<boolean>
   mudarFase: (p: Prospect, s: Fase) => Promise<boolean>
+  recarregar: (id: string) => Promise<void>
+  onErro: (m: string | null) => void
   visitas: VisitasNegocio | null
 }) {
   const supabase = useMemo(() => createClient(), [])
   const [aberto, setAberto] = useState(false)
+  const [gerando, setGerando] = useState<'demo' | 'logo' | null>(null)
+  const etapa = etapaDemo(p)
   const [eventos, setEventos] = useState<Evento[] | null>(null)
   const [notas, setNotas] = useState(p.notes ?? '')
   const [salvouNotas, setSalvouNotas] = useState(false)
@@ -262,6 +329,46 @@ function Cartao({
     if (ok && aberto) carregarEventos()
   }
 
+  function mensagemDeErro(m: string) {
+    if (m === 'sem_chave') return 'Falta a chave da OpenAI no Supabase.'
+    if (m.includes('endereco_em_uso')) return 'Já existe um site com o endereço desta ficha.'
+    if (m.includes('ficha_incompleta')) return 'A ficha deste negócio ainda não foi conferida.'
+    return m
+  }
+
+  async function criarDemo() {
+    if (gerando) return
+    onErro(null)
+    setGerando('demo')
+    try {
+      await gerarDemo(supabase, p.id)
+    } catch (e) {
+      const m = (e as Error).message
+      onErro(
+        m.startsWith('logo:')
+          ? `A demo foi criada, mas as logos não. Use Refazer logo. ${mensagemDeErro(m.slice(5))}`
+          : `Não foi possível gerar a demo. ${mensagemDeErro(m)}`
+      )
+    } finally {
+      await recarregar(p.id)
+      setGerando(null)
+      if (aberto) carregarEventos()
+    }
+  }
+
+  async function novaLogo() {
+    if (gerando || !p.business) return
+    onErro(null)
+    setGerando('logo')
+    try {
+      await refazerLogo(supabase, p.business.id)
+    } catch (e) {
+      onErro(`Não foi possível refazer a logo. ${mensagemDeErro((e as Error).message)}`)
+    } finally {
+      setGerando(null)
+    }
+  }
+
   return (
     <li className="rounded-2xl bg-white border border-stone-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       <div className="p-4">
@@ -273,6 +380,14 @@ function Cartao({
               {p.rating != null && <> · ★ {p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} ({p.reviews ?? 0})</>}
               {p.website_kind === 'so_rede_social' ? ' · só rede social' : p.website_kind === 'sem_site' ? ' · sem site' : ''}
             </p>
+            {etapa && (
+              <span
+                className="selo mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                style={{ '--selo-cor': ETAPAS[etapa].cor, '--selo-fundo': ETAPAS[etapa].fundo } as CSSProperties}
+              >
+                {ETAPAS[etapa].label}
+              </span>
+            )}
           </div>
           <select
             aria-label="Fase"
@@ -327,6 +442,39 @@ function Cartao({
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
+          {etapa === 'pronto' && !p.excluido_em && (
+            <button
+              onClick={criarDemo}
+              disabled={!!gerando}
+              className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              {gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
+            </button>
+          )}
+          {etapa === 'revisao' && !p.excluido_em && (
+            <>
+              <button
+                onClick={() => {
+                  if (window.confirm('O robô vai mandar a primeira mensagem para este negócio. Liberar?')) {
+                    atualizar({ robo_pausado: false })
+                  }
+                }}
+                disabled={!!gerando}
+                className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+              >
+                Liberar para o robô
+              </button>
+              {p.business && (
+                <button
+                  onClick={novaLogo}
+                  disabled={!!gerando}
+                  className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60"
+                >
+                  {gerando === 'logo' ? 'Gerando…' : 'Refazer logo'}
+                </button>
+              )}
+            </>
+          )}
           {tel && (
             <Telefone
               tel={tel}

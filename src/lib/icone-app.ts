@@ -1,5 +1,6 @@
 import type { Business } from '@/lib/business'
 import { brandParts, categoryIcon, ICONS, initials } from '@/lib/brand'
+import type { createClient } from '@/lib/supabase/client'
 
 /**
  * Ícone do app (tela inicial do celular e aba do navegador).
@@ -83,6 +84,27 @@ export async function referenciaDoIcone(b: DadosDoIcone): Promise<string> {
     }
   }
   return canvas.toDataURL('image/png')
+}
+
+/**
+ * Gera 3 ícones a partir da logo atual (Edge Function gerar-icone, só o administrador da plataforma) e já deixa um em uso.
+ * Erro "sem_chave" = falta a chave da OpenAI no Supabase; outros trazem o detalhe da função.
+ */
+export async function gerarIconeDoNegocio(supabase: ReturnType<typeof createClient>, businessId: string) {
+  const { data: b, error: erroLeitura } = await supabase
+    .from('businesses')
+    .select('id, name, category, theme, primary_color, logo_url, brand_core, brand_descriptor')
+    .eq('id', businessId)
+    .single()
+  if (erroLeitura || !b) throw new Error('leitura')
+  const referencia = await referenciaDoIcone(b as DadosDoIcone)
+  const { error } = await supabase.functions.invoke('gerar-icone', {
+    body: { business_id: businessId, referencia, iniciais: iniciaisDoIcone(b as DadosDoIcone) },
+  })
+  if (error) {
+    const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
+    throw new Error(corpo?.erro === 'sem_chave' ? 'sem_chave' : corpo?.detalhe || corpo?.erro || error.message)
+  }
 }
 
 /** Confere o ícone enviado pelo dono e devolve um PNG 512×512; o erro diz o que está fora do padrão. */

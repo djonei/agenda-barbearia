@@ -1,0 +1,101 @@
+import type { createClient } from '@/lib/supabase/client'
+import { gerarIconeDoNegocio } from '@/lib/icone-app'
+
+/**
+ * Demonstração criada pela Prospecção (só o administrador da plataforma; roda no navegador).
+ * Gerar demo: admin_criar_demo cria o negócio a partir da ficha (prospects.demo_ficha) → gerarLogos → ícone.
+ * Refazer logo: gerarLogos → ícone, para uma demo já criada.
+ */
+
+type Supa = ReturnType<typeof createClient>
+
+function carregar(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('imagem'))
+    img.src = src
+  })
+}
+
+/** Corta a sobra transparente em volta da logo gerada e reduz para caber em 1000×500, em PNG. */
+async function aparar(b64: string, maxL = 1000, maxA = 500): Promise<Blob> {
+  const img = await carregar(`data:image/png;base64,${b64}`)
+  const tela = document.createElement('canvas')
+  tela.width = img.width
+  tela.height = img.height
+  const ctx = tela.getContext('2d')!
+  ctx.drawImage(img, 0, 0)
+  const { data } = ctx.getImageData(0, 0, img.width, img.height)
+  let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      if (data[(y * img.width + x) * 4 + 3] > 12) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+      }
+    }
+  }
+  if (x1 < 0) throw new Error('logo_vazia')
+  const margem = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03)
+  x0 = Math.max(0, x0 - margem)
+  y0 = Math.max(0, y0 - margem)
+  x1 = Math.min(img.width - 1, x1 + margem)
+  y1 = Math.min(img.height - 1, y1 + margem)
+  const l = x1 - x0 + 1
+  const a = y1 - y0 + 1
+  const escala = Math.min(1, maxL / l, maxA / a)
+  const saida = document.createElement('canvas')
+  saida.width = Math.round(l * escala)
+  saida.height = Math.round(a * escala)
+  saida.getContext('2d')!.drawImage(tela, x0, y0, l, a, 0, 0, saida.width, saida.height)
+  return new Promise<Blob>((resolve, reject) =>
+    saida.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('conversao'))), 'image/png')
+  )
+}
+
+async function erroDaFuncao(error: unknown): Promise<Error> {
+  const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
+  return new Error(corpo?.erro === 'sem_chave' ? 'sem_chave' : corpo?.detalhe || corpo?.erro || (error as Error).message)
+}
+
+/** Gera 2 logos (Edge Function gerar-logo), grava em logos/<negócio>/ e já usa a primeira. */
+export async function gerarLogos(supabase: Supa, businessId: string) {
+  const { data, error } = await supabase.functions.invoke('gerar-logo', { body: { business_id: businessId } })
+  if (error) throw await erroDaFuncao(error)
+  const imagens = (data as { imagens: string[] }).imagens
+  const carimbo = Date.now()
+  const opcoes: string[] = []
+  for (const [i, b64] of imagens.entries()) {
+    const png = await aparar(b64)
+    const caminho = `${businessId}/logo-${carimbo}-${i + 1}.png`
+    const { error: erroEnvio } = await supabase.storage.from('logos').upload(caminho, png, { contentType: 'image/png' })
+    if (erroEnvio) throw new Error(erroEnvio.message)
+    opcoes.push(supabase.storage.from('logos').getPublicUrl(caminho).data.publicUrl)
+  }
+  const { error: erroSalvar } = await supabase.rpc('admin_salvar_logos', { p_business: businessId, p_opcoes: opcoes })
+  if (erroSalvar) throw new Error(erroSalvar.message)
+}
+
+/** Logos e ícone de uma demo já criada (Refazer logo). */
+export async function refazerLogo(supabase: Supa, businessId: string) {
+  await gerarLogos(supabase, businessId)
+  await gerarIconeDoNegocio(supabase, businessId)
+}
+
+/**
+ * Cria a demo a partir da ficha e gera logos e ícone. Se as logos ou o ícone falharem, a demo fica criada
+ * (com a logo feita pelo site) e o erro volta com o prefixo "logo:" para refazer depois.
+ */
+export async function gerarDemo(supabase: Supa, prospectId: string) {
+  const { data, error } = await supabase.rpc('admin_criar_demo', { p_prospect: prospectId })
+  if (error) throw new Error(error.message)
+  const { business_id } = data as { business_id: string; slug: string }
+  try {
+    await refazerLogo(supabase, business_id)
+  } catch (e) {
+    throw new Error(`logo:${(e as Error).message}`)
+  }
+}
