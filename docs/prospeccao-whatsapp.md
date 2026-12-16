@@ -48,6 +48,22 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - A logo da demonstração foi criada só para o exemplo, porque não temos a do negócio. No site de verdade entra a logo do próprio negócio: o dono envia a dele pelo painel e troca quando quiser.
 - Nada foi publicado nem divulgado em nome do negócio: a demonstração só é vista por quem recebe o link.
 
+## Vantagens
+
+Usar no máximo duas por mensagem, as que combinam com o que a pessoa contou do negócio (ex.: marca pelo WhatsApp e por ligação → cliente marca sozinho, ninguém para o atendimento, sem horário duplicado; falou de dinheiro ou comissão → relatórios). Se perguntar diretamente "quais as vantagens", pode responder em até 5 linhas e mandar o link da explicação completa para o resto.
+
+- A agenda de toda a equipe fica num lugar só, no celular ou no computador.
+- O site não deixa marcar dois clientes no mesmo horário com o mesmo profissional.
+- O cliente marca sozinho a qualquer hora, inclusive à noite e no fim de semana, sem ninguém parar o atendimento para responder mensagem ou atender ligação.
+- O cliente recebe um link para ver, cancelar ou remarcar o próprio horário, dentro das regras de antecedência do negócio.
+- Cada profissional recebe um aviso no celular quando entra um agendamento.
+- A lista de clientes mostra o histórico de cada um e avisa quem está sumido, com um botão para chamar no WhatsApp.
+- Relatórios de faturamento por período e por profissional, com o cálculo da comissão.
+- Quando o cliente falta, o profissional marca a falta e o horário fica livre para um encaixe.
+- O Djonei monta o site inicial junto com o dono, se ele precisar de ajuda.
+
+Não existe (não prometer): lembrete automático para o cliente por e-mail ou WhatsApp.
+
 ## Quando perguntarem o preço
 
 - Responder o preço já na primeira pergunta, sem enrolar, mas só o valor de entrada, e usar o tamanho da equipe para seguir a conversa. Exemplo: "É um valor por ano, sem mensalidade, a partir de R$ 297. Depende do tamanho da equipe: quantas profissionais atendem aí?"
