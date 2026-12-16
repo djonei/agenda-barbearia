@@ -117,7 +117,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   Ficha pronta = tem `conferida_em`. Etapas na tela: Sem ficha (botão Pedir ficha → `ficha_pedida_em`) →
   Ficha pedida (fila atendida pela skill `revisar-prospect`, numa sessão no PC do dono) → Pronto para demo (botão Gerar demo) →
   Aguardando revisão (`demo_criada` + `robo_pausado`; botões Liberar para o robô e Refazer logo).
-  Gerar demo: `admin_criar_demo` (negócio, profissionais, catálogo, horários) → Edge Function `gerar-logo`
+  Gerar demo: `admin_criar_demo` (negócio, profissionais, catálogo, horários) → nomes de site da página Como funciona
+  (`candidatosDeDominio` + `/api/dominio`, 3 livres → `admin_salvar_dominios`; Refazer logo completa se faltar) → Edge Function `gerar-logo`
   (`gpt-image-2.6-flare`, o único com fundo transparente; 2 opções) → a página corta as sobras e grava em
   `logos/<id>/logo-*.png` (`admin_salvar_logos`, usa a 1ª) → ícone (`gerar-icone`). Código: `src/lib/demo-prospect.ts`.
 

@@ -42,6 +42,34 @@ export function variacoes(nome: string, ramo?: string) {
     .slice(0, 3)
 }
 
+const PALAVRA_DO_RAMO: Record<string, string> = {
+  barbearia: 'barbearia',
+  salao: 'salao',
+  manicure: 'nails',
+  estetica: 'estetica',
+  sobrancelha: 'brows',
+}
+const MIUDAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e'])
+
+/**
+ * Nomes de site para sugerir na demo, do mais curto ao mais específico, sem o ".com.br".
+ * Marca "Tatiane Nunes", complemento "Esmalteria", ramo manicure →
+ * tatianenunes, tatianenunesesmalteria, esmalteriatatianenunes, tatianenunesnails, nailstatianenunes, tatianenunesbrusque.
+ */
+export function candidatosDeDominio(marca: string, complemento: string | null, ramo: string) {
+  const nome = normalizarNome(marca)
+  const palavra = (complemento ?? '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .map(normalizarNome)
+    .find((p) => p && !MIUDAS.has(p) && !nome.includes(p))
+  const doRamo = PALAVRA_DO_RAMO[ramo]
+  const lista = [nome]
+  if (palavra) lista.push(nome + palavra, palavra + nome)
+  if (doRamo && !nome.includes(doRamo)) lista.push(nome + doRamo, doRamo + nome)
+  lista.push(nome + 'brusque')
+  return [...new Set(lista)].filter((n) => !motivoInvalido(n))
+}
+
 /** Situação no Registro.br. Status 0 = disponível, 2 = registrado; os demais (reservado, em liberação etc.) = indisponível. */
 export async function consultarRegistroBr(dominio: string): Promise<Situacao> {
   try {

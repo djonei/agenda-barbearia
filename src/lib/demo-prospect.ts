@@ -1,10 +1,11 @@
 import type { createClient } from '@/lib/supabase/client'
 import { gerarIconeDoNegocio } from '@/lib/icone-app'
+import { candidatosDeDominio, type Consulta } from '@/lib/dominio'
 
 /**
  * Demonstração criada pela Prospecção (só o administrador da plataforma; roda no navegador).
  * Gerar demo: admin_criar_demo cria o negócio a partir da ficha (prospects.demo_ficha) → gerarLogos → ícone.
- * Refazer logo: gerarLogos → ícone, para uma demo já criada.
+ * Refazer logo: nomes de site (se faltarem) → gerarLogos → ícone, para uma demo já criada.
  */
 
 type Supa = ReturnType<typeof createClient>
@@ -79,8 +80,32 @@ export async function gerarLogos(supabase: Supa, businessId: string) {
   if (erroSalvar) throw new Error(erroSalvar.message)
 }
 
-/** Logos e ícone de uma demo já criada (Refazer logo). */
+/**
+ * Nomes de site da página Como funciona (domain_suggestions): consulta no Registro.br, pela mesma rota do campo
+ * "Quer outro nome?", e grava os 3 primeiros livres. Só se a demo ainda não tiver. Falha não impede a demo.
+ */
+export async function completarDominios(supabase: Supa, businessId: string) {
+  const { data: b } = await supabase
+    .from('businesses')
+    .select('name, brand_core, brand_descriptor, category, domain_suggestions')
+    .eq('id', businessId)
+    .single()
+  if (!b || b.domain_suggestions?.length) return
+  const livres: string[] = []
+  for (const nome of candidatosDeDominio(b.brand_core || b.name, b.brand_descriptor, b.category)) {
+    if (livres.length === 3) break
+    const res = await fetch(`/api/dominio?nome=${encodeURIComponent(nome)}`)
+    if (res.status === 429) break
+    if (!res.ok) continue
+    const { principal } = (await res.json()) as { principal: Consulta }
+    if (principal.situacao === 'livre') livres.push(principal.dominio)
+  }
+  if (livres.length) await supabase.rpc('admin_salvar_dominios', { p_business: businessId, p_dominios: livres })
+}
+
+/** Logos e ícone de uma demo já criada (Refazer logo); completa os nomes de site, se faltarem. */
 export async function refazerLogo(supabase: Supa, businessId: string) {
+  await completarDominios(supabase, businessId).catch(() => {})
   await gerarLogos(supabase, businessId)
   await gerarIconeDoNegocio(supabase, businessId)
 }
