@@ -77,7 +77,7 @@ export async function salvarMensagem({ prospectId, direcao, autor, texto, waId, 
 export async function conversa(prospectId, limite = 60) {
   const { data, error } = await db
     .from('prospect_messages')
-    .select('direction, author, body, created_at')
+    .select('direction, author, body, created_at, automatica')
     .eq('prospect_id', prospectId)
     .order('created_at', { ascending: false })
     .limit(limite)
@@ -85,18 +85,36 @@ export async function conversa(prospectId, limite = 60) {
   return data.reverse()
 }
 
-/** Última mensagem de cada prospect com conversa nos últimos 14 dias. */
+/** Última mensagem de cada prospect com conversa nos últimos 14 dias (resposta automática do negócio não conta). */
 export async function ultimasMensagens() {
   const desde = new Date(Date.now() - 14 * 86_400_000).toISOString()
   const { data, error } = await db
     .from('prospect_messages')
     .select('prospect_id, direction, created_at')
+    .eq('automatica', false)
     .gte('created_at', desde)
     .order('created_at', { ascending: true })
   falhou(error, 'ler últimas mensagens')
   const ultima = new Map()
   for (const m of data) ultima.set(m.prospect_id, m)
   return ultima
+}
+
+/** Marca como resposta automática as mensagens recebidas depois da última que enviamos. */
+export async function marcarAutomaticas(prospectId) {
+  const { data: ultima, error: e1 } = await db
+    .from('prospect_messages')
+    .select('created_at')
+    .eq('prospect_id', prospectId)
+    .eq('direction', 'out')
+    .order('created_at', { ascending: false })
+    .limit(1)
+  falhou(e1, 'ler última enviada')
+  let q = db.from('prospect_messages').update({ automatica: true }).eq('prospect_id', prospectId).eq('direction', 'in')
+  if (ultima?.[0]) q = q.gt('created_at', ultima[0].created_at)
+  const { error } = await q
+  falhou(error, 'marcar resposta automática')
+  mudancas.emit('mudou')
 }
 
 /** Primeiras mensagens enviadas hoje (pelo robô ou pela tela). */

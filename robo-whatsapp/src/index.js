@@ -289,6 +289,15 @@ async function responder(p) {
   log(`${p.name}: pensando na resposta...`)
   const d = await decidir(p, historico, visitas, TAREFA_RESPOSTA)
 
+  // Resposta automática do WhatsApp do negócio: não responde, não passa para o Djonei e não conta como
+  // resposta (os acompanhamentos seguem como se ninguém tivesse respondido)
+  if (d.resposta_automatica) {
+    await banco.marcarAutomaticas(p.id)
+    await banco.atualizar(p.id, { notes: banco.anotar(p, d.nota || 'resposta automática do WhatsApp deles') })
+    log(`${p.name}: resposta automática do WhatsApp deles, segue esperando uma pessoa.`)
+    return
+  }
+
   // Marca como lida só na hora de responder, como uma pessoa faria
   const chave = ultimaRecebida.get(p.id)
   if (chave) await sock.readMessages([chave]).catch(() => {})

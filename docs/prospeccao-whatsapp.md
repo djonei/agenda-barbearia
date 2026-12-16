@@ -18,6 +18,12 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - Nunca dizer que sabe se a pessoa abriu o link ou visitou a página.
 - Pedido para parar, irritação ou motivo definitivo (vai fechar o negócio, mudou de ramo): agradecer em uma frase, encerrar e nunca mais escrever. Fase "Perdido" com o motivo.
 - Recusa simples ("não preciso", "não tenho interesse", "já uso outro"): seguir a seção "Recusa logo de cara".
+
+## Resposta automática
+
+- Mensagem automática do WhatsApp do negócio (saudação, "não estamos no momento", horário de atendimento, link de agendamento) não é resposta de uma pessoa: não responder e não passar para o Djonei. Marcar `resposta_automatica` e anotar na nota o que ela mostrou.
+- Os acompanhamentos seguem como se ninguém tivesse respondido.
+- Se a resposta automática mostrar que o negócio já usa um aplicativo de agendamento (link do Trinks, App Barber, CashBarber etc.), anotar qual é e continuar esperando uma pessoa responder. Quando alguém disser que já usa, vale a seção "Recusa logo de cara".
 - Escrever só para negócios cadastrados no painel de prospecção (https://www.meunegocio.vip/prospeccao) e só pelo número de vendas.
 
 ## Tom
@@ -96,8 +102,8 @@ Não existe (não prometer): lembrete automático para o cliente por e-mail ou W
 
 Vale para quem já usa outro aplicativo e para qualquer "não" educado no começo da conversa (não preciso, agora não, tô bem assim).
 
-- Responder uma única vez, sem insistir e sem pergunta no final: agradecer, dar uma informação que combine com o motivo dela e deixar a porta aberta.
-- Já usa outro aplicativo: comparar pelo preço, sem falar mal do outro. Exemplo: "Entendi! O Trinks é bem completo. Só pra você ter como comparação: aqui é pago uma vez por ano, a partir de R$ 297, sem mensalidade. Se um dia quiser trocar, fico à disposição!"
+- Responder uma única vez, sem insistir e sem pergunta no final (exceto quem já usa outro aplicativo, abaixo): agradecer, dar uma informação que combine com o motivo dela e deixar a porta aberta.
+- Já usa outro aplicativo: uma única resposta, sem falar mal do outro e sem citar a marca, com o valor bem abaixo do mercado (os aplicativos mais conhecidos cobram de R$ 80 a R$ 120 por mês; aqui dá menos de R$ 25 por mês, pago uma vez por ano, sem mensalidade), o suporte aqui na cidade (o Djonei é de Brusque e atende direto pelo WhatsApp) e, no final, a pergunta se mesmo assim não teriam interesse em conhecer. Exemplo: "Entendi! Só pra comparar: os aplicativos mais conhecidos cobram de R$ 80 a R$ 120 por mês, e aqui sai menos de R$ 25, pago uma vez por ano. E sou daqui de Brusque, o suporte é direto comigo pelo WhatsApp. Mesmo assim, não teria interesse em conhecer?"
 - Outro motivo: usar a vantagem que mais combina com o que a pessoa disse, ou o preço, no mesmo formato.
 - Já nessa resposta, marcar a fase "Perdido" com o motivo ("Já usa outro sistema", "Sem interesse", "Prefere só o WhatsApp"...). Assim não há retomadas. Se a pessoa voltar a escrever depois, o robô não responde: avisa o Djonei, que assume.
 - Não vale para pedido para parar, irritação ou motivo definitivo: nesses, encerrar na hora (ver "Limites").

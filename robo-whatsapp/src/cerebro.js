@@ -67,8 +67,13 @@ const ESQUEMA = {
         'Só quando quem respondeu não é o responsável e passou o WhatsApp de quem é. O robô troca o contato do negócio e escreve para o responsável. Senão, null.',
     },
     motivo_perda: { type: ['string', 'null'], enum: [...MOTIVOS_PERDA, null], description: 'Só quando a fase for perdido.' },
+    resposta_automatica: {
+      type: 'boolean',
+      description:
+        'true quando as mensagens novas do cliente são a resposta automática do WhatsApp do negócio (saudação, ausência, link de agendamento), não uma pessoa. Aí: mensagens vazio, fase atual, passar_para_djonei false e, na nota, o que a resposta mostrou (ex.: qual aplicativo de agendamento usam).',
+    },
   },
-  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'novo_contato', 'motivo_perda'],
+  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'novo_contato', 'motivo_perda', 'resposta_automatica'],
 }
 
 const SISTEMA = `Você é o assistente comercial do Djonei, criador do meunegocio.vip, e conduz conversas de prospecção pelo WhatsApp em nome dele.
@@ -81,7 +86,7 @@ function contexto(p, historico, visitas, tarefa) {
   const nome = p.business?.name ?? p.name.split(/\s+[-|–]\s+/)[0].trim()
   const demo = p.demo_slug ? `${config.site.replace('https://www.', '')}/${p.demo_slug}` : 'sem demonstração'
   const linhas = historico.map((m) => {
-    const quem = m.direction === 'in' ? 'Cliente' : m.author === 'djonei' ? 'Djonei (ele mesmo, pelo celular)' : 'Djonei (você)'
+    const quem = m.direction === 'in' ? (m.automatica ? 'Cliente (resposta automática do WhatsApp)' : 'Cliente') : m.author === 'djonei' ? 'Djonei (ele mesmo, pelo celular)' : 'Djonei (você)'
     return `[${quando(m.created_at)}] ${quem}: ${m.body}`
   })
   return `# REGRAS
@@ -159,6 +164,7 @@ export async function decidir(p, historico, visitas, tarefa) {
   r.fora_das_regras = String(r.fora_das_regras ?? '').trim() || null
   if (!r.novo_contato?.telefone) r.novo_contato = null
   if (r.proxima_acao_em && !/^\d{4}-\d{2}-\d{2}$/.test(r.proxima_acao_em)) r.proxima_acao_em = null
+  r.resposta_automatica = r.resposta_automatica === true
   return r
 }
 
