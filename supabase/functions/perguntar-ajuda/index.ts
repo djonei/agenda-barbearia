@@ -1,6 +1,6 @@
 // Assistente da Central de Ajuda (painel → Ajuda → "Perguntar ao assistente").
 // Responde só com o que está nos artigos da ajuda, filtrados pelo perfil de quem pergunta (dono, profissional, recepção).
-// Corpo: { business_id, pergunta, historico?: [{ papel: 'usuario' | 'assistente', texto }] (conversa anterior, para continuar),
+// Corpo: { business_id, pergunta (ou audio em base64 + audio_tipo: é transcrito e vira a pergunta), historico?: [{ papel: 'usuario' | 'assistente', texto }] (conversa anterior, para continuar),
 //   artigo?: slug do artigo que a pessoa está lendo (só contexto: o assistente sempre lê a ajuda inteira) }.
 // ajuda_ia_registrar (com a sessão de quem pergunta) confere o acesso, aplica o limite diário e devolve o perfil;
 // o texto da ajuda vem do site publicado (/api/ajuda), para estar sempre igual aos artigos.
@@ -45,12 +45,20 @@ async function textoDaAjuda(perfil: string): Promise<string> {
 let modelo: { id: string; ate: number } | null = null
 /** Modelos que a OpenAI recusou (aposentados): não são escolhidos de novo */
 const recusados = new Set<string>()
-async function escolherModelo(chave: string): Promise<string> {
-  if (modelo && modelo.ate > Date.now()) return modelo.id
+// Lista de modelos da conta, guardada por 6 horas
+let listaModelos: { ids: string[]; ate: number } | null = null
+async function modelosDaConta(chave: string): Promise<string[]> {
+  if (listaModelos && listaModelos.ate > Date.now()) return listaModelos.ids.filter((id) => !recusados.has(id))
   const res = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${chave}` } })
   const dados = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(`modelos: ${res.status} ${dados?.error?.message ?? ''}`)
-  const ids: string[] = (dados.data ?? []).map((m: { id: string }) => m.id).filter((id: string) => !recusados.has(id))
+  listaModelos = { ids: (dados.data ?? []).map((m: { id: string }) => m.id), ate: Date.now() + 6 * 3600_000 }
+  return listaModelos.ids.filter((id) => !recusados.has(id))
+}
+
+async function escolherModelo(chave: string): Promise<string> {
+  if (modelo && modelo.ate > Date.now() && !recusados.has(modelo.id)) return modelo.id
+  const ids = await modelosDaConta(chave)
   // gpt-<versão>-mini (sem data no nome), da versão mais alta; sem mini, o nano mais novo
   const versao = (id: string, tipo: string) => {
     const m = id.match(new RegExp(`^gpt-(\\d+(?:\\.\\d+)?)-${tipo}$`))
@@ -61,6 +69,34 @@ async function escolherModelo(chave: string): Promise<string> {
   if (!id) throw new Error(`modelos: nenhum mini/nano entre ${ids.filter((i) => i.startsWith('gpt')).slice(0, 15).join(', ')}`)
   modelo = { id, ate: Date.now() + 6 * 3600_000 }
   return id
+}
+
+/** Modelo de transcrição: o "transcribe" mais novo (mini antes, sem data no nome); sem nenhum, whisper-1 */
+async function escolherTranscricao(chave: string): Promise<string> {
+  const ids = (await modelosDaConta(chave)).filter((id) => id.includes('transcribe') && !/diarize|realtime|search/.test(id))
+  const nota = (id: string) =>
+    (/\d{4}-\d{2}-\d{2}/.test(id) ? 0 : 1000) + (id.includes('mini') ? 100 : 0) + Number(id.match(/gpt-(\d+(?:\.\d+)?)/)?.[1] ?? 0)
+  return ids.sort((a, b) => nota(b) - nota(a))[0] ?? 'whisper-1'
+}
+
+/** Áudio (base64) → texto, em português */
+async function transcrever(chave: string, base64: string, tipo: string): Promise<string> {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+  const extensao = tipo.includes('mp4') ? 'mp4' : tipo.includes('ogg') ? 'ogg' : tipo.includes('mpeg') ? 'mp3' : 'webm'
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const id = await escolherTranscricao(chave)
+    const form = new FormData()
+    form.append('model', id)
+    form.append('language', 'pt')
+    form.append('file', new Blob([bytes], { type: tipo || 'audio/webm' }), `audio.${extensao}`)
+    const res = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${chave}` }, body: form })
+    const dados = await res.json().catch(() => ({}))
+    if (res.status === 404) { recusados.add(id); continue }
+    if (!res.ok) throw new Error(`transcricao ${id}: ${res.status} ${dados?.error?.message ?? ''}`)
+    console.log('perguntar-ajuda transcricao', id)
+    return String(dados.text ?? '').trim()
+  }
+  throw new Error('transcricao: nenhum modelo aceitou')
 }
 
 function instrucoes(negocio: string, perfil: string, ajuda: string, artigo: string | null, ctx: Contexto) {
@@ -93,8 +129,27 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   })
 
-  const { business_id, pergunta, historico, artigo } = await req.json().catch(() => ({}))
-  if (!business_id || typeof pergunta !== 'string') return resposta({ erro: 'dados' }, 400)
+  const corpo = await req.json().catch(() => ({}))
+  const { business_id, historico, artigo, audio, audio_tipo } = corpo
+  let pergunta: unknown = corpo.pergunta
+  if (!business_id || (typeof pergunta !== 'string' && typeof audio !== 'string')) return resposta({ erro: 'dados' }, 400)
+
+  // Pergunta por áudio: confere o acesso antes de gastar com a transcrição, depois segue como texto
+  if (typeof audio === 'string') {
+    if (audio.length > 4_000_000) return resposta({ erro: 'audio_grande' }, 413)
+    const { data: vinculos } = await usuario.rpc('my_staff_memberships')
+    if (!(vinculos ?? []).some((v: { business_id: string }) => v.business_id === business_id)) return resposta({ erro: 'acesso_negado' }, 403)
+    const chaveAudio = Deno.env.get('OPENAI_API_KEY')
+    if (!chaveAudio) return resposta({ erro: 'sem_chave' }, 500)
+    try {
+      pergunta = (await transcrever(chaveAudio, audio, typeof audio_tipo === 'string' ? audio_tipo : '')).slice(0, 500)
+    } catch (e) {
+      console.error('perguntar-ajuda', 'transcricao', String((e as Error).message ?? e))
+      return resposta({ erro: 'transcricao', detalhe: String((e as Error).message ?? e) }, 502)
+    }
+    if (!pergunta) return resposta({ erro: 'audio_vazio' }, 400)
+  }
+  if (typeof pergunta !== 'string') return resposta({ erro: 'dados' }, 400)
 
   const { data: reg, error: erroReg } = await usuario.rpc('ajuda_ia_registrar', { p_business: business_id, p_pergunta: pergunta })
   if (erroReg) {
@@ -195,6 +250,6 @@ Deno.serve(async (req) => {
 
   console.log('perguntar-ajuda modelo', idModelo)
   return resposta({
-    id: reg.id, resposta: texto, fontes, acoes: proposta.acoes.length ? proposta.cartoes : null, restantes: reg.restantes, modelo: idModelo,
+    id: reg.id, pergunta, resposta: texto, fontes, acoes: proposta.acoes.length ? proposta.cartoes : null, restantes: reg.restantes, modelo: idModelo,
   })
 })

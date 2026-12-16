@@ -6,12 +6,15 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTenantHref } from '@/components/business-context'
 import { TextoAjuda } from '@/components/admin/texto-ajuda'
+import { CaixaMensagem } from '@/components/admin/caixa-mensagem'
 import { artigoPorSlug } from '@/conteudo/ajuda'
 import { normalizarResposta } from '@/lib/ajuda/texto-ia'
 
 interface Mensagem {
   papel: 'usuario' | 'assistente'
   texto: string
+  /** Pergunta feita por áudio (o texto é a transcrição; vazio enquanto transcreve) */
+  audio?: boolean
   fontes?: string[]
   /** Pergunta registrada (para confirmar a mudança proposta) */
   id?: string
@@ -25,6 +28,9 @@ const ERROS: Record<string, string> = {
   pergunta_invalida: 'Escreva a pergunta com até 500 letras.',
   acesso_negado: 'Seu acesso a este painel não permite usar o assistente.',
   sem_login: 'Sua sessão expirou. Entre de novo no painel.',
+  audio_vazio: 'Não deu para entender o áudio. Tente de novo, falando mais perto do celular.',
+  audio_grande: 'O áudio ficou grande demais. Grave até 1 minuto.',
+  transcricao: 'Não consegui ouvir o áudio agora. Tente de novo ou escreva a mensagem.',
 }
 
 /** Abre o assistente da ajuda, com uma pergunta já feita ou sem pergunta (fornecido pelo layout da Ajuda) */
@@ -50,34 +56,40 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
   const router = useRouter()
   const [supabase] = useState(() => createClient())
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
-  const [texto, setTexto] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const fim = useRef<HTMLDivElement>(null)
   const atendido = useRef<number | null>(null)
 
-  async function perguntar(pergunta: string) {
-    const p = pergunta.trim()
-    if (!p || carregando) return
-    const historico = mensagens.map(({ papel, texto }) => ({ papel, texto }))
-    setMensagens((m) => [...m, { papel: 'usuario', texto: p }])
-    setTexto('')
+  async function perguntar(pergunta: string | { audio: Blob }) {
+    const ehAudio = typeof pergunta !== 'string'
+    const p = ehAudio ? '' : pergunta.trim()
+    if ((!ehAudio && !p) || carregando) return
+    const historico = mensagens.filter((m) => m.texto).map(({ papel, texto }) => ({ papel, texto }))
+    setMensagens((m) => [...m, { papel: 'usuario', texto: p, audio: ehAudio }])
     setErro(null)
     setCarregando(true)
     try {
-      const { data, error } = await supabase.functions.invoke('perguntar-ajuda', {
-        body: { business_id: businessId, pergunta: p, historico, artigo },
-      })
+      const corpo: Record<string, unknown> = { business_id: businessId, historico, artigo }
+      if (ehAudio) {
+        corpo.audio = await paraBase64(pergunta.audio)
+        corpo.audio_tipo = pergunta.audio.type
+      } else {
+        corpo.pergunta = p
+      }
+      const { data, error } = await supabase.functions.invoke('perguntar-ajuda', { body: corpo })
       if (error) {
-        const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
-        throw new Error(corpo?.erro || 'falha')
+        const resp = await (error as { context?: Response }).context?.json?.().catch(() => null)
+        throw new Error(resp?.erro || 'falha')
       }
       setMensagens((m) => [
-        ...m,
+        // O balão do áudio passa a mostrar o que foi entendido
+        ...m.map((x, i) => (ehAudio && i === m.length - 1 ? { ...x, texto: data.pergunta ?? '' } : x)),
         { papel: 'assistente', texto: normalizarResposta(data.resposta), fontes: data.fontes, id: data.id, acoes: data.acoes, estadoAcao: data.acoes?.length ? 'pendente' : undefined },
       ])
     } catch (e) {
       const motivo = (e as Error).message
+      if (ehAudio) setMensagens((m) => m.filter((x, i) => !(i === m.length - 1 && x.audio && !x.texto)))
       setErro(ERROS[motivo] ?? 'O assistente não conseguiu responder agora. Tente de novo em instantes ou procure nos artigos.')
     } finally {
       setCarregando(false)
@@ -146,6 +158,14 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
           m.papel === 'usuario' ? (
             <div key={i} className="self-end max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm"
               style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
+              {m.audio && (
+                <span className="flex items-center gap-1.5 text-xs opacity-80">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                    <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" />
+                  </svg>
+                  {m.texto ? 'Áudio' : 'Áudio enviado…'}
+                </span>
+              )}
               {m.texto}
             </div>
           ) : (
@@ -225,32 +245,26 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
         <div ref={fim} />
       </div>
 
-      <div className="shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]" style={{ borderTop: '1px solid var(--color-border)' }}>
-        <form onSubmit={(e) => { e.preventDefault(); perguntar(texto) }} className="flex gap-2">
-          <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            maxLength={500}
-            placeholder={mensagens.length ? 'Pergunte mais alguma coisa' : 'Ex.: comissão de 40% para o Bruno'}
-            aria-label="Pergunta ao assistente"
-            className="flex-1 min-w-0 rounded-xl px-4 py-3 text-base md:text-sm outline-none min-h-[48px]"
-            style={{ ...caixa, color: 'var(--color-text)' }}
-          />
-          <button
-            type="submit"
-            disabled={carregando || !texto.trim()}
-            className="rounded-xl px-4 text-sm font-semibold min-h-[48px] disabled:opacity-50"
-            style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
-          >
-            Perguntar
-          </button>
-        </form>
-        <p className="text-[11px] leading-relaxed mt-2" style={{ color: 'var(--color-gray)' }}>
-          Respostas feitas por inteligência artificial.
-        </p>
+      <div className="shrink-0 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        <CaixaMensagem
+          ocupado={carregando}
+          aoEnviarTexto={(t) => perguntar(t)}
+          aoEnviarAudio={(audio) => perguntar({ audio })}
+          aoErro={setErro}
+        />
       </div>
     </div>
   )
+}
+
+/** Áudio gravado → base64 (sem o prefixo data:) para mandar à função */
+function paraBase64(audio: Blob): Promise<string> {
+  return new Promise((ok, falha) => {
+    const leitor = new FileReader()
+    leitor.onload = () => ok(String(leitor.result).split(',')[1] ?? '')
+    leitor.onerror = () => falha(new Error('falha'))
+    leitor.readAsDataURL(audio)
+  })
 }
 
 /** Brilho do assistente (botão, título e cartão da busca) */
