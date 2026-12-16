@@ -45,6 +45,7 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - Quem não usa o site continua ligando ou mandando mensagem; o dono marca pelo painel e o horário fica reservado do mesmo jeito.
 - Explicação completa, com preços e perguntas comuns: meunegocio.vip/[slug]/como-funciona
 - Os nomes de profissionais, os serviços e os preços da demonstração são exemplos, montados a partir do que é público no Google (nome do negócio, endereço, avaliações). No site de verdade, o próprio dono cadastra a equipe, os serviços, os preços e os horários, e muda quando quiser.
+- A logo da demonstração foi criada só para o exemplo, porque não temos a do negócio. No site de verdade entra a logo do próprio negócio: o dono envia a dele pelo painel e troca quando quiser.
 - Nada foi publicado nem divulgado em nome do negócio: a demonstração só é vista por quem recebe o link.
 
 ## Quando perguntarem o preço
