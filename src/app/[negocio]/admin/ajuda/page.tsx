@@ -58,7 +58,7 @@ export default function AjudaPage() {
             {termo ? `Perguntar ao assistente: “${termo}”` : 'Pergunte ao assistente'}
           </span>
           <span className="block text-xs mt-0.5" style={{ color: 'var(--color-gray)' }}>
-            Escreva a dúvida do seu jeito e receba a resposta com base nesta ajuda.
+            Tira suas dúvidas e faz as configurações para você.
           </span>
         </span>
       </button>
