@@ -10,7 +10,11 @@ entrada.json = { "<prospect_id>": {
   "frase": "...", "pros": [["Lila", true]] (nome, é dono), "serv": [["Manicure", 35, 45], ...],
   "simbolo": "...", "referencia": "descrição da logo real (ou 'Sem logo: ...')",
   "instagram": "usuario" ou null, "fonte_instagram": "https://www.instagram.com/usuario/ (lido em dd/mm/aaaa)" ou null,
-  "whatsapp": "47999998888" (opcional; sem ele, usa o celular do Google), "obs": "..." ou null } }
+  "whatsapp": "47999998888" (opcional; sem ele, usa o celular do Google), "obs": "..." ou null,
+  "fontes": {"tagline": "bio do Instagram", ...} (opcional; troca as fontes padrão) } }
+
+Negócio fora do Google (place nulo ou "instagram:..."): informar também "endereco" ("Rua X, 20 - Bairro, Brusque"),
+"bairro", "maps_url" (opcional) e "horarios" ({"0": [], "1": [["09:00", "19:00"]], ...}, 0 = domingo).
 """
 import json
 import os
@@ -50,8 +54,10 @@ entrada = json.load(open(os.path.join(pasta, 'entrada.json'), encoding='utf-8'))
 agora = datetime.now(timezone.utc).isoformat(timespec='seconds')
 fichas = {}
 for pid, f in entrada.items():
-    g = json.load(open(os.path.join(pasta, 'google', f['place'] + '.json'), encoding='utf-8'))
-    bairro = next((c['longText'] for c in g.get('addressComponents', []) if 'sublocality_level_1' in c.get('types', [])), None)
+    no_google = bool(f.get('place')) and not f['place'].startswith('instagram:')
+    g = json.load(open(os.path.join(pasta, 'google', f['place'] + '.json'), encoding='utf-8')) if no_google else {}
+    bairro = f.get('bairro') or next(
+        (c['longText'] for c in g.get('addressComponents', []) if 'sublocality_level_1' in c.get('types', [])), None)
     tel = re.sub(r'\D', '', g.get('nationalPhoneNumber') or '')
     rot = ROTULO[f['ramo']]
     fontes = {
@@ -61,18 +67,19 @@ for pid, f in entrada.items():
     }
     if f.get('fonte_instagram'):
         fontes['instagram'] = f['fonte_instagram']
+    fontes.update(f.get('fontes') or {})
     fichas[pid] = {
         'slug': f['slug'], 'nome': f['nome'], 'brand_core': f['core'], 'brand_descriptor': f['desc'],
         'categoria': f['ramo'], 'staff_label': rot[0], 'staff_label_plural': rot[1],
         'tagline': f['frase'], 'tema': f['tema'], 'cor_primaria': f['cor'],
         'cor_destaque': f.get('cor_destaque') or clarear(f['cor']),
         'capa': f"/capas/{f['ramo']}-{f['capa']}.webp",
-        'endereco': g.get('formattedAddress'), 'bairro': bairro, 'cidade': 'Brusque',
+        'endereco': f.get('endereco') or g.get('formattedAddress'), 'bairro': bairro, 'cidade': 'Brusque',
         'whatsapp': f.get('whatsapp') or (tel if len(tel) == 11 else None),
-        'instagram': f.get('instagram'), 'maps_url': g.get('googleMapsUri'),
+        'instagram': f.get('instagram'), 'maps_url': f.get('maps_url') or g.get('googleMapsUri'),
         'profissionais': [{'nome': n, 'dono': bool(d)} for n, d in f['pros']],
         'servicos': [{'nome': n, 'preco': p, 'duracao': d} for n, p, d in f['serv']],
-        'horarios': horarios(g),
+        'horarios': f.get('horarios') or horarios(g),
         'logo': {'simbolo': f['simbolo'], 'referencia': f['referencia']},
         'fontes': fontes,
         'observacao': f.get('obs') or None,

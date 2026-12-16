@@ -50,6 +50,12 @@ Mostra, por negócio: tipo, bairro, `businessStatus`, telefone, site, horários 
 - Avaliações: nomes de profissionais, especialidades, se atende **só por ordem de chegada** ("não agenda", "chega e
   espera", "sem horário marcado"), se já cita sistema/app de agendamento.
 
+**Fora do Google** (`google_place_id` começa com `instagram:`; o prospect veio do Instagram): pular este passo.
+Endereço e bairro vêm do prospect (`address`) ou do Instagram; frase e serviços, da bio e dos destaques.
+Horários: os da bio, se houver; senão, de exemplo (manicure/estética/sobrancelha: seg–sex 08:00–19:00, sáb
+08:00–13:00; barbearia: ter–sex 09:00–19:00, sáb 08:00–14:00), com `fontes.horarios` = "exemplo (...)" e citado em `obs`.
+No `entrada.json`, informar `endereco`, `bairro`, `horarios` e `fontes` (ver o topo de `scripts/ficha.py`).
+
 ## Passo 3 — Instagram (Chrome do Djonei)
 
 Usar o Claude in Chrome (carregar as ferramentas numa só chamada do ToolSearch), numa aba nova.
