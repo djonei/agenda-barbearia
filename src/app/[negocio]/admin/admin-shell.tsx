@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { useTenantHref } from '@/components/business-context'
+import { useBusiness, useTenantHref } from '@/components/business-context'
 import BusinessLogo from '@/components/business-logo'
 import { BotaoTema } from '@/components/tema-painel'
 
@@ -53,6 +53,7 @@ export default function AdminShell({ me, children }: Props) {
   const pathname = usePathname()
   const supabase = createClient()
   const tenantHref = useTenantHref()
+  const business = useBusiness()
   const ajustar = (i: ItemNav): ItemNav => ({ ...i, href: tenantHref(i.href) })
   const nav = NAV.map((e) => (ehGrupo(e)
     ? { ...e, itens: e.itens.filter((i) => !(me.semRelatorios && i.href === '/admin/relatorios')).map(ajustar) }
@@ -94,7 +95,8 @@ export default function AdminShell({ me, children }: Props) {
         style={{ backgroundColor: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}
       >
         {/* Logo */}
-        <div className="p-5 flex items-center justify-center" style={{ borderBottom: '1px solid var(--color-border)', backgroundColor: 'var(--logo-fundo, transparent)' }}>
+        {/* Logo enviada tem cores fixas: no tema oposto ao do site ganha a faixa na cor original. A gerada segue o tema do painel. */}
+        <div className="p-5 flex items-center justify-center" style={{ borderBottom: '1px solid var(--color-border)', backgroundColor: business.logo_url ? 'var(--logo-fundo, transparent)' : undefined }}>
           <BusinessLogo size="sm" />
         </div>
 
