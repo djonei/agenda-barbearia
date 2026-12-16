@@ -66,12 +66,14 @@ export interface Prospect {
   lost_reason: string | null
   plan_staff: number | null
   status_changed_at: string
+  /** Quando foi tirado da prospecção (botão Excluir); nulo = na lista. */
+  excluido_em: string | null
   /** Demonstração criada (nome limpo do negócio). */
   business?: { name: string } | null
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, business:businesses(name)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, business:businesses(name)'
 
 /** Nome para exibir: o da demonstração, ou o do Google sem as palavras-chave depois de " - " ou " | ". */
 export const nomeCurto = (p: Pick<Prospect, 'name' | 'business'>) =>
@@ -91,7 +93,8 @@ export function linkMaps(p: Pick<Prospect, 'maps_url' | 'google_place_id' | 'nam
 export function telefone(phone: string | null) {
   const d = (phone ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
   if (d.length < 10) return null
-  return { e164: `55${d}`, celular: d.length === 11 && d[2] === '9' }
+  const formatado = `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`
+  return { e164: `55${d}`, digitos: d, formatado, celular: d.length === 11 && d[2] === '9' }
 }
 
 export function mensagemInicial(p: Prospect) {

@@ -28,7 +28,7 @@ import {
 import RegistroDeVisitas from '@/components/registro-visitas'
 import { MenuAdmin } from '@/components/admin-plataforma'
 
-type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | Fase
+type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | 'excluidos' | Fase
 
 interface Evento {
   id: string
@@ -56,28 +56,40 @@ export default function Painel({
   const [ramo, setRamo] = useState('')
   const [erro, setErro] = useState<string | null>(null)
 
+  // Excluídos ficam fora da lista, dos números e de Todos; aparecem só no filtro Excluídos
+  const ativos = useMemo(() => lista.filter((p) => !p.excluido_em), [lista])
+  const excluidos = lista.length - ativos.length
   const precisaRetorno = (p: Prospect) => !!p.next_action_at && p.next_action_at <= hoje && !ENCERRADAS.includes(p.status)
-  const retornos = lista.filter(precisaRetorno).length
+  const retornos = ativos.filter(precisaRetorno).length
   const [filtro, setFiltro] = useState<Filtro>(() =>
-    inicial.some((p) => p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
+    inicial.some((p) => !p.excluido_em && p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
   )
 
   const contagem = useMemo(() => {
     const c = Object.fromEntries(FASES.map((f) => [f.id, 0])) as Record<Fase, number>
-    lista.forEach((p) => c[p.status]++)
+    ativos.forEach((p) => c[p.status]++)
     return c
-  }, [lista])
+  }, [ativos])
   const andamento = EM_ANDAMENTO.reduce((s, f) => s + contagem[f], 0)
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
-  const abriram = lista.filter((p) => visitasDe(p)).length
-  const fechado = lista.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
+  const abriram = ativos.filter((p) => visitasDe(p)).length
+  const fechado = ativos.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
 
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase()
+    // Telefone: compara só os dígitos ("47 99999", "(47) 99999-0001" e "4799999" acham o mesmo)
+    const qDigitos = q.replace(/\D/g, '')
     return lista
       .filter((p) => {
-        if (q && !`${p.name} ${p.business?.name ?? ''}`.toLowerCase().includes(q)) return false
+        if (
+          q &&
+          !`${p.name} ${p.business?.name ?? ''}`.toLowerCase().includes(q) &&
+          !(qDigitos.length >= 3 && telefone(p.phone)?.digitos.includes(qDigitos))
+        )
+          return false
         if (ramo && p.category !== ramo) return false
+        if (filtro === 'excluidos') return !!p.excluido_em
+        if (p.excluido_em) return false
         if (filtro === 'retornos') return precisaRetorno(p)
         if (filtro === 'andamento') return EM_ANDAMENTO.includes(p.status)
         if (filtro === 'abriram') return !!visitasDe(p)
@@ -121,7 +133,8 @@ export default function Painel({
     { id: 'andamento', label: 'Em andamento', n: andamento },
     { id: 'abriram', label: 'Abriram a demo', n: abriram },
     ...FASES.map((f) => ({ id: f.id as Filtro, label: f.label, n: contagem[f.id] })),
-    { id: 'todos', label: 'Todos', n: lista.length },
+    { id: 'todos', label: 'Todos', n: ativos.length },
+    { id: 'excluidos', label: 'Excluídos', n: excluidos },
   ]
 
   return (
@@ -162,7 +175,7 @@ export default function Painel({
             <input
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar pelo nome"
+              placeholder="Buscar pelo nome ou telefone"
               className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-stone-400"
             />
             <select
@@ -194,7 +207,7 @@ export default function Painel({
             ))}
           </ul>
         )}
-        <p className="mt-6 text-center text-xs text-stone-400">{visiveis.length} de {lista.length} negócios</p>
+        <p className="mt-6 text-center text-xs text-stone-400">{visiveis.length} de {filtro === 'excluidos' ? excluidos : ativos.length} negócios</p>
         <ResumoPlataforma visitas={plataforma} />
       </div>
     </main>
@@ -314,21 +327,12 @@ function Cartao({
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {tel?.celular && (
-            <a
-              href={`https://wa.me/${tel.e164}?text=${encodeURIComponent(mensagemInicial(p))}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => (p.status === 'novo' || p.status === 'demo_criada') && setPerguntarEnvio(true)}
-              className="rounded-full bg-[#1f8f4e] px-3.5 py-1.5 text-xs font-semibold text-[#fff]"
-            >
-              WhatsApp
-            </a>
-          )}
-          {tel && !tel.celular && (
-            <a href={`tel:+${tel.e164}`} className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
-              Ligar (fixo)
-            </a>
+          {tel && (
+            <Telefone
+              tel={tel}
+              mensagem={mensagemInicial(p)}
+              aoAbrirWhatsApp={() => (p.status === 'novo' || p.status === 'demo_criada') && setPerguntarEnvio(true)}
+            />
           )}
           {demo && (
             <>
@@ -343,6 +347,11 @@ function Cartao({
           <a href={linkMaps(p)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
             Google
           </a>
+          {p.excluido_em && (
+            <button onClick={() => atualizar({ excluido_em: null })} className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+              Restaurar
+            </button>
+          )}
           <button onClick={alternar} className="ml-auto rounded-full px-2 py-1.5 text-xs font-semibold text-stone-500">
             {aberto ? 'Fechar' : 'Detalhes'}
           </button>
@@ -488,9 +497,80 @@ function Cartao({
               </ul>
             )}
           </div>
+
+          {!p.excluido_em && (
+            <button
+              onClick={() => {
+                if (window.confirm('Tirar este negócio da prospecção? Você encontra ele depois em Excluídos.')) {
+                  atualizar({ excluido_em: new Date().toISOString() })
+                }
+              }}
+              className="self-start rounded-full border border-rose-200 px-3.5 py-1.5 text-xs font-semibold text-rose-700"
+            >
+              Excluir
+            </button>
+          )}
         </div>
       )}
     </li>
+  )
+}
+
+/**
+ * Número do negócio no cartão: tocar no número copia; o ícone ao lado abre o WhatsApp com a mensagem pronta
+ * (celular) ou liga (fixo).
+ */
+function Telefone({
+  tel,
+  mensagem,
+  aoAbrirWhatsApp,
+}: {
+  tel: NonNullable<ReturnType<typeof telefone>>
+  mensagem: string
+  aoAbrirWhatsApp: () => void
+}) {
+  const [copiado, setCopiado] = useState(false)
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(tel.formatado)
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2000)
+    } catch {}
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border text-xs font-semibold ${tel.celular ? 'border-[#1f8f4e]' : 'border-stone-300'}`}
+    >
+      <button onClick={copiar} className="min-w-[7.5rem] py-1.5 pl-3.5 pr-2 tabular-nums">
+        {copiado ? 'Copiado' : tel.formatado}
+      </button>
+      {tel.celular ? (
+        <a
+          href={`https://wa.me/${tel.e164}?text=${encodeURIComponent(mensagem)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={aoAbrirWhatsApp}
+          aria-label="Abrir no WhatsApp"
+          className="mr-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#1f8f4e] text-[#fff]"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+        </a>
+      ) : (
+        <a
+          href={`tel:+${tel.e164}`}
+          aria-label="Ligar"
+          className="mr-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-stone-100 text-stone-700"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+        </a>
+      )}
+    </span>
   )
 }
 

@@ -20,9 +20,9 @@ export function digitos(tel) {
   return (tel ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
 }
 
-/** Prospects que o robô pode tocar no modo atual. */
+/** Prospects que o robô pode tocar no modo atual (os excluídos na prospecção ficam de fora). */
 function doModo(q) {
-  return q.eq('is_test', config.modo === 'teste')
+  return q.eq('is_test', config.modo === 'teste').is('excluido_em', null)
 }
 
 let cache = { em: 0, lista: [] }
