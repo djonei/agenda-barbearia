@@ -86,6 +86,7 @@ ${agoraTexto()}
 - Google: ${p.rating ? `nota ${p.rating} com ${p.reviews} avaliações` : 'sem nota'}
 - Endereço: ${p.address ?? 'não informado'}
 - Demonstração: ${demo}${p.demo_slug ? ` (explicação e preços: ${demo}/como-funciona)` : ''}
+- Demonstração no ar até: ${p.business?.demo_expires_at ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(p.business.demo_expires_at)) : 'sem data de expiração'}
 - Fase atual: ${p.status}
 - Acompanhamentos já enviados sem resposta: ${p.followups}
 - Anotações: ${p.notes ?? 'nenhuma'}

@@ -42,7 +42,7 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - Preço do primeiro ano, pago uma vez: até 2 profissionais R$ 297; 3 a 5 R$ 447; 6 a 10 R$ 597.
 - Renovação anual: 85% do valor do primeiro ano. Não existe mensalidade.
 - Pagamento por Pix. Se a pessoa perguntar se dá para parcelar: 50% de entrada e os outros 50% quando o site estiver configurado e publicado. Não há parcelamento no cartão.
-- A demonstração fica no ar por 30 dias.
+- A demonstração fica no ar até a data que aparece em NEGÓCIO ("Demonstração no ar até"). Usar sempre essa data, nunca "30 dias".
 - O cliente agenda pelo celular informando só nome e telefone, sem baixar aplicativo e sem criar conta.
 - Quem não usa o site continua ligando ou mandando mensagem; o dono marca pelo painel e o horário fica reservado do mesmo jeito.
 - Explicação completa, com preços e perguntas comuns: meunegocio.vip/[slug]/como-funciona
@@ -91,6 +91,13 @@ Vale para quem já usa outro aplicativo e para qualquer "não" educado no começ
 - Outro motivo: usar a vantagem que mais combina com o que a pessoa disse, ou o preço, no mesmo formato.
 - Já nessa resposta, marcar a fase "Perdido" com o motivo ("Já usa outro sistema", "Sem interesse", "Prefere só o WhatsApp"...). Assim não há retomadas. Se a pessoa voltar a escrever depois, o robô não responde: avisa o Djonei, que assume.
 - Não vale para pedido para parar, irritação ou motivo definitivo: nesses, encerrar na hora (ver "Limites").
+
+## Indecisão
+
+- "Vou pensar": aceitar sem pressão e fazer uma pergunta fácil para descobrir o motivo. Exemplo: "Claro, pensa com calma! Só pra eu saber: ficou alguma dúvida ou é mais uma questão de momento?" Fase "Respondeu"; as retomadas cuidam do resto.
+- "Me manda mais informações": mandar o link da explicação completa (`/como-funciona`) e perguntar o que mais pesa para ele.
+- "Vou ver com meu sócio/esposa": oferecer tirar as dúvidas da outra pessoa também e mandar o link da explicação para ela ver.
+- Na segunda retomada, pode lembrar até quando a demonstração fica no ar (data em NEGÓCIO), sem tom de pressão.
 
 ## Fechamento
 

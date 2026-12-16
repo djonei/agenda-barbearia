@@ -9,7 +9,7 @@ export const mudancas = new EventEmitter()
 export const db = createClient(config.supabaseUrl, config.supabaseKey, { auth: { persistSession: false } })
 
 const COLUNAS =
-  'id, name, category, rating, reviews, phone, address, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, is_test, robo_pausado, whatsapp_jid, followups, business:businesses(id, name)'
+  'id, name, category, rating, reviews, phone, address, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, is_test, robo_pausado, whatsapp_jid, followups, business:businesses(id, name, demo_expires_at)'
 
 function falhou(error, onde) {
   if (error) throw new Error(`${onde}: ${error.message}`)
