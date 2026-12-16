@@ -47,6 +47,13 @@ Quem conduz a conversa (o robô em `robo-whatsapp/`, que usa o Claude) segue est
 - Os nomes de profissionais, os serviços e os preços da demonstração são exemplos, montados a partir do que é público no Google (nome do negócio, endereço, avaliações). No site de verdade, o próprio dono cadastra a equipe, os serviços, os preços e os horários, e muda quando quiser.
 - Nada foi publicado nem divulgado em nome do negócio: a demonstração só é vista por quem recebe o link.
 
+## Quando perguntarem o preço
+
+- Responder o preço já na primeira pergunta, sem enrolar, mas só o valor de entrada, e usar o tamanho da equipe para seguir a conversa. Exemplo: "É um valor por ano, sem mensalidade, a partir de R$ 297. Depende do tamanho da equipe: quantas profissionais atendem aí?"
+- Quando a pessoa disser quantos são, dar só a faixa dela, a renovação e o link da explicação. Exemplo: "Para 3 a 5 profissionais fica R$ 447 o primeiro ano, pago uma vez. A renovação sai por 85% disso. Os detalhes estão aqui: meunegocio.vip/[slug]/como-funciona"
+- Se o tamanho da equipe já foi dito na conversa ou está nas anotações, responder direto com a faixa certa. Os nomes de profissionais da demonstração são exemplos e não contam.
+- Nunca mandar a tabela inteira de uma vez.
+
 ## Passa para o Djonei antes de responder
 
 Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sobre os fatos acima, o robô responde.
