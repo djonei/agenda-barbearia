@@ -1,6 +1,7 @@
 // Assistente da Central de Ajuda (painel → Ajuda → "Perguntar ao assistente").
 // Responde só com o que está nos artigos da ajuda, filtrados pelo perfil de quem pergunta (dono, profissional, recepção).
-// Corpo: { business_id, pergunta, historico?: [{ papel: 'usuario' | 'assistente', texto }] } (conversa anterior, para continuar).
+// Corpo: { business_id, pergunta, historico?: [{ papel: 'usuario' | 'assistente', texto }] (conversa anterior, para continuar),
+//   artigo?: slug do artigo que a pessoa está lendo (só contexto: o assistente sempre lê a ajuda inteira) }.
 // ajuda_ia_registrar (com a sessão de quem pergunta) confere o acesso, aplica o limite diário e devolve o perfil;
 // o texto da ajuda vem do site publicado (/api/ajuda), para estar sempre igual aos artigos.
 // A chave da OpenAI fica no segredo OPENAI_API_KEY das Edge Functions (a mesma do gerar-icone).
@@ -36,9 +37,9 @@ async function textoDaAjuda(perfil: string): Promise<string> {
   return texto
 }
 
-function instrucoes(negocio: string, perfil: string, ajuda: string) {
+function instrucoes(negocio: string, perfil: string, ajuda: string, artigo: string | null) {
   return `Você é o assistente da Central de Ajuda do painel do meunegocio.vip, o sistema de agendamento online do negócio "${negocio}".
-Quem pergunta é ${NOME_PERFIL[perfil]}.
+Quem pergunta é ${NOME_PERFIL[perfil]}.${artigo ? `\nA pessoa está lendo o artigo [${artigo}]: se ela disser "isso", "aqui" ou "essa tela", provavelmente fala dele. Mesmo assim, use a ajuda inteira para responder.` : ''}
 
 Regras:
 - Responda só com base no texto da ajuda abaixo. Não invente telas, botões, recursos nem regras. Se a resposta não estiver na ajuda, diga com franqueza que não encontrou isso na ajuda e sugira falar com o suporte do meunegocio.vip pelo WhatsApp.
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   })
 
-  const { business_id, pergunta, historico } = await req.json().catch(() => ({}))
+  const { business_id, pergunta, historico, artigo } = await req.json().catch(() => ({}))
   if (!business_id || typeof pergunta !== 'string') return resposta({ erro: 'dados' }, 400)
 
   const { data: reg, error: erroReg } = await usuario.rpc('ajuda_ia_registrar', { p_business: business_id, p_pergunta: pergunta })
@@ -74,8 +75,15 @@ Deno.serve(async (req) => {
   }
   if (reg?.limite) return resposta({ erro: 'limite' }, 429)
 
+  // Falha depois de registrar a pergunta: o motivo fica gravado no lugar da resposta (para diagnóstico)
+  const falha = async (erro: string, detalhe: string) => {
+    console.error('perguntar-ajuda', erro, detalhe)
+    await usuario.rpc('ajuda_ia_responder', { p_id: reg.id, p_resposta: `ERRO ${erro}: ${detalhe}`, p_fontes: null })
+    return resposta({ erro, detalhe }, 502)
+  }
+
   const chave = Deno.env.get('OPENAI_API_KEY')
-  if (!chave) return resposta({ erro: 'sem_chave' }, 500)
+  if (!chave) return await falha('sem_chave', 'OPENAI_API_KEY ausente')
 
   const { data: negocio } = await usuario.from('businesses').select('name').eq('id', business_id).maybeSingle()
 
@@ -83,7 +91,7 @@ Deno.serve(async (req) => {
   try {
     ajuda = await textoDaAjuda(reg.perfil)
   } catch (e) {
-    return resposta({ erro: 'ajuda', detalhe: String((e as Error).message ?? e) }, 502)
+    return await falha('ajuda', String((e as Error).message ?? e))
   }
 
   const anteriores = (Array.isArray(historico) ? (historico as Mensagem[]) : [])
@@ -98,7 +106,7 @@ Deno.serve(async (req) => {
       model: MODELO,
       reasoning_effort: 'low',
       messages: [
-        { role: 'system', content: instrucoes(negocio?.name ?? 'seu negócio', reg.perfil, ajuda) },
+        { role: 'system', content: instrucoes(negocio?.name ?? 'seu negócio', reg.perfil, ajuda, typeof artigo === 'string' && ajuda.includes(`[${artigo}]`) ? artigo : null) },
         ...anteriores,
         { role: 'user', content: pergunta.trim() },
       ],
@@ -121,13 +129,13 @@ Deno.serve(async (req) => {
     }),
   })
   const dados = await res.json().catch(() => ({}))
-  if (!res.ok) return resposta({ erro: 'ia', detalhe: dados?.error?.message ?? String(res.status) }, 502)
+  if (!res.ok) return await falha('ia', `${res.status} ${dados?.error?.message ?? ''}`)
 
   let saida: { resposta: string; fontes: string[] }
   try {
     saida = JSON.parse(dados.choices[0].message.content)
   } catch {
-    return resposta({ erro: 'ia', detalhe: 'resposta fora do formato' }, 502)
+    return await falha('ia', 'resposta fora do formato')
   }
 
   // Só fontes que existem no texto que o perfil recebeu

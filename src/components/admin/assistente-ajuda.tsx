@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useTenantHref } from '@/components/business-context'
@@ -21,11 +21,25 @@ const ERROS: Record<string, string> = {
   sem_login: 'Sua sessão expirou. Entre de novo no painel.',
 }
 
+/** Abre o assistente da ajuda, com uma pergunta já feita ou sem pergunta (fornecido pelo layout da Ajuda) */
+export const AbrirAssistente = createContext<(pergunta?: string) => void>(() => {})
+export const useAbrirAssistente = () => useContext(AbrirAssistente)
+
+/** Pedido para o assistente responder (da busca da Ajuda): o id muda a cada pedido, mesmo com o mesmo texto */
+export interface PedidoAssistente { id: number; texto: string }
+
 /**
- * Assistente da Central de Ajuda: conversa com a IA (Edge Function perguntar-ajuda), que responde só com o
- * que está nos artigos e indica de onde tirou a resposta. A conversa vive só nesta tela.
+ * Assistente da Central de Ajuda: conversa com a IA (Edge Function perguntar-ajuda), que lê a ajuda inteira,
+ * responde só com o que está nos artigos e indica de onde tirou a resposta. Fica aberto em painel sobre qualquer
+ * tela da Ajuda (layout da Ajuda); a conversa continua enquanto a pessoa navega entre os artigos.
  */
-export function AssistenteAjuda({ businessId, perguntaInicial, aoFechar }: { businessId: string; perguntaInicial: string; aoFechar: () => void }) {
+export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
+  businessId: string
+  /** Artigo que a pessoa está lendo (ajuda a entender "isso", "aqui"); o assistente lê a ajuda inteira */
+  artigo: string | null
+  pedido: PedidoAssistente | null
+  aoFechar: () => void
+}) {
   const tenantHref = useTenantHref()
   const [supabase] = useState(() => createClient())
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
@@ -33,7 +47,7 @@ export function AssistenteAjuda({ businessId, perguntaInicial, aoFechar }: { bus
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const fim = useRef<HTMLDivElement>(null)
-  const iniciou = useRef(false)
+  const atendido = useRef<number | null>(null)
 
   async function perguntar(pergunta: string) {
     const p = pergunta.trim()
@@ -45,7 +59,7 @@ export function AssistenteAjuda({ businessId, perguntaInicial, aoFechar }: { bus
     setCarregando(true)
     try {
       const { data, error } = await supabase.functions.invoke('perguntar-ajuda', {
-        body: { business_id: businessId, pergunta: p, historico },
+        body: { business_id: businessId, pergunta: p, historico, artigo },
       })
       if (error) {
         const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
@@ -61,13 +75,12 @@ export function AssistenteAjuda({ businessId, perguntaInicial, aoFechar }: { bus
   }
 
   useEffect(() => {
-    if (iniciou.current) return
-    iniciou.current = true
-    // A pergunta que veio da busca vai direto (uma vez só, ao abrir)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (perguntaInicial.trim()) perguntar(perguntaInicial)
+    // A pergunta que veio da busca vai direto, uma vez por pedido
+    if (!pedido || atendido.current === pedido.id) return
+    atendido.current = pedido.id
+    perguntar(pedido.texto)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [pedido])
 
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -75,92 +88,104 @@ export function AssistenteAjuda({ businessId, perguntaInicial, aoFechar }: { bus
 
   const fonte = (ref: string) => {
     const [slug, secao] = ref.split('#')
-    const artigo = artigoPorSlug(slug)
-    if (!artigo) return null
-    const titulo = artigo.secoes.find((s) => s.id === secao)?.titulo
-    return { href: tenantHref(`/admin/ajuda/${slug}${secao ? `#${secao}` : ''}`), rotulo: titulo ? `${artigo.titulo} · ${titulo}` : artigo.titulo }
+    const a = artigoPorSlug(slug)
+    if (!a) return null
+    const titulo = a.secoes.find((s) => s.id === secao)?.titulo
+    return { href: tenantHref(`/admin/ajuda/${slug}${secao ? `#${secao}` : ''}`), rotulo: titulo ? `${a.titulo} · ${titulo}` : a.titulo }
   }
 
   const caixa = { backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Assistente da ajuda</p>
-        <button type="button" onClick={aoFechar} className="text-sm px-3 py-2 rounded-lg min-h-[40px]" style={{ color: 'var(--color-accent)' }}>
-          Voltar aos artigos
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0" style={{ borderBottom: '1px solid var(--color-border)' }}>
+        <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
+          <IconeAssistente />
+          Assistente da ajuda
+        </p>
+        <button type="button" onClick={aoFechar} aria-label="Fechar o assistente" className="w-10 h-10 -mr-2 flex items-center justify-center rounded-lg" style={{ color: 'var(--color-gray)' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6L6 18M6 6l12 12" /></svg>
         </button>
       </div>
 
-      {mensagens.length === 0 && !carregando && (
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-          Escreva sua dúvida do seu jeito. O assistente responde com base nos artigos desta ajuda e mostra onde ler mais.
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-3">
+        {mensagens.length === 0 && !carregando && (
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
+            Escreva sua dúvida do seu jeito. O assistente responde com base em toda a ajuda do painel e mostra onde ler mais.
+          </p>
+        )}
+
+        {mensagens.map((m, i) =>
+          m.papel === 'usuario' ? (
+            <div key={i} className="self-end max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm"
+              style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
+              {m.texto}
+            </div>
+          ) : (
+            <div key={i} className="max-w-[95%] rounded-2xl rounded-bl-md px-4 py-3" style={caixa}>
+              <TextoAjuda texto={m.texto} />
+              {m.fontes && m.fontes.length > 0 && (
+                <div className="mt-3 pt-3 flex flex-col gap-1.5" style={{ borderTop: '1px solid var(--color-border)' }}>
+                  <p className="text-[10px] uppercase tracking-wide font-semibold" style={{ color: 'var(--color-gray)' }}>Leia mais</p>
+                  {m.fontes.map((f) => {
+                    const l = fonte(f)
+                    return l ? (
+                      <Link key={f} href={l.href} onClick={aoFechar} className="text-sm underline underline-offset-2" style={{ color: 'var(--color-accent)' }}>
+                        {l.rotulo}
+                      </Link>
+                    ) : null
+                  })}
+                </div>
+              )}
+            </div>
+          ),
+        )}
+
+        {carregando && (
+          <div className="rounded-2xl rounded-bl-md px-4 py-3 text-sm self-start" style={{ ...caixa, color: 'var(--color-gray)' }}>
+            Procurando na ajuda…
+          </div>
+        )}
+
+        {erro && (
+          <div className="rounded-xl px-4 py-3 text-sm" style={{ ...caixa, color: 'var(--color-text)' }} role="alert">{erro}</div>
+        )}
+        <div ref={fim} />
+      </div>
+
+      <div className="shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]" style={{ borderTop: '1px solid var(--color-border)' }}>
+        <form onSubmit={(e) => { e.preventDefault(); perguntar(texto) }} className="flex gap-2">
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={500}
+            placeholder={mensagens.length ? 'Pergunte mais alguma coisa' : 'Ex.: como coloco comissão para a equipe?'}
+            aria-label="Pergunta ao assistente"
+            className="flex-1 min-w-0 rounded-xl px-4 py-3 text-base md:text-sm outline-none min-h-[48px]"
+            style={{ ...caixa, color: 'var(--color-text)' }}
+          />
+          <button
+            type="submit"
+            disabled={carregando || !texto.trim()}
+            className="rounded-xl px-4 text-sm font-semibold min-h-[48px] disabled:opacity-50"
+            style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+          >
+            Perguntar
+          </button>
+        </form>
+        <p className="text-[11px] leading-relaxed mt-2" style={{ color: 'var(--color-gray)' }}>
+          Respostas escritas por inteligência artificial a partir da ajuda. Na dúvida, confira no artigo indicado.
         </p>
-      )}
-
-      {mensagens.map((m, i) =>
-        m.papel === 'usuario' ? (
-          <div key={i} className="self-end max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm"
-            style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
-            {m.texto}
-          </div>
-        ) : (
-          <div key={i} className="max-w-[95%] rounded-2xl rounded-bl-md px-4 py-3" style={caixa}>
-            <TextoAjuda texto={m.texto} />
-            {m.fontes && m.fontes.length > 0 && (
-              <div className="mt-3 pt-3 flex flex-col gap-1.5" style={{ borderTop: '1px solid var(--color-border)' }}>
-                <p className="text-[10px] uppercase tracking-wide font-semibold" style={{ color: 'var(--color-gray)' }}>Leia mais</p>
-                {m.fontes.map((f) => {
-                  const l = fonte(f)
-                  return l ? (
-                    <Link key={f} href={l.href} className="text-sm underline underline-offset-2" style={{ color: 'var(--color-accent)' }}>
-                      {l.rotulo}
-                    </Link>
-                  ) : null
-                })}
-              </div>
-            )}
-          </div>
-        ),
-      )}
-
-      {carregando && (
-        <div className="rounded-2xl rounded-bl-md px-4 py-3 text-sm self-start" style={{ ...caixa, color: 'var(--color-gray)' }}>
-          Procurando na ajuda…
-        </div>
-      )}
-
-      {erro && (
-        <div className="rounded-xl px-4 py-3 text-sm" style={{ ...caixa, color: 'var(--color-text)' }} role="alert">{erro}</div>
-      )}
-
-      <form
-        onSubmit={(e) => { e.preventDefault(); perguntar(texto) }}
-        className="flex gap-2 mt-1"
-      >
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          maxLength={500}
-          placeholder={mensagens.length ? 'Pergunte mais alguma coisa' : 'Ex.: como coloco comissão para a equipe?'}
-          aria-label="Pergunta ao assistente"
-          className="flex-1 rounded-xl px-4 py-3 text-sm outline-none min-h-[48px]"
-          style={{ ...caixa, color: 'var(--color-text)' }}
-        />
-        <button
-          type="submit"
-          disabled={carregando || !texto.trim()}
-          className="rounded-xl px-4 text-sm font-semibold min-h-[48px] disabled:opacity-50"
-          style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
-        >
-          Perguntar
-        </button>
-      </form>
-
-      <p className="text-xs leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-        Respostas escritas por inteligência artificial a partir desta ajuda. Na dúvida, confira no artigo indicado.
-      </p>
-      <div ref={fim} />
+      </div>
     </div>
+  )
+}
+
+/** Brilho do assistente (botão, título e cartão da busca) */
+export function IconeAssistente({ tamanho = 18 }: { tamanho?: number }) {
+  return (
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z" />
+    </svg>
   )
 }

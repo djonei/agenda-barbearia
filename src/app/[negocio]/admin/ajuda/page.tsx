@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useBusiness, useTenantHref } from '@/components/business-context'
-import { AssistenteAjuda } from '@/components/admin/assistente-ajuda'
+import { useTenantHref } from '@/components/business-context'
+import { IconeAssistente, useAbrirAssistente } from '@/components/admin/assistente-ajuda'
 import { ARTIGOS } from '@/conteudo/ajuda'
 import { buscarAjuda } from '@/lib/ajuda/busca'
 import { podeVer } from '@/lib/ajuda/tipos'
@@ -16,11 +16,9 @@ import { usePerfilAjuda } from './perfil'
  */
 export default function AjudaPage() {
   const tenantHref = useTenantHref()
-  const business = useBusiness()
   const perfil = usePerfilAjuda()
   const [busca, setBusca] = useState('')
-  /** Conversa com o assistente aberta, com a pergunta que veio da busca (vazia: abre sem pergunta) */
-  const [assistente, setAssistente] = useState<string | null>(null)
+  const abrirAssistente = useAbrirAssistente()
   const termo = busca.trim()
   const resultados = useMemo(() => (termo ? buscarAjuda(termo, ARTIGOS, perfil) : []), [termo, perfil])
   const artigos = ARTIGOS.filter((a) => podeVer(a.perfis, perfil))
@@ -32,10 +30,6 @@ export default function AjudaPage() {
         Ajuda
       </h1>
 
-      {assistente !== null ? (
-        <AssistenteAjuda businessId={business.id} perguntaInicial={assistente} aoFechar={() => setAssistente(null)} />
-      ) : (
-      <>
       <div className="relative mb-5">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-gray)" strokeWidth="2" strokeLinecap="round" aria-hidden
           className="absolute left-4 top-1/2 -translate-y-1/2">
@@ -54,13 +48,11 @@ export default function AjudaPage() {
 
       <button
         type="button"
-        onClick={() => setAssistente(termo)}
+        onClick={() => abrirAssistente(termo)}
         className="w-full flex items-center gap-3 rounded-xl px-4 py-3.5 mb-5 text-left min-h-[52px]"
         style={{ backgroundColor: 'color-mix(in srgb, var(--color-primary) 12%, var(--color-surface))', border: '1px solid var(--color-primary)' }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
-          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z" />
-        </svg>
+        <IconeAssistente tamanho={20} />
         <span className="flex-1">
           <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
             {termo ? `Perguntar ao assistente: “${termo}”` : 'Pergunte ao assistente'}
@@ -111,8 +103,6 @@ export default function AjudaPage() {
             </Link>
           ))}
         </div>
-      )}
-      </>
       )}
     </div>
   )
