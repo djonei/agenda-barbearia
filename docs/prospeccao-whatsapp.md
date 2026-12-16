@@ -132,6 +132,7 @@ Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sob
 - Funcionalidade que não está descrita acima.
 - Pedido de reunião ou visita (propor horário só depois que o Djonei confirmar).
 - Áudio: o robô não ouve. Toda mensagem de áudio passa a conversa para o Djonei na hora (o próprio robô faz isso, sem responder nada).
+- Pedido de nome de site ("quero o endereço www.….com.br", vindo do botão **Quero este nome** da página Como funciona): o robô não responde, pausa a conversa, anota o nome pedido no cartão e avisa o Djonei. De um número fora da prospecção, só avisa.
 - Reclamação, irritação ou qualquer dúvida sobre o que responder.
 
 ## Registro no painel

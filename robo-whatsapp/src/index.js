@@ -16,6 +16,7 @@ import { PASTA, config } from './config.js'
 import * as banco from './db.js'
 import { decidir, TAREFA_RESPOSTA, tarefaAcompanhamento, tarefaRetomada } from './cerebro.js'
 import { mensagemIndicado, primeiraMensagem } from './mensagens.js'
+import { pedidoDeEndereco } from './pedidos.js'
 import { esperar, hoje, horarioComercial, horarioDeResposta, log, somarDias } from './tempo.js'
 import { abrirJanela, iniciarPainel, notificar } from './painel.js'
 
@@ -173,7 +174,13 @@ async function tratarMensagem(msg) {
 
   const numero = await numeroDa(chave)
   const p = await banco.prospectPorContato(jidNormalizedUser(jid), numero)
-  if (!p) return // conversa pessoal: o robô ignora
+  if (!p) {
+    // Pedido de nome de site de um número que não está na prospecção (ex.: celular pessoal do dono): só avisa
+    if (!chave.fromMe && pedidoDeEndereco(texto)) {
+      await avisarDjonei(`Pedido de nome de site de um número fora da prospecção (${numero ?? 'sem número'}):\n"${texto.slice(0, 300)}"`)
+    }
+    return // conversa pessoal: o robô ignora
+  }
 
   if (!p.whatsapp_jid || p.whatsapp_jid !== jidNormalizedUser(jid)) {
     await banco.atualizar(p.id, { whatsapp_jid: jidNormalizedUser(jid) })
@@ -193,6 +200,18 @@ async function tratarMensagem(msg) {
   await banco.salvarMensagem({ prospectId: p.id, direcao: 'in', autor: 'cliente', texto, waId: chave.id })
   ultimaRecebida.set(p.id, chave)
   log(`${p.name} escreveu: ${texto.slice(0, 80)}`)
+  // Pediu um nome de site pela demo ("Quero este nome"): o robô não trata disso, a conversa passa para o Djonei
+  const endereco = pedidoDeEndereco(texto)
+  if (endereco) {
+    const nome = p.business?.name ?? p.name
+    await banco.atualizar(p.id, { robo_pausado: true, notes: banco.anotar(p, `pediu o endereço www.${endereco}; passou para o Djonei`) })
+    p.robo_pausado = true
+    log(`${p.name}: pediu o endereço ${endereco}, passou para você.`)
+    await avisarDjonei(
+      `${nome} quer o endereço www.${endereco} para o site. Pausei o robô nessa conversa: responda pelo celular.\n\nPara o robô voltar a responder: escreva aqui "retomar ${nome.split(' ')[0].toLowerCase()}".`,
+    )
+    return
+  }
   // Robô desligado na janela: a conversa passa para o Djonei, para não ser respondida ao religar
   if (!ligado && !p.robo_pausado && p.status !== 'cliente' && p.status !== 'perdido') {
     await banco.atualizar(p.id, { robo_pausado: true })
