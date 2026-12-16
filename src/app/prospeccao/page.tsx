@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { PROSPECT_COLUMNS, type Prospect, type VisitaPlataforma, type VisitasNegocio } from '@/lib/prospeccao'
-import Painel from './painel'
+import Painel, { type FiltrosDaUrl } from './painel'
 import { PedirLogin, SemAcesso } from '@/components/admin-plataforma'
 
 export const metadata: Metadata = {
@@ -17,7 +17,8 @@ function diasAtras(dias: number) {
   return new Date(Date.now() - dias * 86_400_000).toISOString()
 }
 
-export default async function ProspeccaoPage() {
+export default async function ProspeccaoPage({ searchParams }: { searchParams: Promise<FiltrosDaUrl> }) {
+  const { filtro, etapa, ramo } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -41,5 +42,10 @@ export default async function ProspeccaoPage() {
   ])
   const visitas = Object.fromEntries(((porNegocio ?? []) as VisitasNegocio[]).map((v) => [v.slug, v]))
 
-  return <Painel inicial={prospects} visitas={visitas} plataforma={(plataforma ?? []) as VisitaPlataforma[]} />
+  return <Painel
+      inicial={prospects}
+      visitas={visitas}
+      plataforma={(plataforma ?? []) as VisitaPlataforma[]}
+      url={{ filtro, etapa, ramo }}
+    />
 }

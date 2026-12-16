@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
 import { gerarDemo, refazerLogo } from '@/lib/demo-prospect'
@@ -34,6 +34,17 @@ import { MenuAdmin } from '@/components/admin-plataforma'
 
 type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | 'excluidos' | Fase
 
+/** Filtros que ficam no endereço da página (?filtro=novo&etapa=pronto&ramo=barbearia), para o F5 não perdê-los. */
+export interface FiltrosDaUrl {
+  filtro?: string
+  etapa?: string
+  ramo?: string
+}
+
+const FILTROS_FIXOS = ['retornos', 'andamento', 'abriram', 'todos', 'excluidos']
+const ehFiltro = (v?: string): v is Filtro => !!v && (FILTROS_FIXOS.includes(v) || FASES.some((f) => f.id === v))
+const ehEtapa = (v?: string): v is EtapaDemo => !!v && v in ETAPAS
+
 interface Evento {
   id: string
   kind: 'status' | 'contato'
@@ -46,18 +57,21 @@ const ORDEM = Object.fromEntries(FASES.map((f, i) => [f.id, i])) as Record<Fase,
 
 export default function Painel({
   inicial,
-  visitas,
+  visitas: visitasIniciais,
   plataforma,
+  url,
 }: {
   inicial: Prospect[]
   visitas: Record<string, VisitasNegocio>
   plataforma: VisitaPlataforma[]
+  url: FiltrosDaUrl
 }) {
   const supabase = useMemo(() => createClient(), [])
   const [hoje] = useState(hojeSP)
   const [lista, setLista] = useState(inicial)
+  const [visitas, setVisitas] = useState(visitasIniciais)
   const [busca, setBusca] = useState('')
-  const [ramo, setRamo] = useState('')
+  const [ramo, setRamo] = useState(url.ramo && url.ramo in RAMOS ? url.ramo : '')
   const [erro, setErro] = useState<string | null>(null)
 
   // Excluídos ficam fora da lista, dos números e de Todos; aparecem só no filtro Excluídos
@@ -66,11 +80,44 @@ export default function Painel({
   const precisaRetorno = (p: Prospect) => !!p.next_action_at && p.next_action_at <= hoje && !ENCERRADAS.includes(p.status)
   const retornos = ativos.filter(precisaRetorno).length
   const [filtro, setFiltro] = useState<Filtro>(() =>
-    inicial.some((p) => !p.excluido_em && p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
+    ehFiltro(url.filtro)
+      ? url.filtro
+      : inicial.some((p) => !p.excluido_em && p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
   )
 
   // Etapa da demo dentro de Novo (Sem ficha, Pronto para demo) e de Demo criada (Aguardando revisão)
-  const [etapa, setEtapa] = useState<EtapaDemo | ''>('')
+  const [etapa, setEtapa] = useState<EtapaDemo | ''>(ehEtapa(url.etapa) ? url.etapa : '')
+
+  // Guarda os filtros no endereço (sem recarregar a página)
+  useEffect(() => {
+    const q = new URLSearchParams()
+    q.set('filtro', filtro)
+    if (etapa) q.set('etapa', etapa)
+    if (ramo) q.set('ramo', ramo)
+    window.history.replaceState(null, '', `${window.location.pathname}?${q}`)
+  }, [filtro, etapa, ramo])
+
+  // Ao voltar para a aba, lê a lista de novo (a skill revisar-prospect e o robô mudam o banco por fora)
+  const ultimaLeitura = useRef(0)
+  useEffect(() => {
+    async function atualizar() {
+      if (document.visibilityState !== 'visible' || Date.now() - ultimaLeitura.current < 10_000) return
+      ultimaLeitura.current = Date.now()
+      const [{ data }, { data: porNegocio }] = await Promise.all([
+        supabase.from('prospects').select(PROSPECT_COLUMNS),
+        supabase.rpc('visitas_por_negocio'),
+      ])
+      if (data?.length) setLista(data as unknown as Prospect[])
+      if (porNegocio) setVisitas(Object.fromEntries((porNegocio as VisitasNegocio[]).map((v) => [v.slug, v])))
+    }
+    ultimaLeitura.current = Date.now()
+    document.addEventListener('visibilitychange', atualizar)
+    window.addEventListener('focus', atualizar)
+    return () => {
+      document.removeEventListener('visibilitychange', atualizar)
+      window.removeEventListener('focus', atualizar)
+    }
+  }, [supabase])
 
   const contagem = useMemo(() => {
     const c = Object.fromEntries(FASES.map((f) => [f.id, 0])) as Record<Fase, number>
