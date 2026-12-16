@@ -24,6 +24,14 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Tela nova no painel ganha artigo e o "?" (`AtalhoAjuda`); `tests/ajuda-cobertura.test.ts` falha se faltar.
 - Na entrega, listar ao Djonei os artigos e seções alterados para ele revisar.
 
+## Assistente da ajuda (obrigatório)
+- O assistente (painel → Ajuda → **Perguntar**) explica e também **faz** as configurações pela conversa, com cartão
+  de **Confirmar**. Toda mudança que cria, altera ou remove uma configuração do painel (campo, opção, limite,
+  permissão, tela que grava no banco) atualiza o catálogo **na mesma publicação**: usar a skill `acoes-do-assistente`
+  (`.claude/skills/acoes-do-assistente/SKILL.md`). `tests/assistente-acoes.test.ts` falha se uma gravação do painel
+  não estiver no catálogo (`supabase/functions/perguntar-ajuda/acoes.ts`) nem em `FORA_DO_ASSISTENTE` com motivo.
+- Executor: `ajuda_ia_executar` (security invoker, um ramo por ação); retrato: `assistente_contexto`.
+
 ## Banco de dados
 - Acesso pela Management API: `POST https://api.supabase.com/v1/projects/ofmfgrwtrpuoihajenia/database/query`
   com corpo `{"query": "..."}` (a credencial é injetada pelo ambiente; só o último comando devolve resultado).
@@ -93,10 +101,11 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   3 opções em `logos/<id>/icone-*.png` → `icone_opcoes`, escolhe uma (tema escuro → fundo escuro; claro → fundo na cor).
   O dono troca em Meu site → Ícone do app ou envia o próprio (quadrado, mín. 512 px; `src/lib/icone-app.ts`).
   O teste do banco (`scripts/testar-banco.sh`) precisa de jq e da credencial da Management API (só nas sessões na nuvem).
-- Assistente da ajuda (painel → Ajuda → "Pergunte ao assistente"): Edge Function `perguntar-ajuda` (OpenAI: o "mini" mais novo de `/v1/models`; `gpt-5-mini` foi aposentado,
-  mesmo segredo `OPENAI_API_KEY`), responde só com o texto de `/api/ajuda?perfil=` (artigos filtrados por perfil, `src/lib/ajuda/texto-ia.ts`).
-  `ajuda_ia_registrar` confere acesso, define o perfil e limita 30 perguntas/pessoa/dia; perguntas e respostas em `private.ajuda_ia_perguntas`.
-  Próximo passo combinado: ações com confirmação (tool use) dentro do assistente, começando por comissão.
+- Assistente da ajuda (painel → Ajuda → botão **Perguntar** em todas as telas da Ajuda): Edge Function `perguntar-ajuda`
+  (OpenAI: o "mini" mais novo de `/v1/models`; `gpt-5-mini` foi aposentado; mesmo segredo `OPENAI_API_KEY`), lê a ajuda
+  inteira de `/api/ajuda?perfil=` (`src/lib/ajuda/texto-ia.ts`) e o retrato do negócio (`assistente_contexto`).
+  `ajuda_ia_registrar` confere acesso, define o perfil e limita 30 perguntas/pessoa/dia; tudo em `private.ajuda_ia_perguntas`
+  (motivo de falha gravado como "ERRO ..." na resposta). Ações com confirmação: ver "Assistente da ajuda (obrigatório)".
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.

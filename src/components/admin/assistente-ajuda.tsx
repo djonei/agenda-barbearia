@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useTenantHref } from '@/components/business-context'
 import { TextoAjuda } from '@/components/admin/texto-ajuda'
@@ -12,6 +13,11 @@ interface Mensagem {
   papel: 'usuario' | 'assistente'
   texto: string
   fontes?: string[]
+  /** Pergunta registrada (para confirmar a mudança proposta) */
+  id?: string
+  /** Mudanças propostas pelo assistente (uma por tela do painel), que só valem depois de Confirmar */
+  acoes?: { titulo: string; linhas: string[] }[] | null
+  estadoAcao?: 'pendente' | 'salvando' | 'feito' | 'cancelado' | 'erro'
 }
 
 const ERROS: Record<string, string> = {
@@ -41,6 +47,7 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
   aoFechar: () => void
 }) {
   const tenantHref = useTenantHref()
+  const router = useRouter()
   const [supabase] = useState(() => createClient())
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
   const [texto, setTexto] = useState('')
@@ -65,13 +72,32 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
         const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
         throw new Error(corpo?.erro || 'falha')
       }
-      setMensagens((m) => [...m, { papel: 'assistente', texto: normalizarResposta(data.resposta), fontes: data.fontes }])
+      setMensagens((m) => [
+        ...m,
+        { papel: 'assistente', texto: normalizarResposta(data.resposta), fontes: data.fontes, id: data.id, acoes: data.acoes, estadoAcao: data.acoes?.length ? 'pendente' : undefined },
+      ])
     } catch (e) {
       const motivo = (e as Error).message
       setErro(ERROS[motivo] ?? 'O assistente não conseguiu responder agora. Tente de novo em instantes ou procure nos artigos.')
     } finally {
       setCarregando(false)
     }
+  }
+
+  const mudarEstado = (i: number, estadoAcao: Mensagem['estadoAcao']) =>
+    setMensagens((m) => m.map((x, j) => (j === i ? { ...x, estadoAcao } : x)))
+
+  async function confirmar(i: number) {
+    const id = mensagens[i]?.id
+    if (!id) return
+    mudarEstado(i, 'salvando')
+    const { error } = await supabase.rpc('ajuda_ia_executar', { p_id: id })
+    if (error) {
+      mudarEstado(i, error.message.includes('ja_feito') ? 'feito' : 'erro')
+      return
+    }
+    mudarEstado(i, 'feito')
+    router.refresh()
   }
 
   useEffect(() => {
@@ -111,7 +137,7 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-3">
         {mensagens.length === 0 && !carregando && (
           <p className="text-sm leading-relaxed" style={{ color: 'var(--color-gray)' }}>
-            Escreva sua dúvida do seu jeito. O assistente responde com base em toda a ajuda do painel e mostra onde ler mais.
+            Escreva sua dúvida do seu jeito. O assistente responde com base em toda a ajuda do painel e também faz configurações por você (comissão, horários, serviços, regras, ausências e outras): ele mostra a mudança e só grava quando você tocar em Confirmar.
           </p>
         )}
 
@@ -124,6 +150,51 @@ export function AssistenteAjuda({ businessId, artigo, pedido, aoFechar }: {
           ) : (
             <div key={i} className="max-w-[95%] rounded-2xl rounded-bl-md px-4 py-3" style={caixa}>
               <TextoAjuda texto={m.texto} />
+              {m.acoes && m.acoes.length > 0 && (
+                <div className="mt-3 rounded-xl p-3" style={{ backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-primary)' }}>
+                  <div className="flex flex-col gap-3">
+                    {m.acoes.map((a, k) => (
+                      <div key={k}>
+                        <p className="text-xs uppercase tracking-wide font-semibold mb-1.5" style={{ color: 'var(--color-accent)' }}>{a.titulo}</p>
+                        <ul className="flex flex-col gap-1 text-sm" style={{ color: 'var(--color-text)' }}>
+                          {a.linhas.map((l) => <li key={l}>{l}</li>)}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                  {m.estadoAcao === 'pendente' || m.estadoAcao === 'salvando' || m.estadoAcao === 'erro' ? (
+                    <>
+                      {m.estadoAcao === 'erro' && (
+                        <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>Não foi possível fazer a mudança (nada foi alterado). Tente de novo ou faça pela tela.</p>
+                      )}
+                      <div className="flex gap-2 mt-3">
+                        <button
+                          type="button"
+                          onClick={() => confirmar(i)}
+                          disabled={m.estadoAcao === 'salvando'}
+                          className="flex-1 rounded-lg px-3 text-sm font-semibold min-h-[44px] disabled:opacity-50"
+                          style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                        >
+                          {m.estadoAcao === 'salvando' ? 'Salvando…' : 'Confirmar'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => mudarEstado(i, 'cancelado')}
+                          disabled={m.estadoAcao === 'salvando'}
+                          className="rounded-lg px-3 text-sm min-h-[44px]"
+                          style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm font-semibold mt-2" style={{ color: m.estadoAcao === 'feito' ? 'var(--color-accent)' : 'var(--color-gray)' }}>
+                      {m.estadoAcao === 'feito' ? 'Feito. Já vale a partir de agora.' : 'Cancelado. Nada foi alterado.'}
+                    </p>
+                  )}
+                </div>
+              )}
               {m.fontes && m.fontes.length > 0 && (
                 <div className="mt-3 pt-3 flex flex-col gap-1.5" style={{ borderTop: '1px solid var(--color-border)' }}>
                   <p className="text-[10px] uppercase tracking-wide font-semibold" style={{ color: 'var(--color-gray)' }}>Leia mais</p>

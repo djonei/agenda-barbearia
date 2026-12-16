@@ -23,6 +23,11 @@ declare
   v_ag_ana uuid;
   v_n int;
   v_json jsonb;
+  v_ia uuid;
+  v_ia_rec uuid;
+  v_ia_aus uuid;
+  v_ia_beto uuid;
+  v_ia_beto2 uuid;
 
 begin
   perform set_config('app.sem_aviso', 'on', true);  -- nenhum aviso push durante os testes
@@ -356,6 +361,63 @@ begin
   exception when others then null;
   end;
 
+  -- Assistente da ajuda: a dona confirma as mudanças propostas (várias de uma vez), uma vez só
+  perform set_config('role', 'postgres', true);
+  insert into private.ajuda_ia_perguntas (business_id, user_id, perfil, pergunta, acao)
+    values (v_biz, '00000000-0000-0000-0000-0000000000d0', 'dono', 'teste', jsonb_build_array(
+      jsonb_build_object('tipo', 'comissao', 'itens', jsonb_build_array(jsonb_build_object('profissional', v_beto, 'percentual', 35))),
+      jsonb_build_object('tipo', 'regras', 'antecedencia_minutos', null, 'janela_dias', 21, 'cancelar_ate_horas', null),
+      jsonb_build_object('tipo', 'criar_servico', 'nome', 'Barba teste', 'preco', 30, 'duracao', 20, 'intervalo', 5,
+        'descricao', null, 'profissionais', jsonb_build_array(v_beto)),
+      jsonb_build_object('tipo', 'horario_atendimento', 'profissional', v_beto, 'dias', jsonb_build_array(
+        jsonb_build_object('dia', 6, 'atende', true, 'manha', jsonb_build_array('08:00', '12:00'), 'tarde', null, 'grade', 20)))))
+    returning id into v_ia;
+  insert into private.ajuda_ia_perguntas (business_id, user_id, perfil, pergunta, acao)
+    values (v_biz, '00000000-0000-0000-0000-0000000000c0', 'recepcao', 'teste',
+      jsonb_build_array(jsonb_build_object('tipo', 'regras', 'janela_dias', 60)))
+    returning id into v_ia_rec;
+  insert into private.ajuda_ia_perguntas (business_id, user_id, perfil, pergunta, acao)
+    values (v_biz, '00000000-0000-0000-0000-0000000000c0', 'recepcao', 'teste',
+      jsonb_build_array(jsonb_build_object('tipo', 'criar_ausencia', 'profissionais', jsonb_build_array(v_ana, v_beto),
+        'data_inicio', v_dia + 7, 'data_fim', v_dia + 8, 'dia_inteiro', true, 'inicio', null, 'fim', null, 'motivo', 'Folga')))
+    returning id into v_ia_aus;
+  insert into private.ajuda_ia_perguntas (business_id, user_id, perfil, pergunta, acao)
+    values (v_biz, '00000000-0000-0000-0000-0000000000b0', 'profissional', 'teste', jsonb_build_array(
+      jsonb_build_object('tipo', 'horario_atendimento', 'profissional', v_beto, 'dias', jsonb_build_array(
+        jsonb_build_object('dia', 0, 'atende', true, 'manha', null, 'tarde', jsonb_build_array('14:00', '18:00'), 'grade', null)))))
+    returning id into v_ia_beto;
+  insert into private.ajuda_ia_perguntas (business_id, user_id, perfil, pergunta, acao)
+    values (v_biz, '00000000-0000-0000-0000-0000000000b0', 'profissional', 'teste', jsonb_build_array(
+      jsonb_build_object('tipo', 'horario_atendimento', 'profissional', v_ana, 'dias', jsonb_build_array(
+        jsonb_build_object('dia', 0, 'atende', true, 'manha', null, 'tarde', jsonb_build_array('14:00', '18:00'), 'grade', null)))))
+    returning id into v_ia_beto2;
+  perform set_config('role', 'authenticated', true);
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia);
+    if (select percentual from public.comissoes where barber_id = v_beto) <> 35
+       or (select janela_dias from public.businesses where id = v_biz) <> 21
+       or not exists (select 1 from public.services s join public.catalogo_servicos c on c.id = s.catalogo_id
+                      where s.barber_id = v_beto and c.name = 'Barba teste' and s.active and s.price = 30)
+       or not exists (select 1 from public.barber_schedules where barber_id = v_beto and day_of_week = 6 and active
+                      and morning_active and not afternoon_active and morning_start = '08:00' and slot_duration_minutes = 20) then
+      falhas := array_append(falhas, 'assistente: mudanças confirmadas pela dona não foram todas gravadas');
+    end if;
+  exception when others then falhas := array_append(falhas, ('assistente: dona não confirmou as mudanças: ' || sqlerrm));
+  end;
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia);
+    falhas := array_append(falhas, 'assistente: executou a mesma mudança duas vezes');
+  exception when others then null;
+  end;
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia_rec);
+    falhas := array_append(falhas, 'assistente: executou mudança proposta a outra pessoa');
+  exception when others then null;
+  end;
+
   -- Recepção (gerencia a agenda da equipe, não vê faturamento nem administra acessos)
   perform set_config('request.jwt.claims', '{"role":"authenticated","email":"recepcao@teste.invalid","sub":"00000000-0000-0000-0000-0000000000c0"}', true);
   total := total + 1;
@@ -384,6 +446,38 @@ begin
     falhas := array_append(falhas, 'recepção enviou a logo do negócio');
   exception when others then null;
   end;
+
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia_rec);
+    falhas := array_append(falhas, 'assistente: recepção alterou as regras do negócio');
+  exception when others then null;
+  end;
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia_aus);
+    select count(*) into v_n from public.blocked_slots where barber_id in (v_ana, v_beto) and date between v_dia + 7 and v_dia + 8 and all_day;
+    if v_n <> 4 then falhas := array_append(falhas, ('assistente: ausência da recepção gravou ' || v_n || ' dias em vez de 4')); end if;
+  exception when others then falhas := array_append(falhas, ('assistente: recepção não lançou ausência: ' || sqlerrm));
+  end;
+
+  -- Beto pelo assistente: altera o próprio horário, não o da colega
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"beto@teste.invalid","sub":"00000000-0000-0000-0000-0000000000b0"}', true);
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia_beto);
+  exception when others then falhas := array_append(falhas, ('assistente: profissional não alterou o próprio horário: ' || sqlerrm));
+  end;
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia_beto2);
+    falhas := array_append(falhas, 'assistente: profissional alterou o horário da colega');
+  exception when others then null;
+  end;
+  perform set_config('role', 'postgres', true);
+  if (select janela_dias from public.businesses where id = v_biz) <> 21 then
+    falhas := array_append(falhas, 'assistente: regras mudaram sem o dono');
+  end if;
 
   perform set_config('role', 'postgres', true);
   raise exception 'RESULTADO: % de % testes passaram.%', total - coalesce(array_length(falhas, 1), 0), total,
