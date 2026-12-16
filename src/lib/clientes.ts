@@ -25,6 +25,8 @@ export interface Cliente {
   status: StatusNegocio
   staff_limit: number
   custom_domain: string | null
+  /** Domínio escolhido que ainda não funciona (vira custom_domain no Verificar). */
+  dominio_escolhido: string | null
   whatsapp: string | null
   phone: string | null
   created_at: string

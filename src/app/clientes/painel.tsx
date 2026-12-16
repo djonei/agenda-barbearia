@@ -219,6 +219,7 @@ function CartaoCliente({
   onErro: (m: string) => void
 }) {
   const [modo, setModo] = useState<'pagar' | 'editar' | null>(null)
+  const [dominioAtivado, setDominioAtivado] = useState(false)
   const s = situacao(c, hoje)
   const plano = planoDoCliente(c)
   const fim = vencimento(c)
@@ -303,6 +304,18 @@ function CartaoCliente({
         )}
         {c.notes && <p className="whitespace-pre-line rounded-lg bg-amber-50 px-3 py-2 text-stone-700">{c.notes}</p>}
       </div>
+
+      {/* Fica na tela depois de ativar, com a mensagem para a dona */}
+      {(c.dominio_escolhido || dominioAtivado) && (
+        <DominioEscolhido
+          c={c}
+          onErro={onErro}
+          onAtivo={async () => {
+            setDominioAtivado(true)
+            await onMudou()
+          }}
+        />
+      )}
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button onClick={() => setModo(modo === 'pagar' ? null : 'pagar')} className="rounded-full bg-stone-900 px-4 py-2 text-sm font-semibold text-white">
@@ -644,5 +657,259 @@ function Historico({ c, onMudou, onErro }: { c: Cliente; onMudou: () => Promise<
         ))}
       </ul>
     </details>
+  )
+}
+
+interface ResultadoDominio {
+  dominio: string
+  registrado: boolean | null
+  vercel: { ok: boolean; erro: string | null }
+  apontado: boolean
+  registros: { tipo: string; nome: string; valor: string }[]
+  ativo: boolean
+}
+
+function mensagemDominioNovo(c: Cliente, dominio: string) {
+  const nome = c.owner_name?.split(' ')[0]
+  return [
+    `Oi${nome ? `, ${nome}` : ''}! Seu endereço novo já está funcionando: www.${dominio}`,
+    'O endereço anterior continua abrindo o seu site, e o QR code que você já imprimiu também.',
+  ].join('\n\n')
+}
+
+/** Domínio que a dona escolheu e ainda não funciona: registrar, ligar na Vercel, apontar e ativar. */
+function DominioEscolhido({ c, onAtivo, onErro }: { c: Cliente; onAtivo: () => Promise<void>; onErro: (m: string) => void }) {
+  const supabase = useMemo(() => createClient(), [])
+  const [dominio] = useState(c.dominio_escolhido ?? '')
+  const [res, setRes] = useState<ResultadoDominio | null>(null)
+  const [verificando, setVerificando] = useState(false)
+  const [passoAPasso, setPassoAPasso] = useState(false)
+  const [copiado, setCopiado] = useState(false)
+  const contato = contatoDono(c)
+
+  async function verificar(abrir = false) {
+    if (verificando) return
+    setVerificando(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('verificar-dominio', { body: { business_id: c.id } })
+      if (error) throw error
+      const r = data as ResultadoDominio
+      setRes(r)
+      if (abrir && !r.ativo) setPassoAPasso(true)
+      if (r.ativo) await onAtivo()
+    } catch (e) {
+      onErro(`Não foi possível verificar o domínio. ${(e as Error).message ?? ''}`)
+    } finally {
+      setVerificando(false)
+    }
+  }
+
+  if (res?.ativo) {
+    const msg = mensagemDominioNovo(c, dominio)
+    return (
+      <div className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
+        <p className="font-semibold">Domínio ativo: www.{dominio}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {contato && (
+            <a
+              href={`https://wa.me/${contato.e164}?text=${encodeURIComponent(msg)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-[#15913b] px-4 py-2 text-sm font-semibold text-[#fff]"
+            >
+              Abrir no WhatsApp
+            </a>
+          )}
+          <button
+            onClick={async () => {
+              await navigator.clipboard.writeText(msg)
+              setCopiado(true)
+              setTimeout(() => setCopiado(false), 2000)
+            }}
+            className="rounded-full border border-emerald-300 bg-white px-4 py-2 text-sm font-semibold"
+          >
+            {copiado ? 'Copiada' : 'Copiar mensagem'}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const situacao = (ok: boolean | null | undefined, sim: string, nao: string) =>
+    res == null || ok == null ? null : (
+      <span className={`text-xs font-semibold ${ok ? 'text-emerald-700' : 'text-amber-700'}`}>{ok ? sim : nao}</span>
+    )
+
+  return (
+    <div className="mt-3 rounded-xl border border-stone-200 px-3 py-2.5 text-sm">
+      <p className="font-semibold">Domínio escolhido: {dominio}</p>
+      <ol className="mt-2 space-y-1.5">
+        <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span>
+            1. Registrar no Registro.br{' '}
+            <a
+              href={`https://registro.br/busca-dominio/?fqdn=${encodeURIComponent(dominio)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-stone-500 underline underline-offset-2"
+            >
+              Abrir no Registro.br
+            </a>
+          </span>
+          {situacao(res?.registrado, 'Registrado', 'Ainda não registrado')}
+        </li>
+        <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span>2. Ligar na Vercel</span>
+          {situacao(res?.vercel.ok, 'Feito', 'Ainda não')}
+        </li>
+        <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span>
+            3. Apontar no Registro.br{' '}
+            <button
+              onClick={() => (res ? setPassoAPasso(true) : verificar(true))}
+              className="text-xs text-stone-500 underline underline-offset-2"
+            >
+              Ver o passo a passo
+            </button>
+          </span>
+          {situacao(res?.apontado, 'Apontado', 'Ainda não apontado')}
+        </li>
+      </ol>
+      <button
+        onClick={() => verificar()}
+        disabled={verificando}
+        className="mt-3 rounded-full bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+      >
+        {verificando ? 'Verificando…' : 'Verificar'}
+      </button>
+      {passoAPasso && res && <ApontarNoRegistro dominio={dominio} registros={res.registros} aoFechar={() => setPassoAPasso(false)} />}
+    </div>
+  )
+}
+
+function Copiar({ texto }: { texto: string }) {
+  const [ok, setOk] = useState(false)
+  return (
+    <button
+      onClick={async () => {
+        await navigator.clipboard.writeText(texto)
+        setOk(true)
+        setTimeout(() => setOk(false), 1500)
+      }}
+      className="shrink-0 rounded-full border border-stone-300 px-3 py-1 text-xs font-semibold"
+    >
+      {ok ? 'Copiado' : 'Copiar'}
+    </button>
+  )
+}
+
+/** Modal grande com o passo a passo para criar os registros na zona DNS do Registro.br. */
+function ApontarNoRegistro({
+  dominio,
+  registros,
+  aoFechar,
+}: {
+  dominio: string
+  registros: ResultadoDominio['registros']
+  aoFechar: () => void
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="apontar-titulo">
+      <div className="absolute inset-0 bg-black/50" onClick={aoFechar} />
+      <div className="relative w-full sm:max-w-3xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-5 sm:p-7 text-stone-900 shadow-xl">
+        <h2 id="apontar-titulo" className="text-xl font-semibold">
+          Apontar {dominio} no Registro.br
+        </h2>
+        <p className="mt-1 text-sm text-stone-600">
+          Isso faz o endereço {dominio} abrir o site do cliente. Faça uma vez só, no Registro.br, com a conta em que o domínio foi registrado.
+        </p>
+
+        <ol className="mt-5 space-y-5 text-sm">
+          <li>
+            <p className="font-semibold">1. Abra o domínio no Registro.br</p>
+            <p className="mt-1 text-stone-600">
+              Entre no{' '}
+              <a href="https://registro.br/painel/" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                painel do Registro.br
+              </a>{' '}
+              e clique em <strong>{dominio}</strong>.
+            </p>
+          </li>
+          <li>
+            <p className="font-semibold">2. Abra a zona DNS</p>
+            <p className="mt-1 text-stone-600">
+              Na parte <strong>DNS</strong>, clique em <strong>Configurar zona DNS</strong>. Se o Registro.br pedir para ativar o{' '}
+              <strong>modo avançado</strong>, confirme e espere a ativação terminar.
+            </p>
+          </li>
+          <li>
+            <p className="font-semibold">3. Apague o que estiver no caminho</p>
+            <p className="mt-1 text-stone-600">
+              Se já existir uma entrada do tipo <strong>A</strong> com o nome em branco, ou qualquer entrada com o nome <strong>www</strong>, apague
+              antes de criar as novas.
+            </p>
+          </li>
+          <li>
+            <p className="font-semibold">4. Crie estas entradas</p>
+            <p className="mt-1 text-stone-600">
+              Para cada linha, clique em <strong>Nova entrada</strong>, escolha o tipo e copie o nome e o valor.
+            </p>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-stone-200">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-stone-50 text-xs uppercase tracking-wider text-stone-500">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">Tipo</th>
+                    <th className="px-3 py-2 font-semibold">Nome</th>
+                    <th className="px-3 py-2 font-semibold">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {registros.map((r) => (
+                    <tr key={`${r.tipo}-${r.nome}-${r.valor}`} className="border-t border-stone-100 align-top">
+                      <td className="px-3 py-3 font-semibold">{r.tipo}</td>
+                      <td className="px-3 py-3">
+                        {r.nome ? (
+                          <span className="flex items-center gap-2">
+                            <code className="break-all">{r.nome}</code>
+                            <Copiar texto={r.nome} />
+                          </span>
+                        ) : (
+                          <span className="text-stone-500">deixe em branco</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="flex items-center gap-2">
+                          <code className="break-all">{r.valor}</code>
+                          <Copiar texto={r.valor} />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </li>
+          <li>
+            <p className="font-semibold">5. Salve</p>
+            <p className="mt-1 text-stone-600">
+              Clique em <strong>Salvar alterações</strong>.
+            </p>
+          </li>
+          <li>
+            <p className="font-semibold">6. Verifique aqui</p>
+            <p className="mt-1 text-stone-600">
+              Feche esta janela e clique em <strong>Verificar</strong>. O apontamento pode levar de alguns minutos a algumas horas para valer. Quando
+              tudo estiver certo, o domínio passa a abrir o site sozinho e aparece a mensagem pronta para mandar ao cliente.
+            </p>
+          </li>
+        </ol>
+
+        <div className="mt-6 flex justify-end">
+          <button onClick={aoFechar} className="rounded-full bg-stone-900 px-5 py-2 text-sm font-semibold text-white">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

@@ -131,6 +131,10 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   atende — entra na equipe com os serviços e os horários do 1º profissional — ou só administra), `staff_limit`, domínio
   opcional (vai para `dominio_escolhido`: só vira `custom_domain` quando funcionar), `business_accounts`, negócio `active` sem prazo
   e cartão `cliente` com robô parado. No fim, mensagem pronta para a dona.
+- Domínio próprio (16/12/2026): em /clientes, cliente com `dominio_escolhido` mostra os 3 passos e **Verificar** → Edge Function
+  `verificar-dominio` (RDAP do Registro.br; adiciona domínio e www no projeto `agenda-barbearia` da Vercel com o segredo
+  `VERCEL_TOKEN`, escopo só desse projeto; confere o DNS pelo dns.google). Tudo certo → `admin_ativar_dominio` move para
+  `custom_domain`. "Ver o passo a passo" abre o modal com as entradas para a zona DNS do Registro.br.
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.
