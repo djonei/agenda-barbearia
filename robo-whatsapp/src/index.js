@@ -269,7 +269,7 @@ async function responder(p) {
 
   const ids = await enviarComCalma(p.whatsapp_jid, d.mensagens)
   for (const [i, texto] of d.mensagens.entries()) {
-    await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto, waId: ids[i] })
+    await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto, waId: ids[i], foraDasRegras: i === 0 ? d.fora_das_regras : null })
   }
 
   // Em conversa (respondeu/negociando), o robô retoma sozinho se o cliente sumir: 2 dias depois da última resposta
@@ -324,7 +324,7 @@ async function acompanhar() {
       const d = await decidir(p, await banco.conversa(p.id), await banco.visitasDaDemo(p), tarefaAcompanhamento(n))
       if (!d.mensagens.length) continue
       const ids = await enviarComCalma(p.whatsapp_jid, d.mensagens.slice(0, 1))
-      await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto: d.mensagens[0], waId: ids[0] })
+      await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto: d.mensagens[0], waId: ids[0], foraDasRegras: d.fora_das_regras })
       await banco.atualizar(p.id, {
         followups: n,
         next_action_at: somarDias(hoje(), n === 1 ? 4 : 3),
@@ -362,7 +362,7 @@ async function retomar(p, ultima) {
     const d = await decidir(p, await banco.conversa(p.id), await banco.visitasDaDemo(p), tarefaRetomada(n))
     if (!d.mensagens.length) return false
     const ids = await enviarComCalma(p.whatsapp_jid, d.mensagens.slice(0, 1))
-    await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto: d.mensagens[0], waId: ids[0] })
+    await banco.salvarMensagem({ prospectId: p.id, direcao: 'out', autor: 'robo', texto: d.mensagens[0], waId: ids[0], foraDasRegras: d.fora_das_regras })
     await banco.atualizar(p.id, {
       followups: n,
       next_action_at: somarDias(hoje(), RETOMADA_DIAS[n]),

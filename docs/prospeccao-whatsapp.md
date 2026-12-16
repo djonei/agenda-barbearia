@@ -87,6 +87,8 @@ Só nos casos abaixo. Dúvida sobre a demonstração, sobre como funciona ou sob
 
 Depois de cada mensagem enviada ou recebida, atualizar o negócio no painel de prospecção: fase, data do contato, próxima ação e uma nota curta do que foi dito.
 
+Toda resposta que usar algo sem base neste arquivo é marcada (campo `fora_das_regras`: o quê e por quê). Na revisão das conversas, as marcadas são lidas primeiro e viram regra nova ou correção.
+
 ## Objeções e respostas
 
 A preencher com os testes.

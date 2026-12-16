@@ -66,10 +66,10 @@ export function anotar(p, texto) {
   return p.notes ? `${p.notes}\n${linha}` : linha
 }
 
-export async function salvarMensagem({ prospectId, direcao, autor, texto, waId }) {
+export async function salvarMensagem({ prospectId, direcao, autor, texto, waId, foraDasRegras }) {
   const { error } = await db
     .from('prospect_messages')
-    .upsert({ prospect_id: prospectId, direction: direcao, author: autor, body: texto, wa_id: waId ?? null }, { onConflict: 'wa_id', ignoreDuplicates: true })
+    .upsert({ prospect_id: prospectId, direction: direcao, author: autor, body: texto, wa_id: waId ?? null, fora_das_regras: foraDasRegras ?? null }, { onConflict: 'wa_id', ignoreDuplicates: true })
   falhou(error, 'salvar mensagem')
   mudancas.emit('mudou')
 }

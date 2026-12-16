@@ -51,9 +51,14 @@ const ESQUEMA = {
       description:
         'Mensagem para o Djonei: quando passar_para_djonei, o que o cliente quer e uma sugestão de resposta; quando as regras pedem só avisar (sem assumir), o aviso. Senão, vazio.',
     },
+    fora_das_regras: {
+      type: 'string',
+      description:
+        'Vazio se tudo o que você escreveu tem base nas REGRAS. Senão, diga em uma frase o que você disse sem base nas regras e por quê (para a revisão do Djonei).',
+    },
     motivo_perda: { type: ['string', 'null'], enum: [...MOTIVOS_PERDA, null], description: 'Só quando a fase for perdido.' },
   },
-  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'motivo_perda'],
+  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'motivo_perda'],
 }
 
 const SISTEMA = `Você é o assistente comercial do Djonei, criador do meunegocio.vip, e conduz conversas de prospecção pelo WhatsApp em nome dele.
@@ -139,6 +144,7 @@ export async function decidir(p, historico, visitas, tarefa) {
   const r = await rodar(contexto(p, historico, visitas, tarefa))
   r.mensagens = (r.mensagens ?? []).map((m) => m.trim()).filter(Boolean).slice(0, 3)
   if (!FASES.includes(r.fase)) r.fase = p.status
+  r.fora_das_regras = String(r.fora_das_regras ?? '').trim() || null
   if (r.proxima_acao_em && !/^\d{4}-\d{2}-\d{2}$/.test(r.proxima_acao_em)) r.proxima_acao_em = null
   return r
 }
