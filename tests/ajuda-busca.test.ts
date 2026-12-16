@@ -62,6 +62,9 @@ test('telas de serviços, equipe, relatórios e meu site', () => {
   primeiro('limitar agendamento em 21 dias', 'meu-site', 'regras')
   primeiro('quantos dias a frente o cliente pode marcar', 'meu-site', 'regras')
   primeiro('cliente marcar sem criar conta', 'meu-site', 'confirmar')
+  primeiro('qr code para imprimir', 'meu-site', 'qr-code')
+  primeiro('baixar o qrcode do site', 'meu-site', 'qr-code')
+  primeiro('código para colar no balcão', 'meu-site', 'qr-code')
 })
 
 test('recepção não recebe resultado de relatórios nem de meu site', () => {

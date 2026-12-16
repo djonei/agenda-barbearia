@@ -3,11 +3,11 @@ import type { ArtigoAjuda } from '@/lib/ajuda/tipos'
 export const meuSite: ArtigoAjuda = {
   slug: 'meu-site',
   titulo: 'Meu site',
-  resumo: 'A logo, o ícone do app e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
+  resumo: 'A logo, o ícone do app, o QR code e a capa da sua página, como o cliente confirma o horário e as regras para marcar e cancelar pelo site.',
   tela: '/admin/configuracoes',
   video: { id: 'H8Hd-a_tFkI', titulo: 'Regras de agendamento' },
   perfis: ['dono'],
-  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial'],
+  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial', 'qrcode', 'qr', 'código qr'],
   secoes: [
     {
       id: 'logo',
@@ -39,6 +39,16 @@ Para usar o seu, toque em **Enviar ícone** e escolha a imagem:
 O ícone enviado aparece primeiro, marcado como **Seu ícone**.
 
 > No iPhone, quem já salvou o site na tela continua com o ícone antigo: para ver o novo, é preciso apagar o atalho e salvar o site de novo. No Android, a troca pode levar alguns dias.`,
+    },
+    {
+      id: 'qr-code',
+      titulo: 'QR code do site',
+      texto: `
+É um código que abre o seu site quando o cliente aponta a câmera do celular para ele. Imprima e cole no balcão, no espelho ou no cartão de visita.
+
+Toque em **Baixar QR code** para salvar a imagem no celular ou no computador. Ela vem em tamanho grande, boa para imprimir.
+
+Embaixo do QR aparece o endereço que ele abre. Se o seu negócio tem domínio próprio, o QR abre o domínio. O endereço meunegocio.vip com o nome do seu negócio continua funcionando, então um QR já impresso não para de funcionar.`,
     },
     {
       id: 'capa',
@@ -86,6 +96,7 @@ Só o dono muda as configurações do site.`,
     { pergunta: 'Como troco a logo do meu negócio?', resposta: 'Em Logo, toque em Enviar logo e escolha a imagem. Prefira PNG com fundo transparente.', secao: 'logo' },
     { pergunta: 'Como troco o ícone que aparece no celular?', resposta: 'Em Ícone do app, toque no ícone que quiser ou em Enviar ícone.', secao: 'icone' },
     { pergunta: 'Troquei o ícone e o celular continua com o antigo. Por quê?', resposta: 'No iPhone, apague o atalho e salve o site de novo. No Android, a troca pode levar alguns dias.', secao: 'icone' },
+    { pergunta: 'Onde pego o QR code do meu site?', resposta: 'Em QR code do site, toque em Baixar QR code e imprima a imagem.', secao: 'qr-code' },
     { pergunta: 'Como troco a foto do topo do site?', resposta: 'Em Capa do site, toque na foto que quiser. A troca é salva na hora.', secao: 'capa' },
     { pergunta: 'Como faço o cliente marcar sem criar conta?', resposta: 'Em Como o cliente confirma o horário, deixe marcado Só nome e telefone.', secao: 'confirmar' },
     { pergunta: 'Como impeço o cliente de marcar em cima da hora?', resposta: 'Em Regras de agendamento, digite a Antecedência mínima (por exemplo, 2 horas) e toque em Salvar.', secao: 'regras' },

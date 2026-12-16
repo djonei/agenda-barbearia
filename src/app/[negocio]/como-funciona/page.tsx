@@ -294,8 +294,9 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
           <div className="w-40 h-40 rounded-xl overflow-hidden p-2 bg-white mx-auto" dangerouslySetInnerHTML={{ __html: qrSvg }} />
           <div>
             <p className="text-sm mb-4" style={{ color: 'var(--color-gray)' }}>
-              Este QR code abre o seu site. Imprima e cole no balcão, no espelho ou no cartão de visita: o cliente aponta a
-              câmera e já marca o próximo horário.
+              No painel do seu negócio, em <strong style={{ color: 'var(--color-text)' }}>Meu site</strong>, você baixa o QR
+              code do seu site. Imprima e cole no balcão, no espelho ou no cartão de visita: o cliente aponta a câmera e já
+              marca o próximo horário.
             </p>
             <ul className="grid sm:grid-cols-2 gap-2">
               {['Link na bio do Instagram', 'Resposta automática do WhatsApp Business', 'Botão de agendamento no perfil do Google', 'Status e grupos do WhatsApp'].map((i) => (

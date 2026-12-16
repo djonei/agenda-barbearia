@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import QRCode from 'qrcode'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -11,6 +12,7 @@ import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 import BrandLogo from '@/components/brand-logo'
 import { ICONE_MINIMO, ICONE_TIPOS, prepararIcone } from '@/lib/icone-app'
 import { converter, descrever, REGRAS, unidadeDoValor, type RegraNumerica } from '@/lib/regras-agendamento'
+import { SITE_URL } from '@/lib/plans'
 
 /**
  * Meu site: configurações do negócio (não de um profissional).
@@ -46,6 +48,7 @@ export default function MeuSitePage() {
         <>
           <LogoDoSite />
           <IconeDoApp />
+          <QrCodeDoSite />
           <CapaDoSite />
           <ModoAgendamento />
           <RegrasAgendamento />
@@ -599,6 +602,55 @@ function IconeDoApp() {
         <input ref={inputRef} type="file" accept={ICONE_TIPOS.join(',')} className="hidden" onChange={enviar} />
       </div>
       {erro && <p className="text-xs mt-2" style={{ color: 'var(--color-error)' }}>{erro}</p>}
+    </section>
+  )
+}
+
+/* ---------- QR code do site (para imprimir) ---------- */
+
+function QrCodeDoSite() {
+  const business = useBusiness()
+  // Com domínio próprio, o QR abre o domínio; o endereço meunegocio.vip/<slug> continua funcionando
+  const endereco = business.custom_domain ? `https://${business.custom_domain}` : `${SITE_URL}/${business.slug}`
+  const [imagem, setImagem] = useState<string | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    QRCode.toDataURL(endereco, { width: 1024, margin: 2, color: { dark: '#111111', light: '#ffffff' } })
+      .then((url) => { if (vivo) setImagem(url) })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [endereco])
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-1 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        QR code do site
+      </h2>
+      <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
+        Imprima e cole no balcão, no espelho ou no cartão de visita: o cliente aponta a câmera e abre o seu site.
+      </p>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="h-40 w-40 shrink-0 overflow-hidden rounded-xl bg-white p-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {imagem && <img src={imagem} alt={`QR code de ${endereco.replace(/^https?:\/\//, '')}`} className="h-full w-full" />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]" style={{ color: 'var(--color-text)' }}>
+            {endereco.replace(/^https?:\/\//, '')}
+          </p>
+          {imagem && (
+            <a
+              href={imagem}
+              download={`qr-code-${business.slug}.png`}
+              className="self-start rounded-xl px-4 py-2 text-xs font-semibold min-h-[40px] inline-flex items-center"
+              style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+            >
+              Baixar QR code
+            </a>
+          )}
+        </div>
+      </div>
     </section>
   )
 }
