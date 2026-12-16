@@ -20,24 +20,31 @@ export default function AjudaLayout({ children }: { children: React.ReactNode })
   const [pedido, setPedido] = useState<PedidoAssistente | null>(null)
   const contador = useRef(0)
 
+  // Painel de demonstração: o assistente (IA com custo por pergunta, e que grava configurações) fica desligado; abre um aviso
+  const [avisoDemo, setAvisoDemo] = useState(false)
+
   const abrir = useCallback((pergunta?: string) => {
+    if (visitante) {
+      setAvisoDemo(true)
+      return
+    }
     if (pergunta?.trim()) setPedido({ id: ++contador.current, texto: pergunta })
     setMontado(true)
     setAberto(true)
-  }, [])
+  }, [visitante])
 
   useEffect(() => {
-    if (!aberto) return
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false) }
+    if (!aberto && !avisoDemo) return
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); setAvisoDemo(false) } }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [aberto])
+  }, [aberto, avisoDemo])
 
   return (
     <AbrirAssistente.Provider value={abrir}>
       {children}
 
-      {!aberto && !visitante && (
+      {!aberto && (
         <button
           type="button"
           onClick={() => abrir()}
@@ -47,6 +54,35 @@ export default function AjudaLayout({ children }: { children: React.ReactNode })
           <IconeAssistente tamanho={20} />
           Perguntar
         </button>
+      )}
+
+      {avisoDemo && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="aviso-demo-titulo">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setAvisoDemo(false)} />
+          <div
+            className="relative w-full md:max-w-md rounded-t-2xl md:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+            style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <IconeAssistente tamanho={20} />
+              <h2 id="aviso-demo-titulo" className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>Assistente do painel</h2>
+            </div>
+            <p className="text-sm leading-relaxed mb-5" style={{ color: 'var(--color-gray)' }}>
+              Nesta demonstração o assistente fica desligado. No seu painel, é só perguntar: ele explica como usar e também faz
+              as configurações para você, como mudar preços, horários de atendimento ou as regras de agendamento. Antes de mudar
+              qualquer coisa, ele mostra o que vai fazer e espera você confirmar.
+            </p>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setAvisoDemo(false)}
+              className="w-full rounded-xl py-3 text-sm font-semibold min-h-[48px]"
+              style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+            >
+              Entendi
+            </button>
+          </div>
+        </div>
       )}
 
       {montado && !visitante && (

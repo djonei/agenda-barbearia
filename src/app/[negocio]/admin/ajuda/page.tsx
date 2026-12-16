@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTenantHref } from '@/components/business-context'
 import { IconeAssistente, useAbrirAssistente } from '@/components/admin/assistente-ajuda'
-import { useVisitante } from '@/components/admin/visitante'
 import { ARTIGOS } from '@/conteudo/ajuda'
 import { buscarAjuda } from '@/lib/ajuda/busca'
 import { podeVer } from '@/lib/ajuda/tipos'
@@ -20,8 +19,6 @@ export default function AjudaPage() {
   const perfil = usePerfilAjuda()
   const [busca, setBusca] = useState('')
   const abrirAssistente = useAbrirAssistente()
-  // O assistente usa a IA (custo por pergunta) e grava configurações: fora do painel de demonstração
-  const visitante = useVisitante()
   const termo = busca.trim()
   const resultados = useMemo(() => (termo ? buscarAjuda(termo, ARTIGOS, perfil) : []), [termo, perfil])
   const artigos = ARTIGOS.filter((a) => podeVer(a.perfis, perfil))
@@ -49,7 +46,7 @@ export default function AjudaPage() {
         />
       </div>
 
-      {!visitante && <button
+      <button
         type="button"
         onClick={() => abrirAssistente(termo)}
         className="w-full flex items-center gap-3 rounded-xl px-4 py-3.5 mb-5 text-left min-h-[52px]"
@@ -64,7 +61,7 @@ export default function AjudaPage() {
             Tira suas dúvidas e faz as configurações para você.
           </span>
         </span>
-      </button>}
+      </button>
 
       {termo ? (
         resultados.length === 0 ? (
