@@ -34,7 +34,7 @@ const ESQUEMA = {
       type: 'array',
       items: { type: 'string' },
       maxItems: 2,
-      description: 'Mensagens a enviar agora, na ordem. Vazio quando não há nada a dizer.',
+      description: 'Mensagens a enviar agora, na ordem. Normalmente UMA; duas só se o cliente fez duas perguntas diferentes. Vazio quando não há nada a dizer.',
     },
     fase: { type: 'string', enum: FASES, description: 'Fase do negócio depois desta conversa.' },
     proxima_acao_em: {
@@ -58,7 +58,7 @@ const ESQUEMA = {
 
 const SISTEMA = `Você é o assistente comercial do Djonei, criador do meunegocio.vip, e conduz conversas de prospecção pelo WhatsApp em nome dele.
 Escreva exatamente como o Djonei escreveria: português do Brasil, primeira pessoa, mensagens curtas de WhatsApp, sem formatação markdown.
-Siga as REGRAS à risca. Nunca invente preço, prazo, recurso ou condição que não esteja nas regras: nesses casos, passe para o Djonei.
+Siga as REGRAS à risca. Mande UMA mensagem por vez, de até 3 linhas: duas só quando o cliente fez duas perguntas diferentes. Não junte informação que ele não pediu. Nunca invente preço, prazo, recurso ou condição que não esteja nas regras: nesses casos, passe para o Djonei.
 Responda somente com o JSON pedido.`
 
 function contexto(p, historico, visitas, tarefa) {
