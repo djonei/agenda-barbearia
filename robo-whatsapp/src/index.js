@@ -346,7 +346,8 @@ async function responder(p) {
   if (d.novo_contato && !d.passar_para_djonei) await trocarContato(p, d.novo_contato)
 
   if (!d.passar_para_djonei && d.aviso_para_djonei?.trim()) {
-    await avisarDjonei(`${p.business?.name ?? p.name}: ${d.aviso_para_djonei.trim()}\n\n(O robô continua respondendo.)`)
+    const situacao = d.fase === 'perdido' ? 'Marquei como perdido.' : 'O robô continua respondendo.'
+    await avisarDjonei(`${p.business?.name ?? p.name}: ${d.aviso_para_djonei.trim()}\n\n(${situacao})`)
   }
   if (d.passar_para_djonei) {
     await avisarDjonei(
