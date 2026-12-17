@@ -5,7 +5,7 @@ export const meuSite: ArtigoAjuda = {
   titulo: 'Meu site',
   resumo: 'Como o cliente confirma o horário, as regras para marcar e cancelar pelo site, e a logo, o ícone do app, o QR code e a capa da sua página.',
   tela: '/admin/configuracoes',
-  video: { id: 'H8Hd-a_tFkI', titulo: 'Regras de agendamento' },
+  video: { id: 'H8Hd-a_tFkI', titulo: 'Regras de agendamento', cobre: ['regras'], conferido: '3d82d5d8' },
   perfis: ['dono'],
   palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial', 'qrcode', 'qr', 'código qr'],
   secoes: [
