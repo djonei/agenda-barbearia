@@ -518,10 +518,20 @@ function DayView({
           (b) => b.barber_id === barber.id && b.date === date
         )
 
+        // Agendamento que começa num horário da grade ocupa um card só, da altura dos horários que ele cobre
+        const fimDo = (a: Appointment) => (a.fim_ocupado ?? a.end_time).substring(0, 5)
+        const cobertos = new Set<string>()
+        for (const a of barberAppointments) {
+          const ini = a.start_time.substring(0, 5)
+          if (!ocupaHorario(a) || !slots.includes(ini)) continue
+          for (const t of slots) if (t > ini && t < fimDo(a)) cobertos.add(t)
+        }
+
         return (
           <div key={barber.id}>
             <div className="flex flex-col gap-1">
               {slots.map((time) => {
+                if (cobertos.has(time)) return null
                 // Falta libera o horário, igual ao cancelado: o card fica dividido para permitir encaixe
                 const apt = barberAppointments.find(
                   (a) => a.start_time.substring(0, 5) === time && ocupaHorario(a)
@@ -542,18 +552,27 @@ function DayView({
                 const isCurrentHour = time === currentSlotTime
 
                 if (apt) {
+                  const seus = slots.filter((t) => t > time && t < fimDo(apt))
+                  const linhas = 1 + seus.length
+                  const agora = isCurrentHour || seus.includes(currentSlotTime)
                   return (
                     <button
                       key={time}
                       onClick={() => onAppointmentClick(apt)}
-                      className="w-full text-left rounded-lg px-3 flex items-center justify-between gap-2 h-[44px] overflow-hidden transition-colors"
+                      className="w-full text-left rounded-lg px-3 flex items-center justify-between gap-2 overflow-hidden transition-colors"
                       style={{
-                        backgroundColor: isCurrentHour ? 'rgba(234,179,8,0.18)' : 'color-mix(in srgb, var(--color-primary) 20%, transparent)',
-                        border: `1px solid ${isCurrentHour ? 'rgba(234,179,8,0.7)' : 'var(--color-primary)'}`,
+                        height: linhas * 44 + (linhas - 1) * 4,
+                        backgroundColor: agora ? 'rgba(234,179,8,0.18)' : 'color-mix(in srgb, var(--color-primary) 20%, transparent)',
+                        border: `1px solid ${agora ? 'rgba(234,179,8,0.7)' : 'var(--color-primary)'}`,
                       }}
                     >
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
+                        <span className="flex flex-col leading-tight">
+                          <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
+                          {linhas > 1 && (
+                            <span className="text-[10px] font-mono" style={{ color: 'var(--color-gray)' }}>até {apt.end_time.substring(0, 5)}</span>
+                          )}
+                        </span>
                         <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
                           {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
                         </span>
