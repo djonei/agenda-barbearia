@@ -2,9 +2,14 @@
 // Só o administrador da plataforma usa. A chave da OpenAI fica no segredo OPENAI_API_KEY das Edge Functions.
 // Corpo: { business_id, instrucoes? }. instrucoes = pedido de mudança digitado no modal "Ver imagens" (vale só para
 // esta geração). Lê o negócio e a ficha do prospect (prospects.demo_ficha → logo.referencia e logo.simbolo,
-// descrição da logo real vista no Instagram) e devolve as 2 imagens em PNG com fundo transparente (base64).
-// A página corta as sobras, grava em logos/<business_id>/ e chama admin_salvar_logos.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+// descrição da logo real vista no Instagram).
+// Responde na hora (202) e termina sozinha no servidor, mesmo se a aba do navegador fechar: gera as 2 logos, corta
+// as sobras, reduz para caber em 1000×500, grava em logos/<business_id>/, chama admin_salvar_logos (usa a 1ª) e
+// pede os ícones à gerar-icone (fundo = true). O andamento fica no cartão (prospects.imagens_estado/_erro/_desde).
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts'
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void }
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL')!
 // O gpt-image-2 não faz fundo transparente; este faz, e é rápido (~10 s por imagem).
@@ -84,23 +89,69 @@ function pedidos(b: Negocio, referencia: string | null, simbolo: string | null, 
   return [base + um + regras + mudar, base + dois + regras + mudar]
 }
 
-async function gerar(chave: string, prompt: string): Promise<string> {
-  const res = await fetch('https://api.openai.com/v1/images/generations', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: MODELO,
-      prompt,
-      n: 1,
-      size: '1536x1024',
-      quality: 'medium',
-      background: 'transparent',
-      output_format: 'png',
-    }),
-  })
-  const dados = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(`openai: ${dados?.error?.message ?? res.status}`)
-  return (dados.data as { b64_json: string }[])[0].b64_json
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Uma logo. No limite de imagens por minuto da OpenAI, espera o tempo que ela indica e tenta de novo (até 3 vezes). */
+async function gerar(chave: string, prompt: string): Promise<Uint8Array> {
+  for (let tentativa = 1; ; tentativa++) {
+    const res = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: MODELO,
+        prompt,
+        n: 1,
+        size: '1536x1024',
+        quality: 'medium',
+        background: 'transparent',
+        output_format: 'png',
+      }),
+    })
+    const dados = await res.json().catch(() => ({}))
+    if (res.ok) {
+      const b64 = (dados.data as { b64_json: string }[])[0].b64_json
+      return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+    }
+    const msg = String(dados?.error?.message ?? res.status)
+    if (tentativa > 3 || !(res.status === 429 || /rate limit/i.test(msg))) throw new Error(`openai: ${msg}`)
+    const s = Number(msg.match(/try again in ([\d.]+)\s*s/i)?.[1])
+    await esperar(Number.isFinite(s) ? Math.ceil(s * 1000) + 2000 : 20000)
+  }
+}
+
+/** Corta a sobra transparente em volta da logo (com 3% de margem) e reduz para caber em 1000×500, em PNG. */
+async function aparar(png: Uint8Array, maxL = 1000, maxA = 500): Promise<Uint8Array> {
+  const img = await Image.decode(png)
+  const { width: w, height: h, bitmap } = img
+  let x0 = w, y0 = h, x1 = -1, y1 = -1
+  for (let y = 0; y < h; y++) {
+    const linha = y * w * 4
+    for (let x = 0; x < w; x++) {
+      if (bitmap[linha + x * 4 + 3] > 12) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+      }
+    }
+  }
+  if (x1 < 0) throw new Error('logo_vazia')
+  const margem = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03)
+  x0 = Math.max(0, x0 - margem)
+  y0 = Math.max(0, y0 - margem)
+  x1 = Math.min(w - 1, x1 + margem)
+  y1 = Math.min(h - 1, y1 + margem)
+  const l = x1 - x0 + 1
+  const a = y1 - y0 + 1
+  img.crop(x0, y0, l, a)
+  const escala = Math.min(1, maxL / l, maxA / a)
+  if (escala < 1) img.resize(Math.round(l * escala), Math.round(a * escala))
+  return await img.encode()
+}
+
+/** Andamento das imagens no cartão da prospecção (a tela acompanha por ali). */
+function marcar(servico: SupabaseClient, slug: string, campos: Record<string, unknown>) {
+  return servico.from('prospects').update(campos).eq('demo_slug', slug)
 }
 
 Deno.serve(async (req) => {
@@ -120,6 +171,7 @@ Deno.serve(async (req) => {
 
   const { business_id, instrucoes } = await req.json().catch(() => ({}))
   if (!business_id) return resposta({ erro: 'dados' }, 400)
+  const auth = req.headers.get('Authorization') ?? ''
 
   const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   const { data: b } = await servico
@@ -132,10 +184,40 @@ Deno.serve(async (req) => {
   const { data: p } = await servico.from('prospects').select('demo_ficha').eq('demo_slug', b.slug).maybeSingle()
   const logo = (p?.demo_ficha as { logo?: { referencia?: string; simbolo?: string } } | null)?.logo
 
-  try {
-    const imagens = await Promise.all(pedidos(b as Negocio, logo?.referencia ?? null, logo?.simbolo ?? null, textoDoPedido(instrucoes)).map((t) => gerar(chave, t)))
-    return resposta({ imagens })
-  } catch (e) {
-    return resposta({ erro: 'geracao', detalhe: String((e as Error).message ?? e) }, 502)
+  await marcar(servico, b.slug, { imagens_estado: 'logo', imagens_erro: null, imagens_desde: new Date().toISOString() })
+
+  const trabalho = async () => {
+    try {
+      const imagens = await Promise.all(
+        pedidos(b as Negocio, logo?.referencia ?? null, logo?.simbolo ?? null, textoDoPedido(instrucoes)).map((t) => gerar(chave, t))
+      )
+      const carimbo = Date.now()
+      const opcoes: string[] = []
+      for (const [i, bruta] of imagens.entries()) {
+        const png = await aparar(bruta)
+        const caminho = `${business_id}/logo-${carimbo}-${i + 1}.png`
+        const { error } = await servico.storage.from('logos').upload(caminho, png, { contentType: 'image/png' })
+        if (error) throw new Error(`gravacao: ${error.message}`)
+        opcoes.push(servico.storage.from('logos').getPublicUrl(caminho).data.publicUrl)
+      }
+      const { error: erroSalvar } = await usuario.rpc('admin_salvar_logos', { p_business: business_id, p_opcoes: opcoes })
+      if (erroSalvar) throw new Error(`salvar: ${erroSalvar.message}`)
+
+      // Ícones a partir da logo nova, também no servidor (a gerar-icone marca o andamento e o fim)
+      await marcar(servico, b.slug, { imagens_estado: 'icones', imagens_desde: new Date().toISOString() })
+      const res = await fetch(`${URL_SUPABASE}/functions/v1/gerar-icone`, {
+        method: 'POST',
+        headers: { Authorization: auth, apikey: Deno.env.get('SUPABASE_ANON_KEY')!, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ business_id, fundo: true }),
+      })
+      if (!res.ok) {
+        const corpo = await res.json().catch(() => ({}))
+        await marcar(servico, b.slug, { imagens_estado: 'erro', imagens_erro: `icone:${corpo?.detalhe ?? corpo?.erro ?? res.status}` })
+      }
+    } catch (e) {
+      await marcar(servico, b.slug, { imagens_estado: 'erro', imagens_erro: String((e as Error).message ?? e).slice(0, 500) })
+    }
   }
+  EdgeRuntime.waitUntil(trabalho())
+  return resposta({ iniciado: true }, 202)
 })

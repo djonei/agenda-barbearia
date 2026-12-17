@@ -70,6 +70,10 @@ export interface Prospect {
   excluido_em: string | null
   /** Quando foi marcado "Ver depois" (Sua vez → Ver depois); nulo = na fila principal. */
   ver_depois_em: string | null
+  /** Imagens da demo sendo geradas no servidor: 'logo' → 'icones' → nulo (pronto) ou 'erro' (imagens_erro). */
+  imagens_estado: 'logo' | 'icones' | 'erro' | null
+  imagens_erro: string | null
+  imagens_desde: string | null
   /** Robô não manda mensagem (demo aguardando revisão, ou pausado à mão). */
   robo_pausado: boolean
   /** Conversa do WhatsApp com o negócio ('sem_whatsapp' = número sem WhatsApp); nulo = nenhuma mensagem ainda. */
@@ -124,7 +128,7 @@ export function mensagemDeLinks(p: Pick<Prospect, 'demo_slug' | 'contato_nome' |
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, ver_depois_em, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain, logo_options, icone_url)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, ver_depois_em, imagens_estado, imagens_erro, imagens_desde, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain, logo_options, icone_url)'
 
 /**
  * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando
@@ -176,9 +180,26 @@ export const SELO_SEM_IMAGENS = { label: 'Sem imagens', cor: '#be123c', fundo: '
  * Demo sem logo ou sem ícone gravados (a geração falhou no meio): não pode ir para o robô. O banco recusa o
  * Liberar (trigger private.travar_demo_sem_imagens) e o robô pula na 1ª mensagem.
  */
-export const semImagens = (p: Pick<Prospect, 'status' | 'business'>) =>
-  !!p.business && p.business.status === 'demo' && !ENCERRADAS.includes(p.status) &&
+export const semImagens = (p: Pick<Prospect, 'status' | 'business' | 'imagens_estado' | 'imagens_desde'>, agora = Date.now()) =>
+  !!p.business && p.business.status === 'demo' && !ENCERRADAS.includes(p.status) && !imagensEmAndamento(p, agora) &&
   (!(p.business.logo_options?.length) || !p.business.icone_url)
+
+/** Etapa das imagens parada há mais que isso = interrompida. */
+export const IMAGENS_PARADA_MS = 6 * 60_000
+
+export const SELO_GERANDO_IMAGENS = { label: 'Gerando imagens', cor: '#1d4ed8', fundo: '#dbeafe' }
+
+/** O servidor está gerando as imagens da demo agora (etapa começou há menos de 6 min). */
+export const imagensEmAndamento = (p: Pick<Prospect, 'imagens_estado' | 'imagens_desde'>, agora = Date.now()) =>
+  (p.imagens_estado === 'logo' || p.imagens_estado === 'icones') &&
+  !!p.imagens_desde && agora - new Date(p.imagens_desde).getTime() < IMAGENS_PARADA_MS
+
+/** Motivo da última falha das imagens (erro gravado ou etapa parada), ou nulo. */
+export function falhaDasImagens(p: Pick<Prospect, 'imagens_estado' | 'imagens_erro' | 'imagens_desde'>, agora = Date.now()) {
+  if (p.imagens_estado === 'erro') return p.imagens_erro || 'erro'
+  if ((p.imagens_estado === 'logo' || p.imagens_estado === 'icones') && !imagensEmAndamento(p, agora)) return 'interrompida'
+  return null
+}
 
 export const seloSemWhatsApp = (p: Pick<Prospect, 'whatsapp_conferido'>) =>
   p.whatsapp_conferido === 'sem_numero' ? SELO_SEM_TELEFONE : SELO_SEM_WHATSAPP

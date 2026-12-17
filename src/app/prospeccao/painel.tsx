@@ -10,6 +10,9 @@ import {
   seloSemWhatsApp,
   semImagens,
   SELO_SEM_IMAGENS,
+  SELO_GERANDO_IMAGENS,
+  imagensEmAndamento,
+  falhaDasImagens,
   semWhatsApp,
   naListaSemWhatsApp,
   naListaVerDepois,
@@ -418,6 +421,16 @@ function Cartao({
   const tel = telefone(numeroDoCartao(p))
   const semWa = semWhatsApp(p)
   const faltamImagens = semImagens(p)
+  const imagensAndando = imagensEmAndamento(p)
+  const falhaImagens = faltamImagens ? falhaDasImagens(p) : null
+
+  // Imagens sendo geradas no servidor (por esta aba ou outra): o cartão se atualiza sozinho até terminar
+  useEffect(() => {
+    if (!imagensAndando || gerando) return
+    const t = setInterval(() => recarregar(p.id), 5000)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imagensAndando, gerando, p.id])
   const plano = planoDoProspect(p)
   const retorno = p.next_action_at && !ENCERRADAS.includes(p.status) ? quandoRetorno(p.next_action_at, hoje) : null
   const contato = haQuanto(p.contacted_at)
@@ -457,6 +470,7 @@ function Cartao({
     if (m.includes('endereco_em_uso')) return 'Já existe um site com o endereço desta ficha.'
     if (m.includes('ficha_incompleta')) return 'A ficha deste negócio ainda não foi conferida.'
     if (m.includes('sem_whatsapp')) return 'O robô conferiu e este negócio não tem WhatsApp.'
+    if (m === 'interrompida') return 'A geração parou no meio.'
     return m
   }
 
@@ -516,9 +530,14 @@ function Cartao({
               {p.rating != null && <> · ★ {p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} ({p.reviews ?? 0})</>}
               {p.website_kind === 'so_rede_social' ? ' · só rede social' : p.website_kind === 'sem_site' ? ' · sem site' : ''}
             </p>
-            {(etapa || semWa || faltamImagens) && (
+            {(etapa || semWa || faltamImagens || imagensAndando) && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {[etapa && ETAPAS[etapa], semWa && seloSemWhatsApp(p), faltamImagens && SELO_SEM_IMAGENS]
+                {[
+                  etapa && ETAPAS[etapa],
+                  semWa && seloSemWhatsApp(p),
+                  faltamImagens && SELO_SEM_IMAGENS,
+                  imagensAndando && SELO_GERANDO_IMAGENS,
+                ]
                   .filter((x) => !!x)
                   .map((x) => (
                     <span
@@ -530,6 +549,11 @@ function Cartao({
                     </span>
                   ))}
               </div>
+            )}
+            {falhaImagens && (
+              <p className="mt-1.5 text-xs font-semibold" style={{ color: '#be123c' }}>
+                As imagens não foram geradas: {mensagemDeErro(falhaImagens.replace(/^icone:/, ''))} Use Ver imagens → Refazer logo.
+              </p>
             )}
           </div>
           <select

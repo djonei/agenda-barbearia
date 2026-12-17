@@ -1,9 +1,10 @@
 import type { createClient } from '@/lib/supabase/client'
-import { gerarIconeDoNegocio } from '@/lib/icone-app'
 import { candidatosDeDominio, type Consulta } from '@/lib/dominio'
 
 /**
- * Demonstração criada pela Prospecção (só o administrador da plataforma; roda no navegador).
+ * Demonstração criada pela Prospecção (só o administrador da plataforma).
+ * As imagens são geradas e gravadas inteiras no servidor (gerar-logo → gerar-icone); a página só acompanha o
+ * andamento no cartão (esperarImagens). Se a aba fechar no meio, o servidor termina sozinho.
  * Gerar demo: admin_criar_demo cria o negócio a partir da ficha (prospects.demo_ficha) → gerarLogos → ícone.
  * Refazer logo (modal Ver imagens): nomes de site (se faltarem) → gerarLogos → ícones a partir da logo nova.
  * Refazer ícones (modal Ver imagens): só os ícones, a partir da logo em uso.
@@ -12,76 +13,48 @@ import { candidatosDeDominio, type Consulta } from '@/lib/dominio'
 
 type Supa = ReturnType<typeof createClient>
 
-function carregar(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new window.Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('imagem'))
-    img.src = src
-  })
-}
-
-/** Corta a sobra transparente em volta da logo gerada e reduz para caber em 1000×500, em PNG. */
-async function aparar(b64: string, maxL = 1000, maxA = 500): Promise<Blob> {
-  const img = await carregar(`data:image/png;base64,${b64}`)
-  const tela = document.createElement('canvas')
-  tela.width = img.width
-  tela.height = img.height
-  const ctx = tela.getContext('2d')!
-  ctx.drawImage(img, 0, 0)
-  const { data } = ctx.getImageData(0, 0, img.width, img.height)
-  let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1
-  for (let y = 0; y < img.height; y++) {
-    for (let x = 0; x < img.width; x++) {
-      if (data[(y * img.width + x) * 4 + 3] > 12) {
-        if (x < x0) x0 = x
-        if (x > x1) x1 = x
-        if (y < y0) y0 = y
-        if (y > y1) y1 = y
-      }
-    }
-  }
-  if (x1 < 0) throw new Error('logo_vazia')
-  const margem = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03)
-  x0 = Math.max(0, x0 - margem)
-  y0 = Math.max(0, y0 - margem)
-  x1 = Math.min(img.width - 1, x1 + margem)
-  y1 = Math.min(img.height - 1, y1 + margem)
-  const l = x1 - x0 + 1
-  const a = y1 - y0 + 1
-  const escala = Math.min(1, maxL / l, maxA / a)
-  const saida = document.createElement('canvas')
-  saida.width = Math.round(l * escala)
-  saida.height = Math.round(a * escala)
-  saida.getContext('2d')!.drawImage(tela, x0, y0, l, a, 0, 0, saida.width, saida.height)
-  return new Promise<Blob>((resolve, reject) =>
-    saida.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('conversao'))), 'image/png')
-  )
-}
-
 async function erroDaFuncao(error: unknown): Promise<Error> {
   const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
   return new Error(corpo?.erro === 'sem_chave' ? 'sem_chave' : corpo?.detalhe || corpo?.erro || (error as Error).message)
 }
 
-/** Gera 2 logos (Edge Function gerar-logo), grava em logos/<negócio>/ e já usa a primeira. */
+/** Etapa parada há mais que isso = interrompida (a função do servidor caiu no meio). */
+export const IMAGENS_LIMITE_MS = 6 * 60_000
+
+/**
+ * Acompanha a geração das imagens, que roda inteira no servidor (gerar-logo → gerar-icone), pelo andamento gravado
+ * no cartão (prospects.imagens_estado). Volta quando termina; lança o erro gravado ("icone:..." se só os ícones
+ * falharam) ou "interrompida". Se a aba for para o segundo plano, espera ela voltar; o servidor segue sozinho.
+ */
+export async function esperarImagens(supabase: Supa, businessId: string, esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
+  const { data: b } = await supabase.from('businesses').select('slug').eq('id', businessId).single()
+  if (!b) throw new Error('demo_sem_negocio')
+  const inicio = Date.now()
+  for (;;) {
+    await esperar(4000)
+    const { data: p, error } = await supabase
+      .from('prospects')
+      .select('imagens_estado, imagens_erro, imagens_desde')
+      .eq('demo_slug', b.slug)
+      .maybeSingle()
+    if (error) {
+      if (!falhaDeRede(error.message)) throw new Error(error.message)
+      await quandoVisivel()
+      continue
+    }
+    if (!p || !p.imagens_estado) return
+    if (p.imagens_estado === 'erro') throw new Error(p.imagens_erro || 'erro')
+    const desde = p.imagens_desde ? new Date(p.imagens_desde).getTime() : inicio
+    if (Date.now() - desde > IMAGENS_LIMITE_MS || Date.now() - inicio > 2 * IMAGENS_LIMITE_MS) throw new Error('interrompida')
+  }
+}
+
+/** Pede ao servidor 2 logos e, em seguida, os ícones (Edge Function gerar-logo); tudo é gravado lá. */
 export async function gerarLogos(supabase: Supa, businessId: string, instrucoes?: string) {
-  const { data, error } = await supabase.functions.invoke('gerar-logo', {
+  const { error } = await supabase.functions.invoke('gerar-logo', {
     body: { business_id: businessId, instrucoes: instrucoes?.trim() || undefined },
   })
   if (error) throw await erroDaFuncao(error)
-  const imagens = (data as { imagens: string[] }).imagens
-  const carimbo = Date.now()
-  const opcoes: string[] = []
-  for (const [i, b64] of imagens.entries()) {
-    const png = await aparar(b64)
-    const caminho = `${businessId}/logo-${carimbo}-${i + 1}.png`
-    const { error: erroEnvio } = await supabase.storage.from('logos').upload(caminho, png, { contentType: 'image/png' })
-    if (erroEnvio) throw new Error(erroEnvio.message)
-    opcoes.push(supabase.storage.from('logos').getPublicUrl(caminho).data.publicUrl)
-  }
-  const { error: erroSalvar } = await supabase.rpc('admin_salvar_logos', { p_business: businessId, p_opcoes: opcoes })
-  if (erroSalvar) throw new Error(erroSalvar.message)
 }
 
 /**
@@ -170,16 +143,22 @@ export function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
 export async function refazerLogo(supabase: Supa, businessId: string, instrucoes?: string) {
   await completarDominios(supabase, businessId).catch(() => {})
   await comNovaTentativa(() => gerarLogos(supabase, businessId, instrucoes))
-  try {
-    await comNovaTentativa(() => gerarIconeDoNegocio(supabase, businessId))
-  } catch (e) {
-    throw new Error(`icone:${(e as Error).message}`)
-  }
+  await esperarImagens(supabase, businessId)
 }
 
-/** Só os ícones (Refazer ícones), a partir da logo em uso, com o pedido de mudança. */
+/** Só os ícones (Refazer ícones), a partir da logo em uso, com o pedido de mudança; gerados e gravados no servidor. */
 export async function refazerIcones(supabase: Supa, businessId: string, instrucoes?: string) {
-  await comNovaTentativa(() => gerarIconeDoNegocio(supabase, businessId, instrucoes))
+  await comNovaTentativa(async () => {
+    const { error } = await supabase.functions.invoke('gerar-icone', {
+      body: { business_id: businessId, fundo: true, instrucoes: instrucoes?.trim() || undefined },
+    })
+    if (error) throw await erroDaFuncao(error)
+  })
+  try {
+    await esperarImagens(supabase, businessId)
+  } catch (e) {
+    throw new Error(`icone:${(e as Error).message.replace(/^icone:/, '')}`)
+  }
 }
 
 /**

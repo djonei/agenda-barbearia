@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { semImagens, type Prospect } from '../src/lib/prospeccao'
+import { falhaDasImagens, imagensEmAndamento, semImagens, type Prospect } from '../src/lib/prospeccao'
 
 const demo = (b: Partial<NonNullable<Prospect['business']>>, status = 'demo_criada') =>
   ({ status, business: { id: 'x', name: 'X', status: 'demo', custom_domain: null, logo_options: ['l1'], icone_url: 'i1', ...b } }) as unknown as Prospect
@@ -11,4 +11,27 @@ test('demo sem ícone: Sem imagens', () => assert.equal(semImagens(demo({ icone_
 test('encerrado ou sem demo: sem selo', () => {
   assert.equal(semImagens(demo({ logo_options: null }, 'perdido')), false)
   assert.equal(semImagens({ status: 'novo', business: null } as unknown as Prospect), false)
+})
+
+const agora = Date.parse('2026-12-17T20:00:00Z')
+const andando = (estado: string, minutos: number) =>
+  ({ ...demo({ logo_options: null, icone_url: null }), imagens_estado: estado, imagens_erro: null, imagens_desde: new Date(agora - minutos * 60_000).toISOString() }) as unknown as Prospect
+
+test('gerando há 2 min: em andamento, sem o selo Sem imagens', () => {
+  const x = andando('logo', 2)
+  assert.equal(imagensEmAndamento(x, agora), true)
+  assert.equal(semImagens(x, agora), false)
+  assert.equal(falhaDasImagens(x, agora), null)
+})
+
+test('etapa parada há 7 min: interrompida e Sem imagens', () => {
+  const x = andando('icones', 7)
+  assert.equal(imagensEmAndamento(x, agora), false)
+  assert.equal(semImagens(x, agora), true)
+  assert.equal(falhaDasImagens(x, agora), 'interrompida')
+})
+
+test('erro gravado pelo servidor aparece como motivo', () => {
+  const x = { ...andando('erro', 1), imagens_erro: 'icone:openai: falhou' } as Prospect
+  assert.equal(falhaDasImagens(x, agora), 'icone:openai: falhou')
 })
