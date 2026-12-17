@@ -8,6 +8,10 @@ description: Cria ou refaz os vídeos curtos da Central de Ajuda do painel do me
 Cada artigo da Central de Ajuda (`src/conteudo/ajuda/<tela>.ts`) pode ter um vídeo curto que mostra **uma** tarefa
 da tela, passo a passo. O artigo mostra o botão **Ver o vídeo** no topo e "Vídeo: <título>" no fim (campo `video:`).
 
+**O que fazer** está em /clientes, nas listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`)
+e "para regravar" (artigos com `video.refazer`). Quem decide se um vídeo entra nessas listas é a skill
+`ajuda-do-painel` (seção "Vídeos"); esta skill grava, posta e tira o vídeo da lista.
+
 ## Regras fixas (decididas pelo Djonei em 15/12/2026)
 
 - **Formato:** vertical 9:16 (1080×1920), pensado para o celular. Uma tarefa por vídeo.
@@ -70,8 +74,12 @@ da tela, passo a passo. O artigo mostra o botão **Ver o vídeo** no topo e "Ví
 1. Mandar o vídeo ao Djonei (`SendUserFile`) e esperar o "ok".
 2. Postar no YouTube Studio pelo Chrome do Djonei (canal @meunegociovip): título = `titulo` do roteiro,
    visibilidade **Não listado**.
-3. Pegar o id do vídeo (o trecho depois de `youtu.be/` ou `v=`) e gravar no artigo:
-   `video: { id: '<id>', titulo: '<titulo>' }` em `src/conteudo/ajuda/<tela>.ts`.
+3. Pegar o id do vídeo (o trecho depois de `youtu.be/` ou `v=`) e gravar no artigo, em `src/conteudo/ajuda/<tela>.ts`:
+   `video: { id, titulo, cobre, conferido }`
+   - `cobre`: os ids das seções do artigo que o vídeo mostra;
+   - `conferido`: a impressão do texto dessas seções (`impressaoDoVideo` em `src/lib/ajuda/videos.ts`; o
+     `tests/ajuda-videos.test.ts` mostra o valor esperado quando falha);
+   - vídeo regravado: tirar o `refazer`. Vídeo da lista "para gravar": tirar a linha de `videos-a-gravar.ts`.
 4. `npm test`, `npx tsc --noEmit` e publicar como de costume (CLAUDE.md).
 
 ## Vídeos existentes (15/12/2026)
@@ -86,5 +94,6 @@ da tela, passo a passo. O artigo mostra o botão **Ver o vídeo** no topo e "Ví
 | relatorios | Relatórios | relatorios.ts |
 | meu-site | Regras de agendamento | meu-site.ts |
 
-Quando a tela de um desses vídeos mudar (botão, campo, ordem), refazer as capturas que mudaram, montar de novo e
-**substituir** o vídeo: postar o novo, trocar o `id` no artigo e apagar o antigo no YouTube (com o "ok" do Djonei).
+Regravar (vídeo com `refazer`): o vídeo antigo segue no ar até o novo subir (decisão do Djonei, 17/12/2026).
+Refazer só as capturas que mudaram, montar de novo, postar o novo, trocar o `id` no artigo e apagar o antigo no
+YouTube com o "ok" do Djonei.
