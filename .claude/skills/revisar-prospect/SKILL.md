@@ -79,7 +79,9 @@ Usar o Claude in Chrome (carregar as ferramentas numa só chamada do ToolSearch)
    - **Logo real** (`referencia`): descrição objetiva em português — formato, texto escrito, tipo de letra, cores,
      símbolo. Sem logo: `"Sem logo: <o que a foto do perfil mostra>; <tons do feed>."`
    - **Cores:** `cor` = a cor principal da marca; `cor_destaque` = a segunda cor, se houver. `tema`: `dark` se a marca
-     é escura (fundo preto/grafite), senão `light`.
+     é escura (fundo preto/grafite), senão `light`. A logo real manda: se ela tem letras brancas ou claras (sobre um
+     círculo ou fundo escuro, ou solta), `tema` = `dark`, mesmo com o feed claro; assim a logo da demo fica igual à do
+     Instagram e o nome não some no site (decisão do Djonei, 17/12/2026, caso Neila Seubert). Letras escuras → `light`.
    - **Símbolo** (`simbolo`): o elemento da logo real, ou um simples do ramo se não houver logo.
    - **WhatsApp** da bio, se for diferente do Google: usar o do Instagram em `whatsapp` e citar o outro em `obs`.
 5. Fechar a aba no fim.

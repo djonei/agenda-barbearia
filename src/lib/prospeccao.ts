@@ -182,8 +182,11 @@ export const esperandoConferencia = (p: Contato) =>
 /** Sem WhatsApp e ainda sem conversa: sai da lista principal de Sua vez e fica em Sua vez → Sem WhatsApp. */
 export const naListaSemWhatsApp = (p: Prospect) => semWhatsApp(p) && (p.status === 'novo' || p.status === 'demo_criada')
 
-/** Pronto para demo que o Djonei deixou para depois: fica só em Sua vez → Ver depois. Gerou a demo, sai sozinho. */
-export const naListaVerDepois = (p: Prospect) => !!p.ver_depois_em && etapaDemo(p) === 'pronto' && !naListaSemWhatsApp(p)
+/**
+ * Cartão de Sua vez que o Djonei deixou para depois (com ou sem demo): fica só em Sua vez → Ver depois.
+ * A marca sai sozinha no banco quando o cartão anda (fase, robô ou conversa: trigger private.limpar_ver_depois).
+ */
+export const naListaVerDepois = (p: Prospect) => !!p.ver_depois_em && grupoDoProspect(p) === 'suavez' && !naListaSemWhatsApp(p)
 
 /** O robô está tocando a conversa: manda a 1ª mensagem (só celular), os acompanhamentos e as respostas. Reunião fica com o Djonei. */
 export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug'> & Contato) {

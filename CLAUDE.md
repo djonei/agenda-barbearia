@@ -129,7 +129,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   Ficha pronta = tem `conferida_em`. Tela (17/12/2026) organizada por "de quem é a vez" (`grupoDoProspect` em
   `src/lib/prospeccao.ts`; no computador, barra lateral): **Sua vez** (Pronto para demo → Gerar demo; Aguardando revisão →
   Liberar para o robô / Refazer logo; Com você; fase que o robô não toca; subfiltros Sem WhatsApp e **Ver depois**:
-  pronto para demo que o Djonei deixou para depois, `prospects.ver_depois_em`, `naListaVerDepois`, sai sozinho ao gerar a demo) · **Com o robô** (`comRobo`) · **Fichas em preparo**
+  qualquer cartão de Sua vez deixado para depois, `prospects.ver_depois_em`, `naListaVerDepois`; a marca sai sozinha quando o
+  cartão anda: fase, robô ou conversa, trigger `private.limpar_ver_depois`). Detalhes do cartão mostram a ficha (`ficha-da-demo.tsx`, só leitura) · **Com o robô** (`comRobo`) · **Fichas em preparo**
   (sem ficha; some quando a fila acaba) · **Encerrados** (Cliente, Perdido, Excluídos) · Todos. Abriram a demo é uma caixa de marcar.
   As fichas são montadas pela skill `revisar-prospect` na tarefa agendada `fichas-da-prospeccao` (dias úteis 14h, 50 por vez,
   pedidos do botão Pedir ficha primeiro).

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { grupoDoProspect, naListaVerDepois, type Prospect } from '../src/lib/prospeccao'
+import { comRobo, grupoDoProspect, naListaVerDepois, type Prospect } from '../src/lib/prospeccao'
 
 const pronto = {
   status: 'novo',
@@ -26,8 +26,15 @@ test('pronto para demo marcado Ver depois: continua em Sua vez, na lista Ver dep
   assert.equal(naListaVerDepois(p({})), false)
 })
 
-test('gerou a demo: sai do Ver depois mesmo com a marca', () => {
+test('demo criada aguardando revisão também pode ficar em Ver depois', () => {
   const x = p({ ver_depois_em: '2026-12-17T19:00:00Z', status: 'demo_criada', demo_slug: 'x', robo_pausado: true })
+  assert.equal(grupoDoProspect(x), 'suavez')
+  assert.equal(naListaVerDepois(x), true)
+})
+
+test('com o robô: não fica em Ver depois mesmo com a marca', () => {
+  const x = p({ ver_depois_em: '2026-12-17T19:00:00Z', status: 'demo_criada', demo_slug: 'x', robo_pausado: false })
+  assert.equal(comRobo(x), true)
   assert.equal(naListaVerDepois(x), false)
 })
 

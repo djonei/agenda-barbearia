@@ -55,13 +55,22 @@ function pedidos(b: Negocio, referencia: string | null, simbolo: string | null, 
     (escuro ? ', plus off-white. The logo will sit on a near-black background.' : ', plus dark graphite. The logo will sit on an off-white background.')
   const base =
     `Logo for a small ${RAMO[b.category] ?? 'beauty business'} in ${b.city || 'Brusque'}, Brazil. ${texto} ${cores} `
+  // Toda letra e traço precisa aparecer no fundo do site: a logo real pode ter sido feita para o fundo oposto
+  // (ex.: nome em branco no Instagram e site claro), e aí o nome some.
+  const contraste = escuro
+    ? ' Every letter and thin line that sits directly on the background must contrast strongly with near-black: none of them black or very dark.'
+    : ' Every letter and thin line that sits directly on the background must contrast strongly with off-white: none of them white or very light.'
   const regras =
+    contraste +
     ' Flat vector style, crisp edges, no shadow, no glow, no 3D, no mockup, no paper texture. At most 3 colors. ' +
     'No other words (no slogan, phone or year). Legible when small on a phone. ' +
     'Horizontal composition centered on the canvas with a small margin. Transparent background: nothing behind the logo.'
   // A descrição da logo real pode citar outras palavras: só o texto acima entra na logo.
   const um = referencia
     ? `Follow the business's current logo closely, keeping its symbol, shapes, colors and layout, redrawn clean. ` +
+      `If letters or lines of it that sit directly on the background would disappear there (white or light ones on the ` +
+      `off-white background, black or dark ones on the near-black one), keep their shape and change only their color to one of the brand colors or ` +
+      `${escuro ? 'off-white' : 'dark graphite'}. ` +
       `Current logo (described in Portuguese; use only the text given above, ignore any other words it mentions): ${referencia}`
     : `A classic emblem with ${simbolo || 'a simple symbol of the trade'} and the name.`
   const dois =

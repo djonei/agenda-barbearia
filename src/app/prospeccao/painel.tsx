@@ -41,6 +41,7 @@ import {
 import RegistroDeVisitas from '@/components/registro-visitas'
 import { MenuAdmin } from '@/components/admin-plataforma'
 import { VirarCliente } from './virar-cliente'
+import { FichaDaDemo, type Ficha } from './ficha-da-demo'
 import { ImagensDaDemo, type TipoImagem } from './imagens-da-demo'
 
 type Filtro = Grupo | 'todos'
@@ -400,6 +401,7 @@ function Cartao({
   const [emCurso, setEmCurso] = useState<TipoImagem | null>(null)
   const etapa = etapaDemo(p)
   const [eventos, setEventos] = useState<Evento[] | null>(null)
+  const [ficha, setFicha] = useState<Ficha | null>(null)
   const [notas, setNotas] = useState(p.notes ?? '')
   const [salvouNotas, setSalvouNotas] = useState(false)
   const [perguntarEnvio, setPerguntarEnvio] = useState(false)
@@ -424,10 +426,18 @@ function Cartao({
     setEventos((data ?? []) as Evento[])
   }
 
+  async function carregarFicha() {
+    const { data } = await supabase.from('prospects').select('demo_ficha').eq('id', p.id).single()
+    setFicha(((data as { demo_ficha: Ficha | null } | null)?.demo_ficha ?? null))
+  }
+
   function alternar() {
     const abrir = !aberto
     setAberto(abrir)
-    if (abrir) carregarEventos()
+    if (abrir) {
+      carregarEventos()
+      carregarFicha()
+    }
   }
 
   async function atualizar(m: Partial<Prospect>) {
@@ -590,14 +600,6 @@ function Cartao({
               {esperandoConferencia(p) ? 'Conferindo WhatsApp' : gerando === 'fila' ? 'Na fila' : gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
             </button>
           )}
-          {etapa === 'pronto' && !p.excluido_em && !semWa && !gerando && (
-            <button
-              onClick={() => atualizar({ ver_depois_em: p.ver_depois_em ? null : new Date().toISOString() })}
-              className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
-            >
-              {p.ver_depois_em ? 'Voltar para Sua vez' : 'Ver depois'}
-            </button>
-          )}
           {etapa === 'revisao' && !p.excluido_em && !semWa && (
             <button
               onClick={() => {
@@ -645,6 +647,14 @@ function Cartao({
               className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60"
             >
               Devolver ao robô
+            </button>
+          )}
+          {grupoDoProspect(p) === 'suavez' && !semWa && !gerando && (
+            <button
+              onClick={() => atualizar({ ver_depois_em: p.ver_depois_em ? null : new Date().toISOString() })}
+              className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
+            >
+              {p.ver_depois_em ? 'Voltar para Sua vez' : 'Ver depois'}
             </button>
           )}
           {tel && (
@@ -813,6 +823,8 @@ function Cartao({
             {p.phone && <span>Telefone: {p.phone}</span>}
             {p.address && <span>{p.address}</span>}
           </div>
+
+          {ficha && <FichaDaDemo ficha={ficha} />}
 
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Histórico</p>
