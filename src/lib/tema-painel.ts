@@ -58,37 +58,44 @@ export function cssTemaAdmin(b: Pick<Business, 'theme' | 'accent_color'>): strin
   return porTema(sel, bloco('light'), bloco('dark')) + brilho
 }
 
+/** Cores do Tailwind trocadas no escuro da plataforma */
+const ESCURO: Record<string, string> = {
+  '--color-white': '#1c1a18',
+  '--color-stone-50': '#201e1c',
+  '--color-stone-100': '#272523',
+  '--color-stone-200': '#34312e',
+  '--color-stone-300': '#45413d',
+  '--color-stone-400': '#7c7570',
+  '--color-stone-500': '#a8a29e',
+  '--color-stone-600': '#c4beb9',
+  '--color-stone-700': '#d6d3d1',
+  '--color-stone-800': '#e7e5e4',
+  '--color-stone-900': '#f5f5f4',
+  '--color-stone-950': '#fafaf9',
+  '--color-red-50': '#3a1c1c', '--color-red-200': '#7f2a2a', '--color-red-700': '#fca5a5', '--color-red-800': '#fecaca',
+  '--color-rose-50': '#3b1a22', '--color-rose-200': '#7a2a3c', '--color-rose-700': '#fda4af', '--color-rose-800': '#fecdd3',
+  '--color-emerald-50': '#11301f', '--color-emerald-700': '#6ee7b7', '--color-emerald-800': '#a7f3d0',
+  '--color-indigo-50': '#1e1f3f', '--color-indigo-700': '#a5b4fc', '--color-indigo-900': '#c7d2fe',
+  '--color-blue-50': '#172340', '--color-blue-900': '#bfdbfe',
+  '--color-amber-50': '#33270f', '--color-amber-200': '#6b4f14', '--color-amber-900': '#fcd34d',
+  '--color-orange-700': '#fdba74',
+}
+const TROCADAS_NO_ESCURO = Object.keys(ESCURO)
+
 /**
  * CSS de Prospecção e Clientes. As telas usam as cores stone/white do Tailwind; no escuro a escala é
  * invertida dentro de .tema-plataforma (e os tons pastel viram tons escuros), sem precisar de variantes dark: em cada classe.
  */
 export function cssTemaPlataforma(): string {
   const claro: Regras = (e) =>
-    `${e}{${vars({ '--pl-fundo': '#f6f4f0', 'color-scheme': 'light' })}}` +
+    // Escolha manual do claro com o aparelho no escuro: as cores trocadas no escuro voltam às do Tailwind (herdadas do :root)
+    `${e}{${vars({ '--pl-fundo': '#f6f4f0', 'color-scheme': 'light', ...Object.fromEntries(TROCADAS_NO_ESCURO.map((k) => [k, 'inherit'])) })}}` +
     `${e} .selo{color:var(--selo-cor);background-color:var(--selo-fundo)}${e} .selo-texto{color:var(--selo-cor)}${e} .selo-fundo{background-color:var(--selo-fundo)}`
   const escuro: Regras = (e) =>
     `${e}{` + vars({
       '--pl-fundo': '#121110',
       'color-scheme': 'dark',
-      '--color-white': '#1c1a18',
-      '--color-stone-50': '#201e1c',
-      '--color-stone-100': '#272523',
-      '--color-stone-200': '#34312e',
-      '--color-stone-300': '#45413d',
-      '--color-stone-400': '#7c7570',
-      '--color-stone-500': '#a8a29e',
-      '--color-stone-600': '#c4beb9',
-      '--color-stone-700': '#d6d3d1',
-      '--color-stone-800': '#e7e5e4',
-      '--color-stone-900': '#f5f5f4',
-      '--color-stone-950': '#fafaf9',
-      '--color-red-50': '#3a1c1c', '--color-red-200': '#7f2a2a', '--color-red-700': '#fca5a5', '--color-red-800': '#fecaca',
-      '--color-rose-50': '#3b1a22', '--color-rose-200': '#7a2a3c', '--color-rose-700': '#fda4af', '--color-rose-800': '#fecdd3',
-      '--color-emerald-50': '#11301f', '--color-emerald-700': '#6ee7b7', '--color-emerald-800': '#a7f3d0',
-      '--color-indigo-50': '#1e1f3f', '--color-indigo-700': '#a5b4fc', '--color-indigo-900': '#c7d2fe',
-      '--color-blue-50': '#172340', '--color-blue-900': '#bfdbfe',
-      '--color-amber-50': '#33270f',
-      '--color-orange-700': '#fdba74',
+      ...ESCURO,
     }) + '}' +
     `${e} .selo{color:color-mix(in srgb,var(--selo-cor) 40%,#fff);background-color:color-mix(in srgb,var(--selo-cor) 30%,#1c1a18)}` +
     `${e} .selo-texto{color:color-mix(in srgb,var(--selo-cor) 40%,#fff)}` +
