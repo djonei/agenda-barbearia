@@ -102,6 +102,7 @@
       <div class="marca">meunegocio<span>.vip</span></div>
       <span class="contador" hidden>Novas conversas do dia: <strong id="novas"></strong></span>
       <span class="contador" hidden>Total de conversas: <strong id="total"></strong></span>
+      <span class="contador" hidden>Interagiram: <strong id="interagiram"></strong></span>
     </div>
     <div class="direita">
       <button id="chave" class="chave" type="button" role="switch" aria-checked="true" hidden><span class="trilho"></span><span id="chave-texto"></span></button>
@@ -188,6 +189,7 @@ async function carregarContadores() {
     const c = await api('/api/contadores')
     $('novas').textContent = c.novas
     $('total').textContent = c.total
+    $('interagiram').textContent = c.interagiram
     for (const e of document.querySelectorAll('.contador')) e.hidden = false
   } catch {
     for (const e of document.querySelectorAll('.contador')) e.hidden = true
