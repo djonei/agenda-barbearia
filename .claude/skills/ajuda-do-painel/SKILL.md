@@ -66,6 +66,20 @@ Depois de mexer no artigo:
    ou uma regra em `EXPRESSOES`. Cuidado com palavras que têm outro sentido (ex.: "marca" também é do verbo marcar).
 4. Rodar `npm test` e conferir que as frases antigas continuam indo para o lugar certo.
 
+## Vídeos
+
+Cada vídeo declara as seções que mostra (`video.cobre`) e a impressão do texto delas quando foi conferido
+(`video.conferido`, calculada por `impressaoDoVideo` em `src/lib/ajuda/videos.ts`). `tests/ajuda-videos.test.ts`
+falha quando o texto de uma seção coberta muda, e a mensagem traz a impressão nova. Decidir **antes de publicar**:
+- **A tela do vídeo mudou de um jeito que aparece na gravação** (botão, campo, passo, resultado novo ou diferente):
+  `refazer: '<o que mudou, em uma frase>'` e `conferido: '<impressão nova>'`. O vídeo continua no ar (decisão do
+  dono, 17/12/2026) e entra na lista "Vídeos da Ajuda para regravar" em /clientes.
+- **Não aparece na gravação** (texto reescrito, regra que o vídeo não mostra): só `conferido`, com o motivo no commit.
+- Mudança que aparece no vídeo mas cai numa seção fora de `cobre` não dispara a trava: ao mexer numa tela que tem
+  vídeo, conferir também pelo título do vídeo e, se for o caso, marcar `refazer` à mão (ou ampliar `cobre`).
+- Vídeo novo subido: trocar `id`, tirar `refazer`, conferir `cobre` e atualizar `conferido`.
+- Na entrega, listar ao Djonei os vídeos afetados e a decisão de cada um.
+
 ## Tela nova no painel
 
 1. Criar o artigo em `src/conteudo/ajuda/` e incluir em `ARTIGOS` na posição do menu.
@@ -75,4 +89,5 @@ Depois de mexer no artigo:
 ## No fim
 
 - `npm test` (busca e trava), `npx tsc --noEmit`, `npx eslint` nos arquivos alterados.
-- Na entrega, listar para o Djonei os artigos e seções criados ou alterados, para ele revisar o texto.
+- Na entrega, listar para o Djonei os artigos e seções criados ou alterados, para ele revisar o texto, e os vídeos
+  afetados com a decisão (refazer ou não).

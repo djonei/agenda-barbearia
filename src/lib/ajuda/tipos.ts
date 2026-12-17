@@ -37,7 +37,22 @@ export interface ArtigoAjuda {
   secoes: SecaoAjuda[]
   perguntas: PerguntaAjuda[]
   /** Vídeo no YouTube (não listado, vertical): código e tema, que aparece no título da seção do vídeo */
-  video?: { id: string; titulo: string }
+  video?: VideoAjuda
+}
+
+/**
+ * Vídeo de um artigo. A trava em tests/ajuda-videos.test.ts compara `conferido` com a impressão do texto das
+ * seções de `cobre`: mudou o texto, a publicação para até alguém decidir se o vídeo precisa ser refeito.
+ */
+export type VideoAjuda = {
+  id: string
+  titulo: string
+  /** Seções do artigo que o vídeo mostra (ids de `secoes`) */
+  cobre: string[]
+  /** Impressão do texto dessas seções quando o vídeo foi conferido pela última vez (impressaoDoVideo) */
+  conferido: string
+  /** Preenchido quando o vídeo precisa ser regravado: o que mudou na tela. Tirar ao subir o vídeo novo */
+  refazer?: string
 }
 
 export const podeVer = (perfis: Perfil[] | undefined, perfil: Perfil | null) =>
