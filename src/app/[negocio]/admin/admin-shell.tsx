@@ -16,7 +16,7 @@ export interface AdminUser {
   avatarUrl: string | null
   /** Acesso de suporte do administrador da plataforma */
   suporte?: boolean
-  /** Esconde Relatórios (recepção) */
+  /** Esconde Relatórios e Histórico (recepção) */
   semRelatorios?: boolean
   /** Visitante sem login no painel de uma demonstração: vê tudo, nada é salvo */
   visitante?: boolean
@@ -39,6 +39,7 @@ const NAV: EntradaNav[] = [
       { href: '/admin/clientes', label: 'Clientes', icon: ClientesIcon },
       { href: '/admin/relatorios', label: 'Relatórios', icon: RelatoriosIcon },
       { href: '/admin/ausencias', label: 'Ausências', icon: AusenciaIcon },
+      { href: '/admin/historico', label: 'Histórico', icon: HistoricoIcon },
     ],
   },
   {
@@ -50,6 +51,9 @@ const NAV: EntradaNav[] = [
   { href: '/admin/configuracoes', label: 'Meu site', icon: SettingsIcon },
 ]
 
+/** Telas que a recepção não vê (faturamento e histórico das configurações) */
+const SEM_RECEPCAO = ['/admin/relatorios', '/admin/historico']
+
 const ehGrupo = (e: EntradaNav): e is Extract<EntradaNav, { grupo: string }> => 'grupo' in e
 
 export default function AdminShell({ me, children }: Props) {
@@ -59,7 +63,7 @@ export default function AdminShell({ me, children }: Props) {
   const business = useBusiness()
   const ajustar = (i: ItemNav): ItemNav => ({ ...i, href: tenantHref(i.href) })
   const nav = NAV.map((e) => (ehGrupo(e)
-    ? { ...e, itens: e.itens.filter((i) => !(me.semRelatorios && i.href === '/admin/relatorios')).map(ajustar) }
+    ? { ...e, itens: e.itens.filter((i) => !(me.semRelatorios && SEM_RECEPCAO.includes(i.href))).map(ajustar) }
     : ajustar(e)
   )).filter((e) => !ehGrupo(e) || e.itens.length > 0)
   // Ajuda fica fora da barra de baixo do celular (lá ela é o "?" do topo)
@@ -424,6 +428,18 @@ function RelatoriosIcon({ active }: { active: boolean }) {
       <rect x="5" y="11" width="3" height="6" rx="1" />
       <rect x="10.5" y="6" width="3" height="11" rx="1" />
       <rect x="16" y="9" width="3" height="8" rx="1" />
+    </svg>
+  )
+}
+
+function HistoricoIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+      stroke={active ? 'var(--color-accent)' : 'var(--color-gray)'}
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <polyline points="3 3 3 8 8 8" />
+      <polyline points="12 7 12 12 15 14" />
     </svg>
   )
 }

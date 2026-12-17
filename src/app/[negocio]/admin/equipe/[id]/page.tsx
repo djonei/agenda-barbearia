@@ -11,6 +11,7 @@ import { DAY_NAMES } from '@/lib/constants'
 import { formatPrice } from '@/lib/slots'
 import type { Barber, BarberSchedule, CatalogoServico, Service } from '@/lib/types'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import { AtalhoHistorico } from '@/components/admin/atalho-historico'
 
 interface Member extends Barber {
   staff: { email: string; role: 'owner' | 'staff'; agenda_access: AcessoAgenda } | null
@@ -93,6 +94,7 @@ export default function ProfissionalPage() {
         {member.staff?.role === 'owner' && <Tag>DONO</Tag>}
         {!member.active && <Tag>INATIVO</Tag>}
         <AtalhoAjuda tela="/admin/equipe" />
+        <AtalhoHistorico profissional={member.id} />
       </div>
 
       <Foto member={member} onChange={(url) => setMember({ ...member, avatar_url: url })} />

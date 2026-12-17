@@ -10,6 +10,7 @@ import { getMembershipFor, type AcessoAgenda } from '@/lib/staff'
 import type { Barber } from '@/lib/types'
 import { AcessosPainel, type Acesso } from './acessos-painel'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import { AtalhoHistorico } from '@/components/admin/atalho-historico'
 
 interface Member extends Barber {
   staff: { email: string; role: 'owner' | 'staff' } | null
@@ -120,6 +121,7 @@ export default function EquipePage() {
             Equipe
           </h1>
           <AtalhoAjuda tela="/admin/equipe" />
+          <AtalhoHistorico area="equipe" />
         </div>
         {isOwner && (
           <button

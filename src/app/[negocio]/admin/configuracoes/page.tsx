@@ -9,6 +9,7 @@ import { useBusiness } from '@/components/business-context'
 import { capasDaCategoria } from '@/lib/business'
 import { getMembershipFor } from '@/lib/staff'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import { AtalhoHistorico } from '@/components/admin/atalho-historico'
 import BrandLogo from '@/components/brand-logo'
 import { ICONE_MINIMO, ICONE_TIPOS, prepararIcone } from '@/lib/icone-app'
 import { converter, descrever, REGRAS, unidadeDoValor, type RegraNumerica } from '@/lib/regras-agendamento'
@@ -39,6 +40,7 @@ export default function MeuSitePage() {
           Meu site
         </h1>
         <AtalhoAjuda tela="/admin/configuracoes" />
+        <AtalhoHistorico area="site" />
       </div>
       {dono === null ? (
         <div className="flex items-center justify-center py-16">
@@ -118,9 +120,12 @@ function RegrasAgendamento() {
 
   return (
     <section className="mb-8">
-      <h2 className="text-2xl mb-1 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
-        Regras de agendamento
-      </h2>
+      <div className="flex items-center gap-2 mb-1">
+        <h2 className="text-2xl tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+          Regras de agendamento
+        </h2>
+        <AtalhoHistorico area="regras" />
+      </div>
       <p className="text-xs mb-3" style={{ color: 'var(--color-gray)' }}>
         Valem para o que o cliente faz pelo site. Pelo painel, a equipe marca e muda a qualquer hora.
       </p>

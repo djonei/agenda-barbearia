@@ -37,6 +37,9 @@ const PALAVRAS_VAZIAS = new Set(
 
 /** Expressões de mais de uma palavra viram uma palavra só antes da busca */
 const EXPRESSOES: Array<[RegExp, string]> = [
+  // "Quem mudou..." é pergunta sobre o histórico das configurações, não sobre como mudar
+  [/\bquem (mudou|alterou|mexeu|trocou|apagou|excluiu|tirou|mudaram|alteraram|mexeram)\b.*/g, 'historico alteracoes quem mudou'],
+  [/\b(alteracoes|mudancas|modificacoes) (feitas|realizadas)\b|\bo que (mudou|foi alterado|alteraram|mudaram)\b/g, 'historico alteracoes'],
   // Antes de "mudar o horário": horário de atendimento é o expediente da pessoa, não um agendamento
   [/\bhorarios? de (atendimento|trabalho|funcionamento|expediente)\b/g, 'horarios atendimento'],
   [/\bnao (veio|vem|apareceu|compareceu|compareceram|vieram)\b/g, 'falta'],

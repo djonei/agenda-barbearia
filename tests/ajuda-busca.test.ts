@@ -26,6 +26,9 @@ test('normaliza acento, maiúscula e pontuação', () => {
 })
 
 test('perguntas do dia a dia levam à seção certa', () => {
+  primeiro('quem mudou o preço do corte', 'historico')
+  primeiro('quem alterou o horário do Bruno', 'historico')
+  primeiro('ver as alterações feitas no painel', 'historico')
   primeiro('como desmarcar um cliente', 'agenda', 'cancelar')
   primeiro('cliente não veio', 'agenda', 'falta')
   primeiro('mudar o horário do cliente', 'agenda', 'remarcar')

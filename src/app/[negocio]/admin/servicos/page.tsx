@@ -7,6 +7,7 @@ import { formatPrice } from '@/lib/slots'
 import type { Barber, CatalogoServico, Service } from '@/lib/types'
 import { useMeuPapel } from '@/components/admin/ausencia'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import { AtalhoHistorico } from '@/components/admin/atalho-historico'
 
 const campo = 'w-full rounded-xl px-4 py-3 text-sm outline-none min-h-[48px]'
 const estiloCampo = { backgroundColor: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
@@ -52,6 +53,7 @@ export default function ServicosPage() {
             Serviços
           </h1>
           <AtalhoAjuda tela="/admin/servicos" />
+          <AtalhoHistorico area="servicos" />
         </div>
         {dono && (
           <button

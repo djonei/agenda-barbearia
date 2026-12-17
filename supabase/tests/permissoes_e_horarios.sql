@@ -479,6 +479,73 @@ begin
     falhas := array_append(falhas, 'assistente: regras mudaram sem o dono');
   end if;
 
+  ---------------------------------------------------------------------------
+  -- Histórico das configurações
+  ---------------------------------------------------------------------------
+  perform set_config('role', 'postgres', true);
+  total := total + 1;
+  select count(*) into v_n from private.historico_config where business_id = v_biz and origem = 'assistente' and area = 'regras';
+  if v_n = 0 then falhas := array_append(falhas, 'histórico: mudança pelo assistente não ficou marcada'); end if;
+
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"dona@teste.invalid","sub":"00000000-0000-0000-0000-0000000000d0"}', true);
+  delete from private.historico_config where business_id = v_biz;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('app.origem', '', true);
+  update public.businesses set janela_dias = 45 where id = v_biz;
+  update public.businesses set janela_dias = 45 where id = v_biz;  -- salvar sem mudar nada
+  update public.catalogo_servicos set price = 55 where id = (select catalogo_id from public.services where id = s_beto);
+  insert into public.comissoes (barber_id, percentual) values (v_ana, 30)
+    on conflict (barber_id) do update set percentual = excluded.percentual;
+  update public.barber_schedules set morning_start = '08:30' where barber_id = v_beto and day_of_week = 2;
+  perform set_config('role', 'postgres', true);
+
+  total := total + 1;
+  select count(*) into v_n from private.historico_config
+    where business_id = v_biz and area = 'regras' and quem_nome = 'Ana' and (antes ->> 'janela_dias') = '21' and (depois ->> 'janela_dias') = '45';
+  if v_n <> 1 then falhas := array_append(falhas, ('histórico: regra alterada pela dona registrou ' || v_n || ' vez(es)')); end if;
+  total := total + 1;
+  select count(*) into v_n from private.historico_config where business_id = v_biz and tabela = 'services';
+  if v_n <> 0 then falhas := array_append(falhas, 'histórico: cascata do catálogo para os serviços foi registrada'); end if;
+  total := total + 1;
+  select count(*) into v_n from private.historico_config where business_id = v_biz and tabela = 'catalogo_servicos';
+  if v_n <> 1 then falhas := array_append(falhas, ('histórico: preço do catálogo registrou ' || v_n || ' vez(es)')); end if;
+
+  total := total + 1;
+  select jsonb_array_length(public.historico_config(v_biz, v_hoje, v_hoje)) into v_n;
+  if v_n < 4 then falhas := array_append(falhas, ('histórico: dona vê só ' || v_n || ' mudanças')); end if;
+
+  -- Beto vê só o que diz respeito a ele (o horário dele), não regras nem a comissão da Ana
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"beto@teste.invalid","sub":"00000000-0000-0000-0000-0000000000b0"}', true);
+  total := total + 1;
+  v_json := public.historico_config(v_biz, v_hoje, v_hoje);
+  if jsonb_array_length(v_json) <> 1 or v_json -> 0 ->> 'area' <> 'horarios' then
+    falhas := array_append(falhas, ('histórico: profissional vê ' || jsonb_array_length(v_json) || ' mudanças em vez de só a dele'));
+  end if;
+
+  -- Recepção não vê o histórico
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"recepcao@teste.invalid","sub":"00000000-0000-0000-0000-0000000000c0"}', true);
+  total := total + 1;
+  begin
+    perform public.historico_config(v_biz, v_hoje, v_hoje);
+    falhas := array_append(falhas, 'histórico: recepção leu o histórico');
+  exception when others then null;
+  end;
+
+  -- Suporte editando o painel do cliente fica registrado; as páginas da plataforma (funções admin_*) não
+  perform set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'email', 'suporte@teste.invalid',
+    'sub', (select user_id from private.platform_admins limit 1))::text, true);
+  perform set_config('role', 'authenticated', true);
+  update public.businesses set janela_dias = 50 where id = v_biz;
+  perform public.admin_salvar_logos(v_biz, array['https://teste.invalid/logo.png']);
+  perform set_config('role', 'postgres', true);
+  total := total + 1;
+  select count(*) into v_n from private.historico_config
+    where business_id = v_biz and (depois ->> 'janela_dias') = '50' and quem_nome = 'Suporte meunegocio.vip';
+  if v_n <> 1 then falhas := array_append(falhas, 'histórico: mudança do suporte no painel não foi registrada'); end if;
+  total := total + 1;
+  select count(*) into v_n from private.historico_config where business_id = v_biz and depois ? 'logo_url';
+  if v_n <> 0 then falhas := array_append(falhas, 'histórico: página da plataforma (admin_salvar_logos) foi registrada'); end if;
+
   perform set_config('role', 'postgres', true);
   raise exception 'RESULTADO: % de % testes passaram.%', total - coalesce(array_length(falhas, 1), 0), total,
     case when array_length(falhas, 1) is null then '' else ' FALHAS: ' || array_to_string(falhas, ' | ') end;

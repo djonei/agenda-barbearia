@@ -17,6 +17,7 @@ const RAIZ = join(__dirname, '..')
 /** Chamadas que só leem (não são configuração) */
 const SO_LEITURA = new Set([
   'rpc:agenda_da_equipe', 'rpc:get_busy_ranges', 'rpc:clientes_do_negocio', 'rpc:historico_cliente', 'rpc:relatorio_negocio',
+  'rpc:historico_config',
   'rpc:ajuda_ia_executar', // o próprio assistente
 ])
 

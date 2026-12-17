@@ -7,6 +7,7 @@ import { formatDate, nowInSaoPaulo } from '@/lib/slots'
 import type { Barber, BlockedSlot } from '@/lib/types'
 import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
+import { AtalhoHistorico } from '@/components/admin/atalho-historico'
 
 type MergedGroup = {
   ids: string[]
@@ -209,6 +210,7 @@ export default function AusenciasPage() {
             Ausências
           </h1>
           <AtalhoAjuda tela="/admin/ausencias" />
+          <AtalhoHistorico area="ausencias" />
         </div>
         {visiveis.length > 0 && (
           <button

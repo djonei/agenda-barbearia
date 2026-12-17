@@ -135,6 +135,16 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   `verificar-dominio` (RDAP do Registro.br; adiciona domínio e www no projeto `agenda-barbearia` da Vercel com o segredo
   `VERCEL_TOKEN`, escopo só desse projeto; confere o DNS pelo dns.google). Tudo certo → `admin_ativar_dominio` move para
   `custom_domain`. "Ver o passo a passo" abre o modal com as entradas para a zona DNS do Registro.br.
+- Histórico das configurações (17/12/2026, painel → Gerencial → Histórico, `/admin/historico`): trigger
+  `private.registrar_historico` em businesses (só update), catalogo_servicos, services, barber_schedules, barbers,
+  business_staff, comissoes e blocked_slots grava em `private.historico_config` só os campos de `private.historico_campos`
+  que mudaram (antes/depois), agrupados pela transação (`grupo`). Não registra: sem login, mudança feita por outro trigger
+  (`pg_trigger_depth() > 1`) e as páginas /prospeccao e /clientes (funções `admin_*` marcam `app.origem = 'plataforma'`;
+  função `admin_*` nova que grava precisa da mesma marca). O suporte no painel do cliente é registrado ("Suporte meunegocio.vip");
+  o assistente marca `app.origem = 'assistente'` em `ajuda_ia_tomar_proposta`. Leitura: `historico_config(negócio, de, até)`:
+  dono tudo, profissional só `barber_id` dele, recepção não. Guarda 24 meses (pg_cron `limpar-historico-config`).
+  Textos e agrupamento: `src/lib/historico.ts`; relógio nas telas: `AtalhoHistorico`. Coluna nova numa dessas tabelas
+  só entra no histórico se for incluída em `historico_campos` (e o rótulo em `CAMPOS`).
 
 ## Decisões do dono (15/12/2026)
 - Recepção não vê faturamento/relatórios; profissional vê o próprio faturamento e a própria comissão.

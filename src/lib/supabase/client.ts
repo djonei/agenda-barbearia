@@ -10,7 +10,7 @@ export function definirSomenteLeitura(v: boolean) {
 }
 
 /** Funções do banco que só leem (chamadas por POST, como toda função) */
-const RPC_DE_LEITURA = /\/rest\/v1\/rpc\/(clientes_do_negocio|historico_cliente|relatorio_negocio|get_busy_ranges|agenda_da_equipe|my_staff_memberships|painel_visitante)\b/
+const RPC_DE_LEITURA = /\/rest\/v1\/rpc\/(clientes_do_negocio|historico_cliente|historico_config|relatorio_negocio|get_busy_ranges|agenda_da_equipe|my_staff_memberships|painel_visitante)\b/
 
 const fetchDoPainel: typeof fetch = (input, init) => {
   if (somenteLeitura) {
