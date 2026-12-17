@@ -134,20 +134,29 @@ export function AvisosPush({ businessId }: { businessId: string }) {
 
   if (estado === 'carregando' || estado === 'sem-suporte') return null
 
-  const caixa = 'mb-4 rounded-xl px-4 py-3 text-sm flex flex-wrap items-center gap-x-3 gap-y-2'
+  const caixa = 'basis-full rounded-xl px-4 py-3 text-sm flex flex-wrap items-center gap-x-3 gap-y-2'
   const estilo = { backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
   const botao = 'rounded-lg px-3 py-1.5 text-xs font-semibold'
 
   if (estado === 'ativo') {
     return (
-      <div className="mb-3">
-        <div className="text-xs flex items-center gap-2 flex-wrap" style={{ color: 'var(--color-gray)' }}>
-          <SinoIcone /> Avisos ligados neste aparelho.
-          <button onClick={() => setConfigurando((c) => !c)} className="underline">Configurar</button>
-          <button onClick={desativar} disabled={ocupado} className="underline">Desligar</button>
+      <>
+        <div className="ml-1 text-xs flex items-start gap-2" style={{ color: 'var(--color-gray)' }}>
+          <span className="mt-0.5"><SinoIcone /></span>
+          <div>
+            <p>Avisos ligados neste aparelho.</p>
+            <p className="flex gap-3 mt-0.5">
+              <button onClick={() => setConfigurando((c) => !c)} className="underline">Configurar</button>
+              <button onClick={desativar} disabled={ocupado} className="underline">Desligar</button>
+            </p>
+          </div>
         </div>
-        {configurando && <ConfigurarAvisos businessId={businessId} onFechar={() => setConfigurando(false)} />}
-      </div>
+        {configurando && (
+          <div className="basis-full">
+            <ConfigurarAvisos businessId={businessId} onFechar={() => setConfigurando(false)} />
+          </div>
+        )}
+      </>
     )
   }
 
@@ -155,7 +164,7 @@ export function AvisosPush({ businessId }: { businessId: string }) {
     return (
       <button
         onClick={() => setDispensado(false)}
-        className="mb-3 text-xs flex items-center gap-2"
+        className="ml-1 text-xs flex items-center gap-2"
         style={{ color: 'var(--color-gray)' }}
       >
         <SinoIcone /> Receber avisos no celular
