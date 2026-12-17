@@ -72,6 +72,12 @@ export interface Prospect {
   robo_pausado: boolean
   /** Conversa do WhatsApp com o negócio ('sem_whatsapp' = número sem WhatsApp); nulo = nenhuma mensagem ainda. */
   whatsapp_jid: string | null
+  /** Conferência do robô no próprio WhatsApp: tem / nao_tem / sem_numero; nulo = falta conferir. */
+  whatsapp_conferido: 'tem' | 'nao_tem' | 'sem_numero' | null
+  /** Número (só dígitos) que tem WhatsApp: o da ficha ou o do Google. */
+  whatsapp_numero: string | null
+  /** WhatsApp anotado na ficha (Instagram), quando há. */
+  whatsapp_ficha: string | null
   /** Quando a ficha da demo foi conferida (Instagram); nulo = sem ficha pronta. */
   ficha_pronta: string | null
   /** Pedido de ficha na fila da skill revisar-prospect; nulo = sem pedido. */
@@ -109,7 +115,7 @@ export function mensagemDeLinks(p: Pick<Prospect, 'demo_slug' | 'contato_nome' |
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, whatsapp_jid, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain)'
 
 /**
  * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando
@@ -141,16 +147,49 @@ export function etapaDemo(
   return null
 }
 
-/** O robô conferiu o número e ele não tem WhatsApp: o cartão mostra o selo e o botão de ligar no lugar do WhatsApp. */
-export const semWhatsApp = (p: Pick<Prospect, 'whatsapp_jid'>) => p.whatsapp_jid === 'sem_whatsapp'
+type Contato = Pick<Prospect, 'whatsapp_jid' | 'whatsapp_conferido' | 'whatsapp_numero' | 'whatsapp_ficha' | 'phone'>
+
+const temConversa = (p: Pick<Prospect, 'whatsapp_jid'>) => !!p.whatsapp_jid && p.whatsapp_jid !== 'sem_whatsapp'
+
+/**
+ * O robô conferiu no WhatsApp e nenhum número do negócio tem conta (ou não há número): o cartão mostra o selo,
+ * o botão de ligar no lugar do WhatsApp, e Gerar demo e Liberar para o robô somem.
+ */
+export const semWhatsApp = (p: Pick<Prospect, 'whatsapp_jid' | 'whatsapp_conferido'>) =>
+  p.whatsapp_jid === 'sem_whatsapp' ||
+  (!temConversa(p) && (p.whatsapp_conferido === 'nao_tem' || p.whatsapp_conferido === 'sem_numero'))
 
 export const SELO_SEM_WHATSAPP = { label: 'Sem WhatsApp', cor: '#be123c', fundo: '#ffe4e6' }
+export const SELO_SEM_TELEFONE = { label: 'Sem telefone', cor: '#be123c', fundo: '#ffe4e6' }
+export const seloSemWhatsApp = (p: Pick<Prospect, 'whatsapp_conferido'>) =>
+  p.whatsapp_conferido === 'sem_numero' ? SELO_SEM_TELEFONE : SELO_SEM_WHATSAPP
+
+/** Número que aparece no cartão: o que tem WhatsApp; sem conferência, o da ficha; sem WhatsApp, o do Google (para ligar). */
+export function numeroDoCartao(p: Contato) {
+  if (semWhatsApp(p)) return p.phone ?? p.whatsapp_ficha
+  return p.whatsapp_numero ?? p.whatsapp_ficha ?? p.phone
+}
+
+/**
+ * Ainda não conferido e sem celular conhecido (só fixo): espera a conferência do robô antes de gastar imagens
+ * numa demo. Com celular, segue: quase sempre tem WhatsApp, e o robô confere antes da 1ª mensagem.
+ */
+export const esperandoConferencia = (p: Contato) =>
+  p.whatsapp_conferido == null && !telefone(p.whatsapp_ficha ?? p.phone)?.celular
+
+/** Sem WhatsApp e ainda sem conversa: sai da lista principal de Sua vez e fica em Sua vez → Sem WhatsApp. */
+export const naListaSemWhatsApp = (p: Prospect) => semWhatsApp(p) && (p.status === 'novo' || p.status === 'demo_criada')
 
 /** O robô está tocando a conversa: manda a 1ª mensagem (só celular), os acompanhamentos e as respostas. Reunião fica com o Djonei. */
-export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug' | 'whatsapp_jid' | 'phone'>) {
+export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug'> & Contato) {
   if (p.robo_pausado || !EM_ANDAMENTO.includes(p.status) || p.status === 'reuniao') return false
-  const conversa = !!p.whatsapp_jid && p.whatsapp_jid !== 'sem_whatsapp'
-  if (p.status === 'demo_criada') return !!p.demo_slug && (conversa || (!p.whatsapp_jid && !!telefone(p.phone)?.celular))
+  const conversa = temConversa(p)
+  if (p.status === 'demo_criada') {
+    if (!p.demo_slug) return false
+    if (conversa) return true
+    // 1ª mensagem: o robô escreve só para número conferido (celular ou fixo); sem conferência, para celular
+    return !p.whatsapp_jid && (p.whatsapp_conferido === 'tem' || (p.whatsapp_conferido == null && !!telefone(p.whatsapp_ficha ?? p.phone)?.celular))
+  }
   return conversa
 }
 

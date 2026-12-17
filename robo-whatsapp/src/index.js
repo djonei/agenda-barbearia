@@ -17,6 +17,7 @@ import * as banco from './db.js'
 import { decidir, TAREFA_RESPOSTA, tarefaAcompanhamento, tarefaRetomada } from './cerebro.js'
 import { mensagemIndicado, primeiraMensagem } from './mensagens.js'
 import { pedidoDeEndereco } from './pedidos.js'
+import { foneBrasil, numerosDeContato, prioridadeDaConferencia } from './contato.js'
 import { esperar, hoje, horarioComercial, horarioDeResposta, log, somarDias } from './tempo.js'
 import { abrirJanela, iniciarPainel, notificar } from './painel.js'
 
@@ -362,11 +363,6 @@ const FASES_EM_CONVERSA = ['respondeu', 'negociando']
 const RETOMADA_DIAS = [2, 5, 3]
 
 /** Só dígitos, sem o 55 do Brasil: DDD + número. */
-function foneBrasil(texto) {
-  let d = String(texto ?? '').replace(/\D/g, '')
-  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2)
-  return d.length === 10 || d.length === 11 ? d : null
-}
 
 /** Quem respondeu não é o responsável e passou o contato de quem é: o negócio passa a ser desse contato. */
 async function trocarContato(antes, novo) {
@@ -507,19 +503,17 @@ async function primeiraDoDia() {
   }
   const lista = await banco.prospects({ fresco: true })
   const candidatos = lista
+    // Só número conferido: o WhatsApp da ficha ou o telefone do Google, celular ou fixo
     .filter((p) => p.status === 'demo_criada' && p.demo_slug && !p.whatsapp_jid && !p.robo_pausado)
-    .filter((p) => {
-      const d = banco.digitos(p.phone)
-      return d.length === 11 && d[2] === '9' // só celular
-    })
+    .filter((p) => p.whatsapp_conferido === 'tem' && p.whatsapp_numero)
     .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (b.reviews ?? 0) - (a.reviews ?? 0))
   const p = candidatos[0]
   if (!p) return
 
-  const numero = `55${banco.digitos(p.phone)}`
+  const numero = `55${p.whatsapp_numero}`
   const [existe] = await sock.onWhatsApp(numero)
   if (!existe?.exists) {
-    await banco.atualizar(p.id, { whatsapp_jid: 'sem_whatsapp', notes: banco.anotar(p, 'número sem WhatsApp') })
+    await banco.atualizar(p.id, { whatsapp_jid: 'sem_whatsapp', whatsapp_conferido: 'nao_tem', notes: banco.anotar(p, 'número sem WhatsApp') })
     log(`${p.name}: número sem WhatsApp, pulei.`)
     return
   }
@@ -537,6 +531,50 @@ async function primeiraDoDia() {
   const [min, max] = config.intervaloPrimeiraMin
   proximaPrimeira = Date.now() + (min + Math.random() * (max - min)) * 60_000
   log(`${p.name}: primeira mensagem enviada.`)
+}
+
+// ---------- Conferência dos números ----------
+
+/**
+ * Pergunta ao WhatsApp, sem mandar mensagem, se o número do negócio tem conta: primeiro o da ficha, depois o do Google.
+ * Roda com o robô conectado, mesmo desligado na janela (não fala com ninguém), um negócio a cada poucos segundos.
+ */
+let conferindo = false
+async function conferirNumeros() {
+  if (conferindo || !sock || !conectado) return
+  conferindo = true
+  let feitos = 0
+  try {
+    const fila = (await banco.aConferir()).sort(
+      (a, b) =>
+        prioridadeDaConferencia(a) - prioridadeDaConferencia(b) ||
+        (Number(b.rating) || 0) * (b.reviews ?? 0) - (Number(a.rating) || 0) * (a.reviews ?? 0)
+    )
+    for (const p of fila) {
+      if (!sock || !conectado) break
+      const numeros = numerosDeContato(p)
+      let achado = null
+      for (const n of numeros) {
+        const [existe] = await sock.onWhatsApp(`55${n}`)
+        if (existe?.exists) {
+          achado = n
+          break
+        }
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+      await banco.gravarConferencia(p.id, !numeros.length ? 'sem_numero' : achado ? 'tem' : 'nao_tem', achado)
+      feitos++
+      await new Promise((r) => setTimeout(r, 2500 + Math.random() * 2000))
+    }
+  } catch (e) {
+    log('Erro ao conferir números:', e.message)
+  } finally {
+    conferindo = false
+    if (feitos) {
+      log(`Conferi ${feitos} ${feitos === 1 ? 'número' : 'números'} no WhatsApp.`)
+      banco.mudancas.emit('mudou')
+    }
+  }
 }
 
 // ---------- Conexão ----------
@@ -574,6 +612,7 @@ async function conectar() {
       qrAtual = null
       notificar()
       log(`Conectado ao WhatsApp ${meuJid.split('@')[0]}. Modo ${config.modo.toUpperCase()}.`)
+      setTimeout(conferirNumeros, 5000)
     }
     if (connection === 'close') {
       conectado = false
@@ -639,6 +678,7 @@ if (!ligado) log('O robô está desligado na janela: não envia nada até ser li
 abrirJanela()
 await conectar()
 setInterval(ciclo, 10_000)
+setInterval(conferirNumeros, 60_000)
 
 // Baixa os ajustes das regras (docs/prospeccao-whatsapp.md) sem precisar de git pull manual.
 // As regras valem na hora; mudança no código do robô só vale depois de religar.

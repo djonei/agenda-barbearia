@@ -7,8 +7,11 @@ import { gerarDemo, naFila, refazerIcones, refazerLogo } from '@/lib/demo-prospe
 import {
   ENCERRADAS,
   ETAPAS,
-  SELO_SEM_WHATSAPP,
+  seloSemWhatsApp,
   semWhatsApp,
+  naListaSemWhatsApp,
+  numeroDoCartao,
+  esperandoConferencia,
   etapaDemo,
   FASE,
   FASES,
@@ -40,7 +43,7 @@ import { VirarCliente } from './virar-cliente'
 import { ImagensDaDemo, type TipoImagem } from './imagens-da-demo'
 
 type Filtro = Grupo | 'todos'
-type Sub = 'cliente' | 'perdido' | 'excluidos'
+type Sub = 'cliente' | 'perdido' | 'excluidos' | 'sem_whatsapp'
 
 /** Filtros que ficam no endereço da página (?filtro=encerrados&sub=perdido&ramo=barbearia&abriram=1), para o F5 não perdê-los. */
 export interface FiltrosDaUrl {
@@ -52,7 +55,7 @@ export interface FiltrosDaUrl {
 
 const FILTROS: Filtro[] = ['suavez', 'robo', 'preparo', 'encerrados', 'todos']
 const ehFiltro = (v?: string): v is Filtro => !!v && (FILTROS as string[]).includes(v)
-const ehSub = (v?: string): v is Sub => v === 'cliente' || v === 'perdido' || v === 'excluidos'
+const ehSub = (v?: string): v is Sub => v === 'cliente' || v === 'perdido' || v === 'excluidos' || v === 'sem_whatsapp'
 
 interface Evento {
   id: string
@@ -87,7 +90,7 @@ export default function Painel({
   const ativos = useMemo(() => lista.filter((p) => !p.excluido_em), [lista])
   const excluidos = lista.length - ativos.length
   const [grupo, setGrupo] = useState<Filtro>(ehFiltro(url.filtro) ? url.filtro : 'suavez')
-  // Dentro de Encerrados: Cliente, Perdido ou Excluídos
+  // Dentro de Encerrados: Cliente, Perdido ou Excluídos; dentro de Sua vez: Sem WhatsApp
   const [sub, setSub] = useState<Sub | ''>(ehSub(url.sub) ? url.sub : '')
   // Abriram a demo: vale para qualquer grupo
   const [abriram, setAbriram] = useState(url.abriram === '1')
@@ -133,10 +136,11 @@ export default function Painel({
     const c: Record<Grupo, number> = { suavez: 0, robo: 0, preparo: 0, encerrados: 0 }
     ativos.forEach((p) => {
       const g = grupoDoProspect(p)
-      if (g) c[g]++
+      if (g && !(g === 'suavez' && naListaSemWhatsApp(p))) c[g]++
     })
     return c
   }, [ativos])
+  const nSemWhatsApp = useMemo(() => ativos.filter((p) => grupoDoProspect(p) === 'suavez' && naListaSemWhatsApp(p)).length, [ativos])
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
   const nAbriram = ativos.filter((p) => visitasDe(p)).length
   const fechado = ativos.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
@@ -159,6 +163,8 @@ export default function Painel({
         if (p.excluido_em) return false
         if (grupo === 'todos') return true
         if (grupoDoProspect(p) !== grupo) return false
+        // Sua vez: sem WhatsApp fica só em Sua vez → Sem WhatsApp
+        if (grupo === 'suavez') return sub === 'sem_whatsapp' ? naListaSemWhatsApp(p) : !naListaSemWhatsApp(p)
         return grupo !== 'encerrados' || !sub || p.status === sub
       })
       .sort((a, b) => {
@@ -208,11 +214,15 @@ export default function Painel({
     { id: 'encerrados', label: 'Encerrados', dica: 'Cliente, perdido e excluídos', n: porGrupo.encerrados },
     { id: 'todos', label: 'Todos', dica: 'Todos os negócios, menos os excluídos', n: ativos.length },
   ].filter((i) => i.id !== 'preparo' || i.n > 0 || grupo === 'preparo') as { id: Filtro; label: string; dica: string; n: number }[]
-  const subs: { id: Sub; label: string; n: number }[] = [
-    { id: 'cliente', label: 'Cliente', n: contagem.cliente },
-    { id: 'perdido', label: 'Perdido', n: contagem.perdido },
-    { id: 'excluidos', label: 'Excluídos', n: excluidos },
-  ]
+  const subs: { id: Sub; label: string; n: number }[] =
+    grupo === 'suavez'
+      ? [{ id: 'sem_whatsapp', label: 'Sem WhatsApp', n: nSemWhatsApp }]
+      : [
+          { id: 'cliente', label: 'Cliente', n: contagem.cliente },
+          { id: 'perdido', label: 'Perdido', n: contagem.perdido },
+          { id: 'excluidos', label: 'Excluídos', n: excluidos },
+        ]
+  const temSubs = grupo === 'encerrados' || (grupo === 'suavez' && (nSemWhatsApp > 0 || sub === 'sem_whatsapp'))
   const destaque = (id: Filtro, n: number) => id === 'suavez' && n > 0
 
   function escolher(id: Filtro) {
@@ -287,7 +297,7 @@ export default function Painel({
                 )
               })}
             </div>
-            {grupo === 'encerrados' && <div className="mt-2">{subFiltros}</div>}
+            {temSubs && <div className="mt-2">{subFiltros}</div>}
             <div className="mt-3">{campos}</div>
           </div>
         </div>
@@ -316,7 +326,7 @@ export default function Painel({
                     </span>
                     <span className="mt-0.5 block text-xs text-stone-500">{i.dica}</span>
                   </button>
-                  {ativo && i.id === 'encerrados' && <div className="mt-2 mb-1 pl-3">{subFiltros}</div>}
+                  {ativo && temSubs && <div className="mt-2 mb-1 pl-3">{subFiltros}</div>}
                 </div>
               )
             })}
@@ -388,7 +398,8 @@ function Cartao({
   const [virando, setVirando] = useState(false)
 
   const fase = FASE[p.status]
-  const tel = telefone(p.phone)
+  const tel = telefone(numeroDoCartao(p))
+  const semWa = semWhatsApp(p)
   const plano = planoDoProspect(p)
   const retorno = p.next_action_at && !ENCERRADAS.includes(p.status) ? quandoRetorno(p.next_action_at, hoje) : null
   const contato = haQuanto(p.contacted_at)
@@ -419,6 +430,7 @@ function Cartao({
     if (m === 'sem_chave') return 'Falta a chave da OpenAI no Supabase.'
     if (m.includes('endereco_em_uso')) return 'Já existe um site com o endereço desta ficha.'
     if (m.includes('ficha_incompleta')) return 'A ficha deste negócio ainda não foi conferida.'
+    if (m.includes('sem_whatsapp')) return 'O robô conferiu e este negócio não tem WhatsApp.'
     return m
   }
 
@@ -478,9 +490,9 @@ function Cartao({
               {p.rating != null && <> · ★ {p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} ({p.reviews ?? 0})</>}
               {p.website_kind === 'so_rede_social' ? ' · só rede social' : p.website_kind === 'sem_site' ? ' · sem site' : ''}
             </p>
-            {(etapa || semWhatsApp(p)) && (
+            {(etapa || semWa) && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {[etapa && ETAPAS[etapa], semWhatsApp(p) && SELO_SEM_WHATSAPP]
+                {[etapa && ETAPAS[etapa], semWa && seloSemWhatsApp(p)]
                   .filter((x) => !!x)
                   .map((x) => (
                     <span
@@ -559,16 +571,17 @@ function Cartao({
               Pedir ficha
             </button>
           )}
-          {etapa === 'pronto' && !p.excluido_em && (
+          {etapa === 'pronto' && !p.excluido_em && !semWa && (
             <button
               onClick={criarDemo}
-              disabled={!!gerando}
+              disabled={!!gerando || esperandoConferencia(p)}
+              title={esperandoConferencia(p) ? 'Só telefone fixo: o robô confere se ele tem WhatsApp antes de gerar a demo' : undefined}
               className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
             >
-              {gerando === 'fila' ? 'Na fila' : gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
+              {esperandoConferencia(p) ? 'Conferindo WhatsApp' : gerando === 'fila' ? 'Na fila' : gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
             </button>
           )}
-          {etapa === 'revisao' && !p.excluido_em && (
+          {etapa === 'revisao' && !p.excluido_em && !semWa && (
             <button
               onClick={() => {
                 if (window.confirm('O robô vai mandar a primeira mensagem para este negócio. Liberar?')) {
@@ -619,7 +632,7 @@ function Cartao({
           )}
           {tel && (
             <Telefone
-              tel={semWhatsApp(p) ? { ...tel, celular: false } : tel}
+              tel={semWa ? { ...tel, celular: false } : tel}
               mensagem={mensagemInicial(p)}
               aoAbrirWhatsApp={() => (p.status === 'novo' || p.status === 'demo_criada') && setPerguntarEnvio(true)}
             />

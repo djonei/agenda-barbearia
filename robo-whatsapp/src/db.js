@@ -9,7 +9,7 @@ export const mudancas = new EventEmitter()
 export const db = createClient(config.supabaseUrl, config.supabaseKey, { auth: { persistSession: false } })
 
 const COLUNAS =
-  'id, name, category, rating, reviews, phone, address, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, is_test, robo_pausado, porta_aberta, whatsapp_jid, followups, contato_nome, indicacao_pendente, business:businesses(id, name, demo_expires_at)'
+  'id, name, category, rating, reviews, phone, address, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, is_test, robo_pausado, porta_aberta, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, followups, contato_nome, indicacao_pendente, business:businesses(id, name, demo_expires_at)'
 
 function falhou(error, onde) {
   if (error) throw new Error(`${onde}: ${error.message}`)
@@ -51,7 +51,34 @@ export async function prospectPorContato(jid, numero) {
   const n = digitos(numero)
   // Celulares antigos às vezes chegam sem o 9 extra: compara DDD + últimos 8 dígitos
   const chave = (d) => (d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : null)
-  return lista.find((p) => chave(digitos(p.phone)) && chave(digitos(p.phone)) === chave(n)) ?? null
+  const alvo = chave(n)
+  if (!alvo) return null
+  // Pelo telefone do Google ou pelo número conferido (o WhatsApp da ficha, quando é outro)
+  return lista.find((p) => [p.whatsapp_numero, p.phone].some((f) => chave(digitos(f)) === alvo)) ?? null
+}
+
+/**
+ * Prospects que faltam conferir no WhatsApp (todos os modos: a conferência não manda mensagem).
+ * Excluídos ficam de fora.
+ */
+export async function aConferir() {
+  const { data, error } = await db
+    .from('prospects')
+    .select('id, name, status, phone, rating, reviews, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em')
+    .is('excluido_em', null)
+    .is('whatsapp_conferido', null)
+  falhou(error, 'listar números a conferir')
+  return data
+}
+
+/** Grava o resultado da conferência (sem avisar a janela: não muda conversa nenhuma). */
+export async function gravarConferencia(id, resultado, numero) {
+  const { error } = await db
+    .from('prospects')
+    .update({ whatsapp_conferido: resultado, whatsapp_numero: numero ?? null, whatsapp_conferido_em: new Date().toISOString() })
+    .eq('id', id)
+  falhou(error, 'gravar conferência do WhatsApp')
+  cache.em = 0
 }
 
 export async function atualizar(id, campos) {

@@ -136,6 +136,11 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   (`candidatosDeDominio` + `/api/dominio`, 3 livres → `admin_salvar_dominios`; Refazer logo completa se faltar) → Edge Function `gerar-logo`
   (`gpt-image-2.6-flare`, o único com fundo transparente; 2 opções) → a página corta as sobras e grava em
   `logos/<id>/logo-*.png` (`admin_salvar_logos`, usa a 1ª) → ícone (`gerar-icone`). Código: `src/lib/demo-prospect.ts`.
+- WhatsApp conferido (17/12/2026): o robô pergunta ao próprio WhatsApp (`onWhatsApp`, sem mandar nada) se o negócio tem
+  conta: primeiro `demo_ficha->>'whatsapp'` (Instagram), depois `phone` (fixo também). Grava `prospects.whatsapp_conferido`
+  (tem / nao_tem / sem_numero) e `whatsapp_numero`, para onde a 1ª mensagem vai; mudar telefone ou WhatsApp da ficha volta a nulo
+  (trigger `private.reconferir_whatsapp`). Sem WhatsApp: selo, sai da lista principal para Sua vez → Sem WhatsApp, sem Gerar demo
+  (`admin_criar_demo` recusa com `sem_whatsapp`) nem Liberar; só fixo sem conferência: "Conferindo WhatsApp". Código: `robo-whatsapp/src/contato.js`.
 - Painel das demos aberto para ver (16/12/2026): sem login, `/<slug>/admin` de negócio `demo` no prazo abre com a visão do
   dono (`painel_visitante` / `private.visitante_da_demo`; políticas `*_demo_visitante` só para `anon`; `proxy.ts` deixa passar).
   O app recusa as gravações no próprio `createClient` (`definirSomenteLeitura`, aviso rápido no painel); sem assistente nem avisos push.

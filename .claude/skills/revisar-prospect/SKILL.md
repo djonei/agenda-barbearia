@@ -35,9 +35,13 @@ select id, name, category, google_place_id, phone, address, website, website_kin
 from public.prospects
 where excluido_em is null and status = 'novo' and demo_slug is null
   and demo_ficha->>'conferida_em' is null and website_kind is distinct from 'concorrente'
-order by ficha_pedida_em nulls last, coalesce(reviews, 0) * coalesce(rating, 0) desc
+order by ficha_pedida_em nulls last, whatsapp_conferido = 'nao_tem', coalesce(reviews, 0) * coalesce(rating, 0) desc
 limit 50;
 ```
+
+Quem o robô conferiu sem WhatsApp no telefone do Google (`whatsapp_conferido = 'nao_tem'`) vai para o fim da fila, mas
+não sai: o Instagram pode trazer um WhatsApp. Gravar o da bio em `whatsapp` faz o robô conferir de novo (trigger).
+Sem telefone nenhum (`sem_numero`) também entra, pelo mesmo motivo.
 
 Com um nome no pedido da skill, buscar esse negócio (`name ilike '%...%'` ou telefone só com dígitos), mesmo sem
 pedido na fila. Fila vazia: dizer isso em uma linha e parar.

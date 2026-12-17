@@ -33,4 +33,10 @@ Endereço local `http://127.0.0.1:3210`, só deste computador. Mostra apenas as 
 permite escrever (a mensagem sai do WhatsApp do Djonei e o robô deixa a conversa com ele) e devolver a conversa ao robô.
 Clicar no atalho com o robô já ligado só reabre a janela.
 
+## Conferência dos números
+
+Conectado, o robô confere sozinho, sem mandar mensagem, se cada negócio da prospecção tem WhatsApp: primeiro o número
+da ficha (Instagram), depois o telefone do Google, fixo também. Um a cada poucos segundos, de minuto em minuto, mesmo com
+o robô desligado na janela. A 1ª mensagem só vai para número conferido.
+
 Para atualizar: `git pull` na pasta do projeto e iniciar de novo.
