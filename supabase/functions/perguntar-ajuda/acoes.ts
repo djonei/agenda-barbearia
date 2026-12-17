@@ -22,7 +22,15 @@ export interface Retrato {
   servicos_profissional: { profissional: string; servico: string; faz: boolean; preco: number | null; duracao: number | null }[]
   horarios: { profissional: string; dia: number; atende: boolean; manha: [string, string] | null; tarde: [string, string] | null; grade: number }[]
   acessos: { id: string; nome: string | null; email: string; acesso: Acesso }[]
+  /** Avisos no celular de quem pergunta (nulo se não é da equipe, ex.: suporte) */
+  meus_avisos?: MeusAvisos | null
 }
+
+export type EventoAviso = 'novo' | 'cancelado' | 'remarcado'
+export interface MeusAvisos { equipe: boolean; pode_equipe: boolean; tem_profissional: boolean; eventos: EventoAviso[] }
+const NOME_EVENTO: Record<EventoAviso, string> = { novo: 'novo agendamento', cancelado: 'cancelamento', remarcado: 'remarcação' }
+const fmtEventos = (e: EventoAviso[]) => (e.length ? (['novo', 'cancelado', 'remarcado'] as const).filter((x) => e.includes(x)).map((x) => NOME_EVENTO[x]).join(', ') : 'nenhum')
+const fmtDeQuem = (a: MeusAvisos, equipe: boolean) => (equipe ? 'toda a equipe' : a.tem_profissional ? 'só os meus agendamentos' : 'nenhum da equipe')
 
 /** Quem pergunta: perfil, profissional ligado ao login (se houver) e acesso à agenda */
 export interface QuemPergunta { perfil: Perfil; profissional: string | null; acesso: Acesso | null }
@@ -112,6 +120,10 @@ export function textoDoContexto(ctx: Contexto): string {
   if (ctx.aces.size) {
     linhas.push('\nRecepção e outros acessos ao painel:')
     for (const [c, a] of ctx.aces) linhas.push(`${c}: ${a.nome ?? a.email} (${a.email}) — ${NOME_ACESSO[a.acesso]}`)
+  }
+  const av = r.meus_avisos
+  if (av) {
+    linhas.push(`\nAvisos no celular de quem pergunta (feitos pelo cliente): de quem: ${fmtDeQuem(av, av.equipe)}${av.pode_equipe ? '' : ' (só vê a própria agenda, não pode receber os da equipe)'}; quais: ${fmtEventos(av.eventos)}.`)
   }
   return linhas.join('\n')
 }
@@ -499,6 +511,32 @@ export const ACOES: Acao[] = [
           motivo ? `Motivo: ${motivo}` : null,
         ].filter((l): l is string => !!l),
       }
+    },
+  },
+  {
+    tipo: 'meus_avisos',
+    titulo: 'Agenda → Avisos → Configurar',
+    descricao: 'Mudar os avisos no celular de QUEM PERGUNTA (vale para todos os aparelhos dela; não muda os de outra pessoa): escopo "meus" (só os agendamentos dela) ou "equipe" (de todos; só para quem vê a agenda da equipe), nulo = não muda; eventos = lista completa dos avisos que quer receber, entre "novo", "cancelado" e "remarcado" (nulo = não muda). Os avisos precisam estar ligados no aparelho, no sino da Agenda.',
+    perfis: ['dono', 'profissional', 'recepcao'],
+    parametros: { escopo: { type: ['string', 'null'], enum: ['meus', 'equipe', null] }, eventos: { anyOf: [{ type: 'null' }, lista({ type: 'string', enum: ['novo', 'cancelado', 'remarcado'] })] } },
+    grava: ['rpc:salvar_avisos'],
+    validar: (p, ctx) => {
+      const av = ctx.r.meus_avisos
+      if (!av) return { erro: 'Só quem faz parte da equipe deste negócio configura os avisos.' }
+      if (p.escopo != null && p.escopo !== 'meus' && p.escopo !== 'equipe') return { erro: 'De quem: só os meus ou toda a equipe.' }
+      if (p.escopo === 'equipe' && !av.pode_equipe) return { erro: 'Com acesso só à própria agenda, você recebe apenas os avisos dos seus agendamentos.' }
+      const validos: EventoAviso[] = ['novo', 'cancelado', 'remarcado']
+      if (p.eventos != null && (!Array.isArray(p.eventos) || p.eventos.some((e) => !validos.includes(e as EventoAviso)))) {
+        return { erro: 'Os avisos possíveis são: novo agendamento, cancelamento e remarcação.' }
+      }
+      const equipe = p.escopo == null ? av.equipe : p.escopo === 'equipe'
+      const eventos = p.eventos == null ? av.eventos : validos.filter((e) => (p.eventos as string[]).includes(e))
+      const linhas = [
+        equipe !== av.equipe ? `De quem: ${fmtDeQuem(av, av.equipe)} → ${fmtDeQuem(av, equipe)}` : null,
+        fmtEventos(eventos) !== fmtEventos(av.eventos) ? `Quais: ${fmtEventos(av.eventos)} → ${fmtEventos(eventos)}` : null,
+      ].filter((l): l is string => !!l)
+      if (!linhas.length) return null
+      return { acao: { escopo: av.pode_equipe ? (equipe ? 'equipe' : 'meus') : null, eventos }, linhas }
     },
   },
 ]

@@ -51,6 +51,7 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 
 ## Já entregue (dez/2026)
 - Avisos push para a equipe (Edge Function `avisar-equipe`, `public/sw.js`, `src/components/admin/avisos-push.tsx`); clique abre o agendamento.
+  Preferência por pessoa (17/12/2026, Agenda → Avisos → Configurar): `business_staff.avisos_escopo` ('meus'/'equipe'; nulo = dono e gerenciar_equipe recebem da equipe) e `avisos_eventos` (novo/cancelado/remarcado); `meus_avisos`/`salvar_avisos`; filtro em `dados_aviso_equipe(..., p_evento)` via `private.avisos_da_equipe`.
 - Remarcar no painel e link do cliente `/<slug>/meu-horario/<token>` (ver, cancelar, remarcar, salvar na agenda).
 - Catálogo de serviços do negócio (`catalogo_servicos`) com preço/duração próprios por profissional; cliente pode agendar por serviço com "qualquer profissional".
 - Serviços do profissional dentro do cadastro dele (Equipe → profissional).

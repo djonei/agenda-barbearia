@@ -17,7 +17,7 @@ const RAIZ = join(__dirname, '..')
 /** Chamadas que só leem (não são configuração) */
 const SO_LEITURA = new Set([
   'rpc:agenda_da_equipe', 'rpc:get_busy_ranges', 'rpc:clientes_do_negocio', 'rpc:historico_cliente', 'rpc:relatorio_negocio',
-  'rpc:historico_config',
+  'rpc:historico_config', 'rpc:meus_avisos',
   'rpc:ajuda_ia_executar', // o próprio assistente
 ])
 
@@ -95,6 +95,7 @@ const RETRATO: Retrato = {
   ],
   horarios: [{ profissional: 'id-beto', dia: 1, atende: true, manha: ['09:00', '12:00'], tarde: ['13:00', '19:00'], grade: 30 }],
   acessos: [],
+  meus_avisos: { equipe: true, pode_equipe: true, tem_profissional: true, eventos: ['novo', 'cancelado', 'remarcado'] },
 }
 const ctx = (quem: Partial<QuemPergunta> = {}) =>
   prepararContexto(RETRATO, { perfil: 'dono', profissional: 'id-ana', acesso: 'gerenciar_equipe', ...quem }, '2026-12-16')
@@ -137,4 +138,21 @@ test('assistente: profissional só mexe no que é dele; recepção não muda con
   const ausencia = validarAcoes([{ tipo: 'criar_ausencia', profissionais: ['P1', 'P2'], data_inicio: '2026-12-24', data_fim: '2026-12-26', dia_inteiro: true, inicio: null, fim: null, motivo: 'Natal' }], recepcao)
   assert.equal(ausencia.acoes.length, 1)
   assert.deepEqual(ausencia.cartoes[0].linhas, ['Quem: Ana, Beto', 'Quando: 24/12/2026 a 26/12/2026, dia inteiro', 'Motivo: Natal'])
+})
+
+test('assistente: avisos no celular de quem pergunta', () => {
+  const r = validarAcoes([{ tipo: 'meus_avisos', escopo: 'meus', eventos: ['novo', 'remarcado'] }], ctx())
+  assert.deepEqual(r.problemas, [])
+  assert.deepEqual(r.acoes, [{ tipo: 'meus_avisos', escopo: 'meus', eventos: ['novo', 'remarcado'] }])
+  assert.deepEqual(r.cartoes[0].linhas, [
+    'De quem: toda a equipe → só os meus agendamentos',
+    'Quais: novo agendamento, cancelamento, remarcação → novo agendamento, remarcação',
+  ])
+  // Sem mudança: nada a confirmar
+  assert.equal(validarAcoes([{ tipo: 'meus_avisos', escopo: 'equipe', eventos: null }], ctx()).acoes.length, 0)
+  // Só a própria agenda: não pode pedir os da equipe
+  const beto = prepararContexto(
+    { ...RETRATO, meus_avisos: { equipe: false, pode_equipe: false, tem_profissional: true, eventos: ['novo'] } },
+    { perfil: 'profissional', profissional: 'id-beto', acesso: 'propria' }, '2026-12-16')
+  assert.equal(validarAcoes([{ tipo: 'meus_avisos', escopo: 'equipe', eventos: null }], beto).problemas.length, 1)
 })

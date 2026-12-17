@@ -22,13 +22,18 @@ function ehIphone() {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
-/** Faixa na Agenda para ligar os avisos no celular: novo agendamento, cancelamento e remarcação feitos pelo cliente. */
+/**
+ * Faixa na Agenda para ligar os avisos no celular: novo agendamento, cancelamento e remarcação feitos pelo cliente.
+ * Com os avisos ligados, "Configurar" escolhe de quem (só os meus / toda a equipe) e quais avisos: vale para a
+ * pessoa, em todos os aparelhos dela (business_staff.avisos_escopo / avisos_eventos).
+ */
 export function AvisosPush({ businessId }: { businessId: string }) {
   const supabase = createClient()
   const [estado, setEstado] = useState<Estado>('carregando')
   const [dispensado, setDispensado] = useState(true)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [configurando, setConfigurando] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -135,9 +140,13 @@ export function AvisosPush({ businessId }: { businessId: string }) {
 
   if (estado === 'ativo') {
     return (
-      <div className="mb-3 text-xs flex items-center gap-2" style={{ color: 'var(--color-gray)' }}>
-        <SinoIcone /> Avisos ligados neste aparelho.
-        <button onClick={desativar} disabled={ocupado} className="underline">Desligar</button>
+      <div className="mb-3">
+        <div className="text-xs flex items-center gap-2 flex-wrap" style={{ color: 'var(--color-gray)' }}>
+          <SinoIcone /> Avisos ligados neste aparelho.
+          <button onClick={() => setConfigurando((c) => !c)} className="underline">Configurar</button>
+          <button onClick={desativar} disabled={ocupado} className="underline">Desligar</button>
+        </div>
+        {configurando && <ConfigurarAvisos businessId={businessId} onFechar={() => setConfigurando(false)} />}
       </div>
     )
   }
@@ -184,6 +193,106 @@ export function AvisosPush({ businessId }: { businessId: string }) {
         </button>
       </span>
       {erro && <span className="w-full text-xs" style={{ color: 'var(--color-error)' }}>{erro}</span>}
+    </div>
+  )
+}
+
+type EventoAviso = 'novo' | 'cancelado' | 'remarcado'
+const EVENTOS: { id: EventoAviso; nome: string }[] = [
+  { id: 'novo', nome: 'Novo agendamento' },
+  { id: 'cancelado', nome: 'Cancelamento' },
+  { id: 'remarcado', nome: 'Remarcação' },
+]
+interface Preferencias { equipe: boolean; pode_equipe: boolean; tem_profissional: boolean; eventos: EventoAviso[] }
+
+/** De quem e quais avisos a pessoa recebe (no banco: meus_avisos / salvar_avisos) */
+function ConfigurarAvisos({ businessId, onFechar }: { businessId: string; onFechar: () => void }) {
+  const supabase = createClient()
+  const [pref, setPref] = useState<Preferencias | null>(null)
+  const [carregou, setCarregou] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
+
+  useEffect(() => {
+    supabase.rpc('meus_avisos', { p_business: businessId }).then(({ data }) => {
+      setPref((data as Preferencias | null) ?? null)
+      setCarregou(true)
+    })
+  }, [businessId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function salvar() {
+    if (!pref) return
+    setSalvando(true)
+    setMsg(null)
+    const { data, error } = await supabase.rpc('salvar_avisos', {
+      p_business: businessId,
+      p_escopo: pref.pode_equipe ? (pref.equipe ? 'equipe' : 'meus') : null,
+      p_eventos: pref.eventos,
+    })
+    setSalvando(false)
+    if (error) return setMsg({ ok: false, texto: 'Não foi possível salvar. Tente de novo.' })
+    setPref(data as Preferencias)
+    setMsg({ ok: true, texto: 'Salvo. Vale para todos os seus aparelhos.' })
+  }
+
+  const caixa = { backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }
+  if (!carregou) return null
+  if (!pref) {
+    return (
+      <div className="mt-2 rounded-xl px-4 py-3 text-xs" style={caixa}>
+        Só quem faz parte da equipe deste negócio configura os avisos.
+      </div>
+    )
+  }
+  const alternar = (e: EventoAviso) =>
+    setPref({ ...pref, eventos: pref.eventos.includes(e) ? pref.eventos.filter((x) => x !== e) : [...pref.eventos, e] })
+  const opcao = (ativo: boolean) => ({
+    border: `1px solid ${ativo ? 'var(--color-primary)' : 'var(--color-border)'}`,
+    backgroundColor: ativo ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent',
+  })
+
+  return (
+    <div className="mt-2 rounded-xl px-4 py-3 text-sm flex flex-col gap-3" style={caixa}>
+      {pref.pode_equipe && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-semibold" style={{ color: 'var(--color-gray)' }}>De quem</p>
+          {(pref.tem_profissional
+            ? [[false, 'Só os meus agendamentos'], [true, 'Toda a equipe']]
+            : [[true, 'Toda a equipe'], [false, 'Nenhum (não receber da equipe)']] as const
+          ).map(([v, nome]) => (
+            <label key={String(v)} className="flex items-center gap-2 rounded-lg px-3 py-2 cursor-pointer" style={opcao(pref.equipe === v)}>
+              <input type="radio" name="de-quem" checked={pref.equipe === v} onChange={() => setPref({ ...pref, equipe: v as boolean })} />
+              {nome}
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs font-semibold" style={{ color: 'var(--color-gray)' }}>Quais avisos</p>
+        {EVENTOS.map((e) => (
+          <label key={e.id} className="flex items-center gap-2 rounded-lg px-3 py-2 cursor-pointer" style={opcao(pref.eventos.includes(e.id))}>
+            <input type="checkbox" checked={pref.eventos.includes(e.id)} onChange={() => alternar(e.id)} />
+            {e.nome}
+          </label>
+        ))}
+        {pref.eventos.length === 0 && (
+          <p className="text-xs" style={{ color: 'var(--color-gray)' }}>Sem nenhum marcado, você não recebe avisos (os aparelhos continuam ligados).</p>
+        )}
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          onClick={salvar}
+          disabled={salvando}
+          className="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+          style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+        >
+          {salvando ? 'Salvando...' : 'Salvar'}
+        </button>
+        <button onClick={onFechar} className="rounded-lg px-3 py-1.5 text-xs font-semibold" style={{ color: 'var(--color-gray)', border: '1px solid var(--color-border)' }}>
+          Fechar
+        </button>
+        {msg && <span className="text-xs" style={{ color: msg.ok ? 'var(--color-gray)' : 'var(--color-error)' }}>{msg.texto}</span>}
+      </div>
     </div>
   )
 }

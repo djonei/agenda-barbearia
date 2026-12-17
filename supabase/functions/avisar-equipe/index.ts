@@ -1,5 +1,6 @@
 // Envia notificação push para a equipe quando o cliente agenda, cancela ou remarca.
 // Chamada pelo gatilho private.avisar_equipe (pg_net) com o cabeçalho x-segredo.
+// Quem recebe segue as preferências de cada pessoa (Agenda → Avisos → Configurar): de quem e quais avisos.
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
   const { id, evento } = await req.json().catch(() => ({}))
   if (!id || !['novo', 'cancelado', 'remarcado'].includes(evento)) return new Response('ignorado', { status: 400 })
 
-  const { data: d, error } = await supabase.rpc('dados_aviso_equipe', { p_appointment: id, p_segredo: segredo })
+  const { data: d, error } = await supabase.rpc('dados_aviso_equipe', { p_appointment: id, p_segredo: segredo, p_evento: evento })
   if (error || !d) return new Response('sem dados', { status: error ? 403 : 404 })
   if (!d.inscricoes?.length) return new Response('ninguém inscrito')
 
