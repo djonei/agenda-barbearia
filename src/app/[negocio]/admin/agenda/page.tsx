@@ -567,20 +567,16 @@ function DayView({
                       }}
                     >
                       {linhas > 1 ? (
-                        <>
-                          <span className="flex flex-col gap-0.5 shrink-0">
-                            <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
-                            <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{apt.end_time.substring(0, 5)}</span>
+                        <span className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-2 min-w-0">
+                          <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
+                          <span className="text-sm font-medium truncate" style={{ color: 'var(--color-text)' }}>
+                            {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
                           </span>
-                          <span className="flex flex-col min-w-0">
-                            <span className="text-sm font-medium truncate" style={{ color: 'var(--color-text)' }}>
-                              {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
-                            </span>
-                            <span className="text-xs leading-tight" style={{ color: 'var(--color-gray)' }}>
-                              {nomeDosServicos(apt)}
-                            </span>
+                          <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{apt.end_time.substring(0, 5)}</span>
+                          <span className="text-xs leading-tight" style={{ color: 'var(--color-gray)' }}>
+                            {nomeDosServicos(apt)}
                           </span>
-                        </>
+                        </span>
                       ) : (
                         <>
                           <div className="flex items-center gap-2 shrink-0">
