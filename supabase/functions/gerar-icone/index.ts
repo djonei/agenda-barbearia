@@ -15,6 +15,8 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void }
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL')!
 const MODELO = 'gpt-image-2'
+// As demos mais antigas guardam a logo como caminho do próprio site (/logos/<slug>-1.png)
+const SITE = 'https://www.meunegocio.vip'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -77,7 +79,7 @@ const FUNDO = { dark: [14, 14, 14], light: [250, 247, 243] } as const
 
 /** A logo (PNG transparente) sobre a cor de fundo do site, 1024×512, como a página desenhava. */
 async function referenciaDaLogo(url: string, tema: string): Promise<Uint8Array> {
-  const res = await fetch(url)
+  const res = await fetch(new URL(url, SITE))
   if (!res.ok) throw new Error(`logo: ${res.status}`)
   const logo = await Image.decode(new Uint8Array(await res.arrayBuffer()))
   const [r, g, b] = FUNDO[tema === 'light' ? 'light' : 'dark']
