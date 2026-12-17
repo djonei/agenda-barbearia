@@ -110,7 +110,16 @@ Toque em **Ativar avisos**, no topo da agenda, para receber uma notificação ne
 - **No iPhone**: primeiro toque em **Compartilhar** e em **Adicionar à Tela de Início**. Depois abra o painel pelo ícone, entre e ative os avisos.
 - **Se aparecer que os avisos estão bloqueados**: libere as notificações nas configurações do site, no navegador, e recarregue a página.
 
-Os avisos valem para o aparelho em que foram ativados. Para receber em outro celular, ative nele também. Para parar, toque em **Desligar**.`,
+Os avisos valem para o aparelho em que foram ativados. Para receber em outro celular, ative nele também. Para parar, toque em **Desligar**.
+
+Com os avisos ligados, toque em **Configurar** para escolher o que recebe. A escolha é sua (cada pessoa da equipe tem a própria) e vale para todos os seus aparelhos:
+
+- **De quem**: **Só os meus agendamentos** ou **Toda a equipe**. Aparece para o dono e para quem vê ou gerencia a agenda da equipe. Quem cuida só da própria agenda recebe só os próprios avisos. Na recepção, as opções são **Toda a equipe** ou **Nenhum (não receber da equipe)**.
+- **Quais avisos**: **Novo agendamento**, **Cancelamento** e **Remarcação**. Desmarque o que não quer receber e toque em **Salvar**.
+
+Sem mudar nada, o dono e quem gerencia a agenda da equipe recebem os avisos de todos; os demais, só os próprios. Todos recebem os três tipos.
+
+> Sem nenhum tipo marcado, você não recebe avisos, mas o aparelho continua ligado: é só marcar de novo.`,
     },
     {
       id: 'quem-ve',
@@ -139,6 +148,8 @@ O dono sempre gerencia a agenda de todos.`,
     { pergunta: 'Como fecho a barbearia num feriado?', resposta: 'Quando o aviso de feriado aparecer na agenda, toque em Fechar o dia. Para feriados da cidade, registre uma ausência.', secao: 'feriados' },
     { pergunta: 'Fechei o dia do feriado. Os clientes marcados foram cancelados?', resposta: 'Não. Fechar o dia só impede novas marcações. Os horários já marcados precisam ser remarcados.', secao: 'feriados' },
     { pergunta: 'Como recebo aviso no celular quando um cliente marca?', resposta: 'Toque em Ativar avisos no topo da agenda. No iPhone, adicione o painel à Tela de Início antes.', secao: 'avisos' },
+    { pergunta: 'Como paro de receber aviso dos agendamentos dos colegas?', resposta: 'Toque em Configurar, no quadro de avisos da agenda, escolha Só os meus agendamentos e toque em Salvar.', secao: 'avisos' },
+    { pergunta: 'Dá para receber só os cancelamentos?', resposta: 'Sim. Em Configurar, no quadro de avisos da agenda, deixe marcado só Cancelamento e toque em Salvar.', secao: 'avisos' },
     { pergunta: 'Por que não vejo o telefone dos clientes dos meus colegas?', resposta: 'Seu acesso é para consultar a agenda da equipe. Nesse caso o telefone fica escondido. Quem define é o dono, em Equipe.', secao: 'quem-ve' },
     { pergunta: 'Por que não consigo marcar horário para outro profissional?', resposta: 'Seu acesso permite alterar só a própria agenda. O dono pode mudar isso em Equipe, no seu cadastro.', secao: 'quem-ve' },
   ],

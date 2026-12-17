@@ -23,6 +23,7 @@ declare
   v_ag_ana uuid;
   v_n int;
   v_json jsonb;
+  v_txt text;
   v_ia uuid;
   v_ia_rec uuid;
   v_ia_aus uuid;
@@ -545,6 +546,69 @@ begin
   total := total + 1;
   select count(*) into v_n from private.historico_config where business_id = v_biz and depois ? 'logo_url';
   if v_n <> 0 then falhas := array_append(falhas, 'histórico: página da plataforma (admin_salvar_logos) foi registrada'); end if;
+
+  ---------------------------------------------------------------------------
+  -- Avisos no celular: preferências de cada pessoa (de quem e quais)
+  ---------------------------------------------------------------------------
+  perform set_config('role', 'postgres', true);
+  insert into public.push_inscricoes (business_id, email, endpoint, p256dh, auth) values
+    (v_biz, 'dona@teste.invalid', 'https://teste.invalid/dona', 'x', 'x'),
+    (v_biz, 'beto@teste.invalid', 'https://teste.invalid/beto', 'x', 'x'),
+    (v_biz, 'recepcao@teste.invalid', 'https://teste.invalid/recepcao', 'x', 'x');
+  select id into v_tok from public.appointments where barber_id = v_beto order by date, start_time limit 1;
+  v_txt := (select valor from private.config_push where chave = 'segredo');
+
+  total := total + 1;
+  v_n := jsonb_array_length(public.dados_aviso_equipe(v_tok, v_txt, 'novo') -> 'inscricoes');
+  if v_n <> 3 then falhas := array_append(falhas, ('avisos: padrão deveria avisar dona, recepção e Beto, avisou ' || v_n)); end if;
+
+  -- Dona: só os meus; Beto: sem cancelamento e pede "equipe" (não vale: ele só vê a própria agenda)
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"dona@teste.invalid","sub":"00000000-0000-0000-0000-0000000000d0"}', true);
+  perform set_config('role', 'authenticated', true);
+  perform public.salvar_avisos(v_biz, 'meus', null);
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"beto@teste.invalid","sub":"00000000-0000-0000-0000-0000000000b0"}', true);
+  v_json := public.salvar_avisos(v_biz, 'equipe', array['novo', 'remarcado']);
+  perform set_config('role', 'postgres', true);
+
+  total := total + 1;
+  v_n := jsonb_array_length(public.dados_aviso_equipe(v_tok, v_txt, 'novo') -> 'inscricoes');
+  if v_n <> 2 then falhas := array_append(falhas, ('avisos: dona com "só os meus" ainda recebe da equipe (' || v_n || ')')); end if;
+  total := total + 1;
+  v_n := jsonb_array_length(public.dados_aviso_equipe(v_tok, v_txt, 'cancelado') -> 'inscricoes');
+  if v_n <> 1 then falhas := array_append(falhas, ('avisos: Beto desligou cancelamento e ainda recebe (' || v_n || ')')); end if;
+  total := total + 1;
+  v_n := jsonb_array_length(public.dados_aviso_equipe(v_ag_ana, v_txt, 'novo') -> 'inscricoes');
+  if v_n <> 2 then falhas := array_append(falhas, ('avisos: agendamento da Ana deveria avisar Ana e recepção, avisou ' || v_n)); end if;
+  total := total + 1;
+  if (v_json ->> 'equipe')::boolean then falhas := array_append(falhas, 'avisos: profissional sem acesso à equipe ficou recebendo os da equipe'); end if;
+
+  -- Pelo assistente: Beto volta a receber cancelamentos
+  perform set_config('role', 'postgres', true);
+  insert into private.ajuda_ia_perguntas (business_id, user_id, perfil, pergunta, acao)
+    values (v_biz, '00000000-0000-0000-0000-0000000000b0', 'profissional', 'teste', jsonb_build_array(
+      jsonb_build_object('tipo', 'meus_avisos', 'escopo', null, 'eventos', jsonb_build_array('novo', 'cancelado', 'remarcado'))))
+    returning id into v_ia;
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"beto@teste.invalid","sub":"00000000-0000-0000-0000-0000000000b0"}', true);
+  perform set_config('role', 'authenticated', true);
+  total := total + 1;
+  begin
+    perform public.ajuda_ia_executar(v_ia);
+    perform set_config('role', 'postgres', true);
+    if (select cardinality(avisos_eventos) from public.business_staff where business_id = v_biz and email = 'beto@teste.invalid') <> 3 then
+      falhas := array_append(falhas, 'avisos: assistente não religou os cancelamentos do Beto');
+    end if;
+  exception when others then falhas := array_append(falhas, ('avisos: assistente falhou: ' || sqlerrm));
+  end;
+
+  -- Pessoa de fora não grava preferência
+  perform set_config('request.jwt.claims', '{"role":"authenticated","email":"estranho@teste.invalid","sub":"00000000-0000-0000-0000-0000000000e0"}', true);
+  perform set_config('role', 'authenticated', true);
+  total := total + 1;
+  begin
+    perform public.salvar_avisos(v_biz, 'meus', null);
+    falhas := array_append(falhas, 'avisos: pessoa de fora gravou preferência');
+  exception when others then null;
+  end;
 
   perform set_config('role', 'postgres', true);
   raise exception 'RESULTADO: % de % testes passaram.%', total - coalesce(array_length(falhas, 1), 0), total,
