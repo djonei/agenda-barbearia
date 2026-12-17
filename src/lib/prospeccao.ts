@@ -89,7 +89,14 @@ export interface Prospect {
   /** Profissionais da ficha da demo (o dono marcado). */
   profissionais: { nome: string; dono: boolean }[] | null
   /** Demonstração criada (nome limpo do negócio); custom_domain = domínio próprio já funcionando. */
-  business?: { id: string; name: string; status: string; custom_domain: string | null } | null
+  business?: {
+    id: string
+    name: string
+    status: string
+    custom_domain: string | null
+    logo_options?: string[] | null
+    icone_url?: string | null
+  } | null
 }
 
 /**
@@ -117,7 +124,7 @@ export function mensagemDeLinks(p: Pick<Prospect, 'demo_slug' | 'contato_nome' |
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, ver_depois_em, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, ver_depois_em, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain, logo_options, icone_url)'
 
 /**
  * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando
@@ -163,6 +170,16 @@ export const semWhatsApp = (p: Pick<Prospect, 'whatsapp_jid' | 'whatsapp_conferi
 
 export const SELO_SEM_WHATSAPP = { label: 'Sem WhatsApp', cor: '#be123c', fundo: '#ffe4e6' }
 export const SELO_SEM_TELEFONE = { label: 'Sem telefone', cor: '#be123c', fundo: '#ffe4e6' }
+export const SELO_SEM_IMAGENS = { label: 'Sem imagens', cor: '#be123c', fundo: '#ffe4e6' }
+
+/**
+ * Demo sem logo ou sem ícone gravados (a geração falhou no meio): não pode ir para o robô. O banco recusa o
+ * Liberar (trigger private.travar_demo_sem_imagens) e o robô pula na 1ª mensagem.
+ */
+export const semImagens = (p: Pick<Prospect, 'status' | 'business'>) =>
+  !!p.business && p.business.status === 'demo' && !ENCERRADAS.includes(p.status) &&
+  (!(p.business.logo_options?.length) || !p.business.icone_url)
+
 export const seloSemWhatsApp = (p: Pick<Prospect, 'whatsapp_conferido'>) =>
   p.whatsapp_conferido === 'sem_numero' ? SELO_SEM_TELEFONE : SELO_SEM_WHATSAPP
 

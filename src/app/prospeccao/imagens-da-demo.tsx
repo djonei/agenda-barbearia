@@ -107,6 +107,11 @@ export function ImagensDaDemo({
     return (
       <section className="mt-5">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider" style={{ color: cores.gray }}>{titulo}</h3>
+        {opcoes.length === 0 && (
+          <p className="mb-2 text-sm font-semibold" style={{ color: '#be123c' }}>
+            {tipo === 'logo' ? 'Nenhuma logo gravada.' : 'Nenhum ícone gravado.'}
+          </p>
+        )}
         {opcoes.length > 0 && (
           <div className={tipo === 'logo' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'flex flex-wrap gap-3'}>
             {opcoes.map((url) => {

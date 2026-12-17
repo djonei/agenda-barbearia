@@ -506,6 +506,8 @@ async function primeiraDoDia() {
     // Só número conferido: o WhatsApp da ficha ou o telefone do Google, celular ou fixo
     .filter((p) => p.status === 'demo_criada' && p.demo_slug && !p.whatsapp_jid && !p.robo_pausado)
     .filter((p) => p.whatsapp_conferido === 'tem' && p.whatsapp_numero)
+    // Trava: demo sem logo ou sem ícone (geração falhou no meio) não vai; o painel mostra "Sem imagens"
+    .filter((p) => p.business?.logo_options?.length > 0 && p.business?.icone_url)
     .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (b.reviews ?? 0) - (a.reviews ?? 0))
   const p = candidatos[0]
   if (!p) return

@@ -8,6 +8,8 @@ import {
   ENCERRADAS,
   ETAPAS,
   seloSemWhatsApp,
+  semImagens,
+  SELO_SEM_IMAGENS,
   semWhatsApp,
   naListaSemWhatsApp,
   naListaVerDepois,
@@ -198,7 +200,11 @@ export default function Painel({
     const { data, error } = await supabase.from('prospects').update(mudancas).eq('id', id).select(PROSPECT_COLUMNS).single()
     if (error || !data) {
       setLista(antes)
-      setErro('Não foi possível salvar. Verifique a conexão e tente de novo.')
+      setErro(
+        error?.message?.includes('demo_sem_imagens')
+          ? 'A demo está sem logo ou sem ícone. Use Ver imagens para gerar antes de liberar.'
+          : 'Não foi possível salvar. Verifique a conexão e tente de novo.'
+      )
       return false
     }
     setLista((l) => l.map((p) => (p.id === id ? (data as unknown as Prospect) : p)))
@@ -411,6 +417,7 @@ function Cartao({
   const fase = FASE[p.status]
   const tel = telefone(numeroDoCartao(p))
   const semWa = semWhatsApp(p)
+  const faltamImagens = semImagens(p)
   const plano = planoDoProspect(p)
   const retorno = p.next_action_at && !ENCERRADAS.includes(p.status) ? quandoRetorno(p.next_action_at, hoje) : null
   const contato = haQuanto(p.contacted_at)
@@ -509,9 +516,9 @@ function Cartao({
               {p.rating != null && <> · ★ {p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} ({p.reviews ?? 0})</>}
               {p.website_kind === 'so_rede_social' ? ' · só rede social' : p.website_kind === 'sem_site' ? ' · sem site' : ''}
             </p>
-            {(etapa || semWa) && (
+            {(etapa || semWa || faltamImagens) && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {[etapa && ETAPAS[etapa], semWa && seloSemWhatsApp(p)]
+                {[etapa && ETAPAS[etapa], semWa && seloSemWhatsApp(p), faltamImagens && SELO_SEM_IMAGENS]
                   .filter((x) => !!x)
                   .map((x) => (
                     <span
@@ -607,7 +614,7 @@ function Cartao({
                   atualizar({ robo_pausado: false })
                 }
               }}
-              disabled={!!gerando}
+              disabled={!!gerando || faltamImagens}
               className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
             >
               Liberar para o robô
@@ -694,7 +701,10 @@ function Cartao({
             gerando={gerando}
             emCurso={emCurso}
             refazer={refazerImagens}
-            aoFechar={() => setVendoImagens(false)}
+            aoFechar={() => {
+              setVendoImagens(false)
+              recarregar(p.id)
+            }}
           />
         )}
         {virando && (
