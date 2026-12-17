@@ -43,6 +43,7 @@ trecho ficou errado.
 - `palavras`: termos que o usuário pode digitar e que não aparecem no texto.
 - `video`: `{ id, titulo }` do vídeo no YouTube (não listado, vertical 9:16), só quando existir. `titulo` é o tema do
   vídeo (o mesmo título do YouTube); aparece no fim do artigo como "Vídeo: <titulo>", com o botão **Ver o vídeo** no topo.
+  Criar ou refazer o vídeo: skill `video-de-ajuda`.
 
 ## Como escrever
 

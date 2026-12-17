@@ -22,6 +22,7 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   do painel que muda o site do cliente) atualiza a ajuda **na mesma publicação**: usar a skill `ajuda-do-painel`
   (`.claude/skills/ajuda-do-painel/SKILL.md`) antes de publicar. Mudança só interna não precisa.
 - Tela nova no painel ganha artigo e o "?" (`AtalhoAjuda`); `tests/ajuda-cobertura.test.ts` falha se faltar.
+- Vídeos da ajuda (9:16, voz Thalita, YouTube não listado): skill `video-de-ajuda` (`.claude/skills/video-de-ajuda/`).
 - Na entrega, listar ao Djonei os artigos e seções alterados para ele revisar.
 - Vídeos da ajuda: `video.cobre` (seções que o vídeo mostra) + `video.conferido`; `tests/ajuda-videos.test.ts` falha quando
   o texto coberto muda. Decidir: refazer (`refazer: '<motivo>'`, aparece em /clientes; o vídeo segue no ar) ou não
