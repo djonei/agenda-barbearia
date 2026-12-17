@@ -47,3 +47,6 @@ next-env.d.ts
 # Local config
 supabase-conect.mcp.json
 __pycache__/
+
+# Gerado pelo Next.js ao instalar as dependências
+AGENTS.md
