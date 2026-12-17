@@ -57,7 +57,11 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
 ## Passo 2 — Capturas
 
 1. Usar o navegador integrado (`mcp__Claude_Browser__*`) com o painel da `barbearia-modelo` (a vitrine, com dados de
-   demonstração), no tamanho de celular (`resize_window` preset `mobile`).
+   demonstração), no tamanho de celular (`resize_window` preset `mobile`), logado com a **conta de vídeos**
+   `djoneis+videos@gmail.com` (dona só da vitrine, nome "Djonei" em `business_staff.nome`, sem profissional ligado;
+   criada em 17/12/2026). O login fica guardado no navegador integrado; nunca usar a conta pessoal do Djonei, que é
+   administradora da plataforma. Sem login (painel de demonstração) não aparecem os avisos e nada é salvo.
+   Login caiu: pedir ao Djonei para entrar de novo nessa conta no navegador integrado (eu não digito senha).
 2. As capturas saem com 585 px de largura (DPR 1,5); o vídeo usa **585×1040**. Cortar/ajustar para esse tamanho.
 3. Uma captura por momento da tarefa, nomeadas com a letra da tela e o número (`a1.jpg`, `a2.jpg`…), em
    `capturas/<nome>/`. A última costuma mostrar o resultado (vira o `final`).
