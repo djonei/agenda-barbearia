@@ -126,9 +126,12 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   do Instagram no Chrome do dono (só ler, devagar): cores, descrição da logo real (`logo.referencia`) e link da bio.
   Quem já usa sistema de agendamento (App Barber, CashBarber, Trinks etc., no site do Google ou no link da bio) vira
   `website_kind='concorrente'` e não ganha ficha; quem atende só por ordem de chegada sai da prospecção.
-  Ficha pronta = tem `conferida_em`. Etapas na tela: Sem ficha (botão Pedir ficha → `ficha_pedida_em`) →
-  Ficha pedida (fila atendida pela skill `revisar-prospect`, numa sessão no PC do dono) → Pronto para demo (botão Gerar demo) →
-  Aguardando revisão (`demo_criada` + `robo_pausado`; botões Liberar para o robô e Refazer logo).
+  Ficha pronta = tem `conferida_em`. Tela (17/12/2026) organizada por "de quem é a vez" (`grupoDoProspect` em
+  `src/lib/prospeccao.ts`; no computador, barra lateral): **Sua vez** (Pronto para demo → Gerar demo; Aguardando revisão →
+  Liberar para o robô / Refazer logo; Com você; fase que o robô não toca) · **Com o robô** (`comRobo`) · **Fichas em preparo**
+  (sem ficha; some quando a fila acaba) · **Encerrados** (Cliente, Perdido, Excluídos) · Todos. Abriram a demo é uma caixa de marcar.
+  As fichas são montadas pela skill `revisar-prospect` na tarefa agendada `fichas-da-prospeccao` (dias úteis 14h, 50 por vez,
+  pedidos do botão Pedir ficha primeiro).
   Gerar demo: `admin_criar_demo` (negócio, profissionais, catálogo, horários) → nomes de site da página Como funciona
   (`candidatosDeDominio` + `/api/dominio`, 3 livres → `admin_salvar_dominios`; Refazer logo completa se faltar) → Edge Function `gerar-logo`
   (`gpt-image-2.6-flare`, o único com fundo transparente; 2 opções) → a página corta as sobras e grava em

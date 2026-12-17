@@ -141,6 +141,39 @@ export function etapaDemo(
   return null
 }
 
+/** O robô está tocando a conversa: manda a 1ª mensagem (só celular), os acompanhamentos e as respostas. Reunião fica com o Djonei. */
+export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug' | 'whatsapp_jid' | 'phone'>) {
+  if (p.robo_pausado || !EM_ANDAMENTO.includes(p.status) || p.status === 'reuniao') return false
+  const conversa = !!p.whatsapp_jid && p.whatsapp_jid !== 'sem_whatsapp'
+  if (p.status === 'demo_criada') return !!p.demo_slug && (conversa || (!p.whatsapp_jid && !!telefone(p.phone)?.celular))
+  return conversa
+}
+
+/**
+ * Grupo da Prospecção (barra lateral): de quem é a vez.
+ * - suavez: espera o Djonei (Gerar demo, Liberar para o robô, conversa com ele, fase que o robô não toca);
+ * - robo: o robô está conversando;
+ * - preparo: sem ficha ainda (a rotina diária da skill revisar-prospect monta as fichas);
+ * - encerrados: cliente ou perdido.
+ * Excluídos e concorrentes (sem ficha) não entram em grupo: aparecem só em Encerrados → Excluídos e em Todos.
+ */
+export type Grupo = 'suavez' | 'robo' | 'preparo' | 'encerrados'
+
+export function grupoDoProspect(p: Prospect): Grupo | null {
+  if (p.excluido_em) return null
+  if (ENCERRADAS.includes(p.status)) return 'encerrados'
+  const e = etapaDemo(p)
+  if (e === 'sem_ficha' || e === 'pedida') return 'preparo'
+  if (p.status === 'novo' && e !== 'pronto') return null
+  return comRobo(p) ? 'robo' : 'suavez'
+}
+
+/** Ordem dentro de Sua vez: conversa com você, fases sem o robô, demo para revisar, demo para gerar. */
+export function urgencia(p: Prospect) {
+  const e = etapaDemo(p)
+  return e === 'com_voce' ? 0 : e === 'revisao' ? 2 : e === 'pronto' ? 3 : 1
+}
+
 /** Nome para exibir: o da demonstração, ou o do Google sem as palavras-chave depois de " - " ou " | ". */
 export const nomeCurto = (p: Pick<Prospect, 'name' | 'business'>) =>
   p.business?.name ?? p.name.split(/\s+[-|–]\s+/)[0].trim()

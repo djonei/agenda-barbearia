@@ -5,13 +5,14 @@ import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
 import { gerarDemo, naFila, refazerLogo } from '@/lib/demo-prospect'
 import {
-  EM_ANDAMENTO,
   ENCERRADAS,
   ETAPAS,
   etapaDemo,
-  type EtapaDemo,
   FASE,
   FASES,
+  grupoDoProspect,
+  urgencia,
+  type Grupo,
   MOTIVOS_PERDA,
   PROSPECT_COLUMNS,
   RAMOS,
@@ -34,18 +35,20 @@ import RegistroDeVisitas from '@/components/registro-visitas'
 import { MenuAdmin } from '@/components/admin-plataforma'
 import { VirarCliente } from './virar-cliente'
 
-type Filtro = 'retornos' | 'andamento' | 'abriram' | 'todos' | 'excluidos' | Fase
+type Filtro = Grupo | 'todos'
+type Sub = 'cliente' | 'perdido' | 'excluidos'
 
-/** Filtros que ficam no endereço da página (?filtro=novo&etapa=pronto&ramo=barbearia), para o F5 não perdê-los. */
+/** Filtros que ficam no endereço da página (?filtro=encerrados&sub=perdido&ramo=barbearia&abriram=1), para o F5 não perdê-los. */
 export interface FiltrosDaUrl {
   filtro?: string
-  etapa?: string
+  sub?: string
   ramo?: string
+  abriram?: string
 }
 
-const FILTROS_FIXOS = ['retornos', 'andamento', 'abriram', 'todos', 'excluidos']
-const ehFiltro = (v?: string): v is Filtro => !!v && (FILTROS_FIXOS.includes(v) || FASES.some((f) => f.id === v))
-const ehEtapa = (v?: string): v is EtapaDemo => !!v && v in ETAPAS
+const FILTROS: Filtro[] = ['suavez', 'robo', 'preparo', 'encerrados', 'todos']
+const ehFiltro = (v?: string): v is Filtro => !!v && (FILTROS as string[]).includes(v)
+const ehSub = (v?: string): v is Sub => v === 'cliente' || v === 'perdido' || v === 'excluidos'
 
 interface Evento {
   id: string
@@ -76,28 +79,24 @@ export default function Painel({
   const [ramo, setRamo] = useState(url.ramo && url.ramo in RAMOS ? url.ramo : '')
   const [erro, setErro] = useState<string | null>(null)
 
-  // Excluídos ficam fora da lista, dos números e de Todos; aparecem só no filtro Excluídos
+  // Excluídos ficam fora da lista, dos números e de Todos; aparecem só em Encerrados → Excluídos
   const ativos = useMemo(() => lista.filter((p) => !p.excluido_em), [lista])
   const excluidos = lista.length - ativos.length
-  const precisaRetorno = (p: Prospect) => !!p.next_action_at && p.next_action_at <= hoje && !ENCERRADAS.includes(p.status)
-  const retornos = ativos.filter(precisaRetorno).length
-  const [filtro, setFiltro] = useState<Filtro>(() =>
-    ehFiltro(url.filtro)
-      ? url.filtro
-      : inicial.some((p) => !p.excluido_em && p.next_action_at && p.next_action_at <= hojeSP() && !ENCERRADAS.includes(p.status)) ? 'retornos' : 'andamento'
-  )
-
-  // Etapa da demo dentro de Novo (Sem ficha, Pronto para demo) e de Demo criada (Aguardando revisão)
-  const [etapa, setEtapa] = useState<EtapaDemo | ''>(ehEtapa(url.etapa) ? url.etapa : '')
+  const [grupo, setGrupo] = useState<Filtro>(ehFiltro(url.filtro) ? url.filtro : 'suavez')
+  // Dentro de Encerrados: Cliente, Perdido ou Excluídos
+  const [sub, setSub] = useState<Sub | ''>(ehSub(url.sub) ? url.sub : '')
+  // Abriram a demo: vale para qualquer grupo
+  const [abriram, setAbriram] = useState(url.abriram === '1')
 
   // Guarda os filtros no endereço (sem recarregar a página)
   useEffect(() => {
     const q = new URLSearchParams()
-    q.set('filtro', filtro)
-    if (etapa) q.set('etapa', etapa)
+    q.set('filtro', grupo)
+    if (sub) q.set('sub', sub)
     if (ramo) q.set('ramo', ramo)
+    if (abriram) q.set('abriram', '1')
     window.history.replaceState(null, '', `${window.location.pathname}?${q}`)
-  }, [filtro, etapa, ramo])
+  }, [grupo, sub, ramo, abriram])
 
   // Ao voltar para a aba, lê a lista de novo (a skill revisar-prospect e o robô mudam o banco por fora)
   const ultimaLeitura = useRef(0)
@@ -126,18 +125,16 @@ export default function Painel({
     ativos.forEach((p) => c[p.status]++)
     return c
   }, [ativos])
-  const porEtapa = useMemo(() => {
-    const c: Record<EtapaDemo, number> = { sem_ficha: 0, pedida: 0, pronto: 0, revisao: 0, com_voce: 0 }
+  const porGrupo = useMemo(() => {
+    const c: Record<Grupo, number> = { suavez: 0, robo: 0, preparo: 0, encerrados: 0 }
     ativos.forEach((p) => {
-      const e = etapaDemo(p)
-      if (e) c[e]++
+      const g = grupoDoProspect(p)
+      if (g) c[g]++
     })
     return c
   }, [ativos])
-  const etapasDoFiltro: EtapaDemo[] = filtro === 'novo' ? ['sem_ficha', 'pedida', 'pronto'] : filtro === 'demo_criada' ? ['revisao', 'com_voce'] : []
-  const andamento = EM_ANDAMENTO.reduce((s, f) => s + contagem[f], 0)
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
-  const abriram = ativos.filter((p) => visitasDe(p)).length
+  const nAbriram = ativos.filter((p) => visitasDe(p)).length
   const fechado = ativos.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
 
   const visiveis = useMemo(() => {
@@ -153,24 +150,23 @@ export default function Painel({
         )
           return false
         if (ramo && p.category !== ramo) return false
-        if (filtro === 'excluidos') return !!p.excluido_em
+        if (abriram && !visitasDe(p)) return false
+        if (grupo === 'encerrados' && sub === 'excluidos') return !!p.excluido_em
         if (p.excluido_em) return false
-        if (filtro === 'retornos') return precisaRetorno(p)
-        if (filtro === 'andamento') return EM_ANDAMENTO.includes(p.status)
-        if (filtro === 'abriram') return !!visitasDe(p)
-        if (filtro === 'todos') return true
-        if (etapa && etapaDemo(p) !== etapa) return false
-        return p.status === filtro
+        if (grupo === 'todos') return true
+        if (grupoDoProspect(p) !== grupo) return false
+        return grupo !== 'encerrados' || !sub || p.status === sub
       })
       .sort((a, b) => {
-        if (filtro === 'abriram') return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
+        if (abriram) return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
+        if (grupo === 'suavez' && urgencia(a) !== urgencia(b)) return urgencia(a) - urgencia(b)
         const na = a.next_action_at ?? '9999', nb = b.next_action_at ?? '9999'
         if (na !== nb) return na < nb ? -1 : 1
         if (a.status !== b.status) return ORDEM[b.status] - ORDEM[a.status]
         return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, busca, ramo, filtro, etapa, hoje, visitas])
+  }, [lista, busca, ramo, grupo, sub, abriram, visitas])
 
   /** Lê de novo um negócio do banco (depois de Gerar demo, que muda fase, demo e robô de uma vez). */
   async function recarregar(id: string) {
@@ -200,125 +196,157 @@ export default function Painel({
     return salvar(p.id, m)
   }
 
-  const chips: { id: Filtro; label: string; n: number; destaque?: boolean }[] = [
-    { id: 'retornos', label: 'Retornos', n: retornos, destaque: retornos > 0 },
-    { id: 'andamento', label: 'Em andamento', n: andamento },
-    { id: 'abriram', label: 'Abriram a demo', n: abriram },
-    ...FASES.map((f) => ({ id: f.id as Filtro, label: f.label, n: contagem[f.id] })),
-    { id: 'todos', label: 'Todos', n: ativos.length },
+  // Fichas em preparo some da navegação quando a rotina acabar a fila
+  const itens: { id: Filtro; label: string; dica: string; n: number }[] = [
+    { id: 'suavez', label: 'Sua vez', dica: 'Esperando uma ação sua', n: porGrupo.suavez },
+    { id: 'robo', label: 'Com o robô', dica: 'O robô está conversando', n: porGrupo.robo },
+    { id: 'preparo', label: 'Fichas em preparo', dica: 'A rotina monta 50 por dia, às 14h', n: porGrupo.preparo },
+    { id: 'encerrados', label: 'Encerrados', dica: 'Cliente, perdido e excluídos', n: porGrupo.encerrados },
+    { id: 'todos', label: 'Todos', dica: 'Todos os negócios, menos os excluídos', n: ativos.length },
+  ].filter((i) => i.id !== 'preparo' || i.n > 0 || grupo === 'preparo') as { id: Filtro; label: string; dica: string; n: number }[]
+  const subs: { id: Sub; label: string; n: number }[] = [
+    { id: 'cliente', label: 'Cliente', n: contagem.cliente },
+    { id: 'perdido', label: 'Perdido', n: contagem.perdido },
     { id: 'excluidos', label: 'Excluídos', n: excluidos },
   ]
+  const destaque = (id: Filtro, n: number) => id === 'suavez' && n > 0
+
+  function escolher(id: Filtro) {
+    setGrupo(id)
+    setSub('')
+  }
+
+  const campos = (
+    <div className="flex flex-wrap gap-2">
+      <input
+        value={busca}
+        onChange={(e) => setBusca(e.target.value)}
+        placeholder="Buscar pelo nome ou telefone"
+        className="min-w-0 flex-1 basis-48 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-stone-400"
+      />
+      <select value={ramo} onChange={(e) => setRamo(e.target.value)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+        <option value="">Todos os ramos</option>
+        {Object.entries(RAMOS).map(([k, v]) => (
+          <option key={k} value={k}>{v}</option>
+        ))}
+      </select>
+      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+        <input type="checkbox" checked={abriram} onChange={(e) => setAbriram(e.target.checked)} className="h-4 w-4 accent-stone-900" />
+        Abriram a demo <span className="tabular-nums text-stone-400">{nAbriram}</span>
+      </label>
+    </div>
+  )
+
+  const subFiltros = (
+    <div className="flex flex-wrap gap-2">
+      {subs.map((s) => {
+        const ativo = sub === s.id
+        return (
+          <button
+            key={s.id}
+            onClick={() => setSub(ativo ? '' : s.id)}
+            aria-pressed={ativo}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${ativo ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 bg-white text-stone-600'}`}
+          >
+            {s.label} <span className="tabular-nums opacity-70">{s.n}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <main className="tema-plataforma min-h-dvh pb-16" style={{ backgroundColor: 'var(--pl-fundo, #f6f4f0)', color: 'var(--color-stone-900, #1c1917)' }}>
       <RegistroDeVisitas slug={null} />
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-[color-mix(in_srgb,var(--pl-fundo,#f6f4f0)_95%,transparent)] backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 pt-4 pb-3">
-          <div className="flex items-baseline justify-between gap-3 mb-3">
+        <div className="mx-auto max-w-7xl px-4 pt-3">
+          <div className="flex items-end justify-between gap-3">
             <MenuAdmin atual="prospeccao" />
-            <p className="text-xs text-stone-500 text-right">
+            <p className="pb-2.5 text-xs text-stone-500 text-right">
               {contagem.cliente} {contagem.cliente === 1 ? 'cliente' : 'clientes'}
               {fechado > 0 && <> · {brl(fechado)} fechados</>}
             </p>
           </div>
-          <div className="-mx-4 px-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:mx-0 md:px-0 md:flex-wrap md:overflow-visible">
-            {chips.map((c) => {
-              const ativo = filtro === c.id
-              const fase = FASE[c.id as Fase]
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => {
-                    setFiltro(c.id)
-                    setEtapa('')
-                  }}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors ${ativo ? '' : c.destaque ? 'selo' : 'selo-texto'}`}
-                  style={
-                    ativo
-                      ? { backgroundColor: 'var(--color-stone-900, #1c1917)', borderColor: 'var(--color-stone-900, #1c1917)', color: 'var(--color-white, #fff)' }
-                      : c.destaque
-                        ? ({ '--selo-cor': '#9a3412', '--selo-fundo': '#fde9dc', borderColor: 'color-mix(in srgb, #9a3412 30%, transparent)' } as CSSProperties)
-                        : ({ backgroundColor: 'var(--color-white, #fff)', borderColor: 'var(--color-stone-200, #e7e5e4)', '--selo-cor': fase?.cor ?? '#44403c' } as CSSProperties)
-                  }
-                >
-                  {c.label} <span className="tabular-nums opacity-70">{c.n}</span>
-                </button>
-              )
-            })}
-          </div>
-          {etapasDoFiltro.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {etapasDoFiltro.map((e) => {
-                const ativo = etapa === e
+          {/* Celular: os grupos numa linha, a busca embaixo */}
+          <div className="lg:hidden pb-3">
+            <div className="-mx-4 px-4 mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+              {itens.map((i) => {
+                const ativo = grupo === i.id
                 return (
                   <button
-                    key={e}
-                    onClick={() => setEtapa(ativo ? '' : e)}
-                    aria-pressed={ativo}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${ativo ? '' : 'selo'}`}
-                    style={
-                      ativo
-                        ? { backgroundColor: ETAPAS[e].cor, borderColor: ETAPAS[e].cor, color: '#fff' }
-                        : ({
-                            '--selo-cor': ETAPAS[e].cor,
-                            '--selo-fundo': ETAPAS[e].fundo,
-                            borderColor: `color-mix(in srgb, ${ETAPAS[e].cor} 30%, transparent)`,
-                          } as CSSProperties)
-                    }
+                    key={i.id}
+                    onClick={() => escolher(i.id)}
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium ${ativo ? 'border-stone-900 bg-stone-900 text-white' : destaque(i.id, i.n) ? 'border-orange-300 bg-orange-50 text-orange-800' : 'border-stone-200 bg-white text-stone-700'}`}
                   >
-                    {ETAPAS[e].label} <span className="tabular-nums opacity-70">{porEtapa[e]}</span>
+                    {i.label} <span className="tabular-nums opacity-70">{i.n}</span>
                   </button>
                 )
               })}
             </div>
-          )}
-          <div className="mt-3 flex gap-2">
-            <input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar pelo nome ou telefone"
-              className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-stone-400"
-            />
-            <select
-              value={ramo}
-              onChange={(e) => setRamo(e.target.value)}
-              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">Todos os ramos</option>
-              {Object.entries(RAMOS).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </select>
+            {grupo === 'encerrados' && <div className="mt-2">{subFiltros}</div>}
+            <div className="mt-3">{campos}</div>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 pt-4">
-        {erro && (
-          <p role="alert" className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{erro}</p>
-        )}
-        {visiveis.length === 0 ? (
-          <p className="py-16 text-center text-sm text-stone-500">
-            {filtro === 'retornos' ? 'Nenhum retorno para hoje.' : 'Nenhum negócio neste filtro.'}
+      <div className="mx-auto max-w-7xl px-4 pt-4 lg:grid lg:grid-cols-[236px_minmax(0,1fr)] lg:gap-6 lg:pt-6">
+        {/* Computador: barra lateral com os grupos */}
+        <aside className="hidden lg:block">
+          <nav className="sticky top-20 space-y-1" aria-label="Grupos da prospecção">
+            {itens.map((i) => {
+              const ativo = grupo === i.id
+              return (
+                <div key={i.id}>
+                  <button
+                    onClick={() => escolher(i.id)}
+                    aria-current={ativo ? 'true' : undefined}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${ativo ? 'border-stone-200 bg-white shadow-sm' : 'border-transparent hover:bg-stone-200/50'} ${i.id === 'todos' ? 'mt-3' : ''}`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className={`text-sm font-semibold ${ativo ? 'text-stone-900' : 'text-stone-700'}`}>{i.label}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${destaque(i.id, i.n) ? 'bg-orange-100 text-orange-800' : 'text-stone-500'}`}
+                      >
+                        {i.n}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-stone-500">{i.dica}</span>
+                  </button>
+                  {ativo && i.id === 'encerrados' && <div className="mt-2 mb-1 pl-3">{subFiltros}</div>}
+                </div>
+              )
+            })}
+          </nav>
+        </aside>
+
+        <div className="min-w-0">
+          <div className="hidden lg:block mb-4">{campos}</div>
+          {erro && (
+            <p role="alert" className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{erro}</p>
+          )}
+          {visiveis.length === 0 ? (
+            <p className="py-16 text-center text-sm text-stone-500">Nenhum negócio neste filtro.</p>
+          ) : (
+            <ul className="grid gap-3 xl:grid-cols-2 items-start">
+              {visiveis.map((p) => (
+                <Cartao
+                  key={p.id}
+                  p={p}
+                  hoje={hoje}
+                  salvar={salvar}
+                  mudarFase={mudarFase}
+                  recarregar={recarregar}
+                  onErro={setErro}
+                  visitas={visitasDe(p)}
+                />
+              ))}
+            </ul>
+          )}
+          <p className="mt-6 text-center text-xs text-stone-400">
+            {visiveis.length} de {grupo === 'encerrados' && sub === 'excluidos' ? excluidos : ativos.length} negócios
           </p>
-        ) : (
-          <ul className="grid gap-3 lg:grid-cols-2 items-start">
-            {visiveis.map((p) => (
-              <Cartao
-                key={p.id}
-                p={p}
-                hoje={hoje}
-                salvar={salvar}
-                mudarFase={mudarFase}
-                recarregar={recarregar}
-                onErro={setErro}
-                visitas={visitasDe(p)}
-              />
-            ))}
-          </ul>
-        )}
-        <p className="mt-6 text-center text-xs text-stone-400">{visiveis.length} de {filtro === 'excluidos' ? excluidos : ativos.length} negócios</p>
-        <ResumoPlataforma visitas={plataforma} />
+          <ResumoPlataforma visitas={plataforma} />
+        </div>
       </div>
     </main>
   )

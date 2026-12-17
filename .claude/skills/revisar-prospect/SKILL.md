@@ -1,14 +1,18 @@
 ---
 name: revisar-prospect
-description: Atende a fila de fichas da Prospecção do meunegocio.vip — os negócios em que o Djonei clicou "Pedir ficha" (prospects.ficha_pedida_em). Para cada um, coleta Google Places + Instagram (no Chrome do Djonei, só leitura), descarta quem já usa sistema de agendamento ou atende só por ordem de chegada e grava a ficha da demo pronta para o botão "Gerar demo". Use em /revisar-prospect, "revisa os prospects", "atende a fila da prospecção", "monta as fichas pedidas" ou com um nome ("/revisar-prospect Barbearia X") para um negócio específico.
+description: Atende a fila de fichas da Prospecção do meunegocio.vip — primeiro os negócios em que o Djonei clicou "Pedir ficha" (prospects.ficha_pedida_em), depois todos os que ainda não têm ficha (rotina diária, 50 por dia, dias úteis às 14h). Para cada um, coleta Google Places + Instagram (no Chrome do Djonei, só leitura), descarta quem já usa sistema de agendamento ou atende só por ordem de chegada e grava a ficha da demo pronta para o botão "Gerar demo". Use em /revisar-prospect, "revisa os prospects", "atende a fila da prospecção", "monta as fichas pedidas" ou com um nome ("/revisar-prospect Barbearia X") para um negócio específico.
 ---
 
 # Revisar prospect
 
-O Djonei clica **Pedir ficha** no cartão da Prospecção (`/prospeccao`, filtro Novo → Sem ficha). Isso grava
-`prospects.ficha_pedida_em` e o cartão mostra **Ficha pedida**. Esta skill atende esses pedidos. Quando a ficha é
-gravada com `conferida_em`, o cartão vai para **Pronto para demo** e ganha o botão **Gerar demo**
-(`admin_criar_demo` + logos + ícone, ver `src/lib/demo-prospect.ts`).
+Todo negócio novo da Prospecção sem ficha fica em **Fichas em preparo** (`/prospeccao`). Esta skill monta as fichas:
+primeiro as que o Djonei pediu (botão **Pedir ficha**, grava `prospects.ficha_pedida_em`), depois as demais.
+Quando a ficha é gravada com `conferida_em`, o cartão vai para **Sua vez** com o selo **Pronto para demo** e o botão
+**Gerar demo** (`admin_criar_demo` + logos + ícone, ver `src/lib/demo-prospect.ts`).
+
+**Rotina diária (decisão do Djonei, 17/12/2026):** a tarefa agendada `fichas-da-prospeccao` roda esta skill nos dias
+úteis às 14h, com até 50 negócios por execução, até a fila acabar. Sem pedir confirmação. Se o Instagram pedir login,
+verificação ou CAPTCHA, parar na hora (sem tentar contornar) e deixar no resumo o que aconteceu e quantos ficaram.
 
 Trabalhar sem pedir confirmação a cada negócio: o pedido do Djonei na tela já é a autorização. No fim, um resumo curto.
 
@@ -22,15 +26,17 @@ Trabalhar sem pedir confirmação a cada negócio: o pedido do Djonei na tela j�
   (a demo cria um profissional com o nome da marca). Serviços: modelo do ramo ajustado às especialidades vistas, com
   preços de exemplo (`fontes.servicos` diz isso). Frase (`tagline`): resumo fiel do que as avaliações elogiam.
 - Banco: Supabase MCP `execute_sql` no projeto `ofmfgrwtrpuoihajenia` (na nuvem, a Management API do CLAUDE.md).
-- Até 30 negócios por execução. Se a fila tiver mais, atender os 30 mais antigos e avisar quantos ficaram.
+- Até 50 negócios por execução (decisão do Djonei, 17/12/2026). Se a fila tiver mais, atender os 50 primeiros e avisar quantos ficaram.
 
 ## Passo 1 — Ler a fila
 
 ```sql
 select id, name, category, google_place_id, phone, address, website, website_kind, rating, reviews, notes
 from public.prospects
-where ficha_pedida_em is not null and excluido_em is null and status = 'novo' and demo_slug is null
-order by ficha_pedida_em limit 30;
+where excluido_em is null and status = 'novo' and demo_slug is null
+  and demo_ficha->>'conferida_em' is null and website_kind is distinct from 'concorrente'
+order by ficha_pedida_em nulls last, coalesce(reviews, 0) * coalesce(rating, 0) desc
+limit 50;
 ```
 
 Com um nome no pedido da skill, buscar esse negócio (`name ilike '%...%'` ou telefone só com dígitos), mesmo sem
@@ -121,4 +127,4 @@ Curto, sem detalhes técnicos:
 - os que têm observação importante (nome → observação);
 - se sobrou fila, quantos.
 
-Lembrar que é só ir em Prospecção → Novo → **Pronto para demo** e clicar **Gerar demo**.
+Lembrar que é só ir em Prospecção → **Sua vez** e clicar **Gerar demo** nos cartões **Pronto para demo**.

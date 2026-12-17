@@ -55,17 +55,18 @@ export function MenuAdmin({ atual }: { atual: 'prospeccao' | 'clientes' }) {
     { id: 'clientes', label: 'Clientes', href: '/clientes' },
   ] as const
   return (
-    <nav className="flex items-center gap-1 rounded-full bg-stone-200/70 p-1 text-sm">
+    <nav className="flex items-end gap-5 text-sm">
       {itens.map((i) => (
         <Link
           key={i.id}
           href={i.href}
-          className={`rounded-full px-3.5 py-1 font-semibold ${atual === i.id ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'}`}
+          aria-current={atual === i.id ? 'page' : undefined}
+          className={`-mb-px border-b-2 px-0.5 pb-2.5 pt-1 font-semibold ${atual === i.id ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'}`}
         >
           {i.label}
         </Link>
       ))}
-      <BotaoTema className="rounded-full px-2.5 py-1.5 text-stone-500 hover:text-stone-900" />
+      <BotaoTema className="mb-1.5 rounded-full px-2 py-1 text-stone-500 hover:text-stone-900" />
     </nav>
   )
 }
