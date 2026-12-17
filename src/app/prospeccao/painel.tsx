@@ -10,6 +10,7 @@ import {
   seloSemWhatsApp,
   semWhatsApp,
   naListaSemWhatsApp,
+  naListaVerDepois,
   numeroDoCartao,
   esperandoConferencia,
   etapaDemo,
@@ -43,7 +44,7 @@ import { VirarCliente } from './virar-cliente'
 import { ImagensDaDemo, type TipoImagem } from './imagens-da-demo'
 
 type Filtro = Grupo | 'todos'
-type Sub = 'cliente' | 'perdido' | 'excluidos' | 'sem_whatsapp'
+type Sub = 'cliente' | 'perdido' | 'excluidos' | 'sem_whatsapp' | 'ver_depois'
 
 /** Filtros que ficam no endereço da página (?filtro=encerrados&sub=perdido&ramo=barbearia&abriram=1), para o F5 não perdê-los. */
 export interface FiltrosDaUrl {
@@ -55,7 +56,7 @@ export interface FiltrosDaUrl {
 
 const FILTROS: Filtro[] = ['suavez', 'robo', 'preparo', 'encerrados', 'todos']
 const ehFiltro = (v?: string): v is Filtro => !!v && (FILTROS as string[]).includes(v)
-const ehSub = (v?: string): v is Sub => v === 'cliente' || v === 'perdido' || v === 'excluidos' || v === 'sem_whatsapp'
+const ehSub = (v?: string): v is Sub => v === 'cliente' || v === 'perdido' || v === 'excluidos' || v === 'sem_whatsapp' || v === 'ver_depois'
 
 interface Evento {
   id: string
@@ -136,11 +137,12 @@ export default function Painel({
     const c: Record<Grupo, number> = { suavez: 0, robo: 0, preparo: 0, encerrados: 0 }
     ativos.forEach((p) => {
       const g = grupoDoProspect(p)
-      if (g && !(g === 'suavez' && naListaSemWhatsApp(p))) c[g]++
+      if (g && !(g === 'suavez' && (naListaSemWhatsApp(p) || naListaVerDepois(p)))) c[g]++
     })
     return c
   }, [ativos])
   const nSemWhatsApp = useMemo(() => ativos.filter((p) => grupoDoProspect(p) === 'suavez' && naListaSemWhatsApp(p)).length, [ativos])
+  const nVerDepois = useMemo(() => ativos.filter((p) => grupoDoProspect(p) === 'suavez' && naListaVerDepois(p)).length, [ativos])
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
   const nAbriram = ativos.filter((p) => visitasDe(p)).length
   const fechado = ativos.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
@@ -163,8 +165,12 @@ export default function Painel({
         if (p.excluido_em) return false
         if (grupo === 'todos') return true
         if (grupoDoProspect(p) !== grupo) return false
-        // Sua vez: sem WhatsApp fica só em Sua vez → Sem WhatsApp
-        if (grupo === 'suavez') return sub === 'sem_whatsapp' ? naListaSemWhatsApp(p) : !naListaSemWhatsApp(p)
+        // Sua vez: sem WhatsApp e Ver depois ficam só nos subfiltros deles
+        if (grupo === 'suavez') {
+          if (sub === 'sem_whatsapp') return naListaSemWhatsApp(p)
+          if (sub === 'ver_depois') return naListaVerDepois(p)
+          return !naListaSemWhatsApp(p) && !naListaVerDepois(p)
+        }
         return grupo !== 'encerrados' || !sub || p.status === sub
       })
       .sort((a, b) => {
@@ -216,13 +222,16 @@ export default function Painel({
   ].filter((i) => i.id !== 'preparo' || i.n > 0 || grupo === 'preparo') as { id: Filtro; label: string; dica: string; n: number }[]
   const subs: { id: Sub; label: string; n: number }[] =
     grupo === 'suavez'
-      ? [{ id: 'sem_whatsapp', label: 'Sem WhatsApp', n: nSemWhatsApp }]
+      ? ([
+          { id: 'sem_whatsapp', label: 'Sem WhatsApp', n: nSemWhatsApp },
+          { id: 'ver_depois', label: 'Ver depois', n: nVerDepois },
+        ] as { id: Sub; label: string; n: number }[]).filter((s) => s.n > 0 || sub === s.id)
       : [
           { id: 'cliente', label: 'Cliente', n: contagem.cliente },
           { id: 'perdido', label: 'Perdido', n: contagem.perdido },
           { id: 'excluidos', label: 'Excluídos', n: excluidos },
         ]
-  const temSubs = grupo === 'encerrados' || (grupo === 'suavez' && (nSemWhatsApp > 0 || sub === 'sem_whatsapp'))
+  const temSubs = grupo === 'encerrados' || (grupo === 'suavez' && subs.length > 0)
   const destaque = (id: Filtro, n: number) => id === 'suavez' && n > 0
 
   function escolher(id: Filtro) {
@@ -579,6 +588,14 @@ function Cartao({
               className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {esperandoConferencia(p) ? 'Conferindo WhatsApp' : gerando === 'fila' ? 'Na fila' : gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
+            </button>
+          )}
+          {etapa === 'pronto' && !p.excluido_em && !semWa && !gerando && (
+            <button
+              onClick={() => atualizar({ ver_depois_em: p.ver_depois_em ? null : new Date().toISOString() })}
+              className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
+            >
+              {p.ver_depois_em ? 'Voltar para Sua vez' : 'Ver depois'}
             </button>
           )}
           {etapa === 'revisao' && !p.excluido_em && !semWa && (

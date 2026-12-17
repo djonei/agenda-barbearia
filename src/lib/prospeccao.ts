@@ -68,6 +68,8 @@ export interface Prospect {
   status_changed_at: string
   /** Quando foi tirado da prospecção (botão Excluir); nulo = na lista. */
   excluido_em: string | null
+  /** Quando foi marcado "Ver depois" (Sua vez → Ver depois); nulo = na fila principal. */
+  ver_depois_em: string | null
   /** Robô não manda mensagem (demo aguardando revisão, ou pausado à mão). */
   robo_pausado: boolean
   /** Conversa do WhatsApp com o negócio ('sem_whatsapp' = número sem WhatsApp); nulo = nenhuma mensagem ainda. */
@@ -115,7 +117,7 @@ export function mensagemDeLinks(p: Pick<Prospect, 'demo_slug' | 'contato_nome' |
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, ver_depois_em, robo_pausado, whatsapp_jid, whatsapp_conferido, whatsapp_numero, whatsapp_ficha:demo_ficha->>whatsapp, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain)'
 
 /**
  * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando
@@ -179,6 +181,9 @@ export const esperandoConferencia = (p: Contato) =>
 
 /** Sem WhatsApp e ainda sem conversa: sai da lista principal de Sua vez e fica em Sua vez → Sem WhatsApp. */
 export const naListaSemWhatsApp = (p: Prospect) => semWhatsApp(p) && (p.status === 'novo' || p.status === 'demo_criada')
+
+/** Pronto para demo que o Djonei deixou para depois: fica só em Sua vez → Ver depois. Gerou a demo, sai sozinho. */
+export const naListaVerDepois = (p: Prospect) => !!p.ver_depois_em && etapaDemo(p) === 'pronto' && !naListaSemWhatsApp(p)
 
 /** O robô está tocando a conversa: manda a 1ª mensagem (só celular), os acompanhamentos e as respostas. Reunião fica com o Djonei. */
 export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug'> & Contato) {

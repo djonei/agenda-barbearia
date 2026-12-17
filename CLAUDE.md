@@ -128,7 +128,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   `website_kind='concorrente'` e não ganha ficha; quem atende só por ordem de chegada sai da prospecção.
   Ficha pronta = tem `conferida_em`. Tela (17/12/2026) organizada por "de quem é a vez" (`grupoDoProspect` em
   `src/lib/prospeccao.ts`; no computador, barra lateral): **Sua vez** (Pronto para demo → Gerar demo; Aguardando revisão →
-  Liberar para o robô / Refazer logo; Com você; fase que o robô não toca) · **Com o robô** (`comRobo`) · **Fichas em preparo**
+  Liberar para o robô / Refazer logo; Com você; fase que o robô não toca; subfiltros Sem WhatsApp e **Ver depois**:
+  pronto para demo que o Djonei deixou para depois, `prospects.ver_depois_em`, `naListaVerDepois`, sai sozinho ao gerar a demo) · **Com o robô** (`comRobo`) · **Fichas em preparo**
   (sem ficha; some quando a fila acaba) · **Encerrados** (Cliente, Perdido, Excluídos) · Todos. Abriram a demo é uma caixa de marcar.
   As fichas são montadas pela skill `revisar-prospect` na tarefa agendada `fichas-da-prospeccao` (dias úteis 14h, 50 por vez,
   pedidos do botão Pedir ficha primeiro).
