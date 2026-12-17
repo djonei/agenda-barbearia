@@ -13,6 +13,7 @@ import {
   FASE,
   FASES,
   grupoDoProspect,
+  comRobo,
   urgencia,
   type Grupo,
   MOTIVOS_PERDA,
@@ -578,6 +579,21 @@ function Cartao({
               className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
             >
               Liberar para o robô
+            </button>
+          )}
+          {comRobo(p) && !p.excluido_em && (
+            <button
+              onClick={() => {
+                const conversa = !!p.whatsapp_jid && p.whatsapp_jid !== 'sem_whatsapp'
+                const aviso = conversa
+                  ? 'O robô para de responder e de mandar lembretes nesta conversa; ela passa para você. Tirar do robô?'
+                  : 'O robô não manda a primeira mensagem; o negócio volta para Aguardando revisão. Tirar do robô?'
+                if (window.confirm(aviso)) atualizar({ robo_pausado: true })
+              }}
+              disabled={!!gerando}
+              className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60"
+            >
+              Tirar do robô
             </button>
           )}
           {p.business && (
