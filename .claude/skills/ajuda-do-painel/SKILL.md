@@ -1,13 +1,27 @@
 ---
 name: ajuda-do-painel
-description: Cria e atualiza os artigos da Central de Ajuda do painel do meunegocio.vip (src/conteudo/ajuda/). Use sempre que uma mudança no projeto alterar algo que quem usa o painel percebe — tela nova, botão, texto, regra, permissão, quem vê o quê, ou configuração do painel que muda o site do cliente —, antes de publicar. Também quando o Djonei pedir "atualiza a ajuda", "cria o artigo da tela X" ou revisar artigos.
+description: Porta de entrada única para manter a Central de Ajuda do painel do meunegocio.vip em dia — artigos (src/conteudo/ajuda/) e vídeos. Use sempre que uma funcionalidade do painel for adicionada, alterada ou removida — tela, botão, texto, regra, permissão, quem vê o quê, ou configuração do painel que muda o site do cliente —, antes de publicar: atualiza o artigo e decide, na mesma publicação, se algum vídeo precisa ser criado, refeito ou retirado. Também quando o Djonei pedir "atualiza a ajuda", "cria o artigo da tela X" ou revisar artigos.
 ---
 
 # Ajuda do painel
 
 A Central de Ajuda fica em `/<negócio>/admin/ajuda` e explica o painel para o dono, o profissional e a recepção.
 Ela precisa sempre descrever o sistema **como ele está**. Mudou algo que o usuário do painel percebe → a ajuda muda
-junto, na **mesma publicação**.
+junto, na **mesma publicação**, com os artigos **e os vídeos**. Esta skill é a porta de entrada: ela decide o que muda;
+a skill `video-de-ajuda` só produz e publica os vídeos.
+
+## Roteiro de cada mudança
+
+Para cada funcionalidade que a publicação **adiciona, altera ou remove**:
+
+1. **Artigo** — atualizar o texto (seções abaixo). Adicionada: seção ou artigo novo. Alterada: reescrever o trecho.
+   Removida: tirar a seção, as perguntas que apontam para ela, as `palavras` e as frases de busca que ficaram sem sentido.
+2. **Vídeos** — decidir para cada vídeo afetado (seção "Vídeos"): criar, refazer, retirar ou só reconferir.
+3. **Produzir** os vídeos decididos **na mesma publicação**, com a skill `video-de-ajuda` (eu gravo e publico no
+   Backblaze; não depende do Djonei). Mostrar ao Djonei antes de ligar ao artigo. Se ele não der o "ok" a tempo,
+   publicar o resto e deixar o vídeo nas listas de /clientes ("para gravar" ou "para regravar") até ele ver.
+4. **Assistente** — se a mudança cria, altera ou remove uma configuração, seguir também a skill `acoes-do-assistente`.
+5. **Conferir e entregar** (seção "No fim").
 
 ## Quando usar
 
@@ -41,9 +55,9 @@ trecho ficou errado.
 - `perguntas`: 4 a 8 perguntas frequentes escritas como o usuário perguntaria; cada uma aponta para a `secao` que responde.
   A resposta tem uma ou duas frases e diz onde tocar.
 - `palavras`: termos que o usuário pode digitar e que não aparecem no texto.
-- `video`: `{ id, titulo }` do vídeo no YouTube (não listado, vertical 9:16), só quando existir. `titulo` é o tema do
-  vídeo (o mesmo título do YouTube); aparece no fim do artigo como "Vídeo: <titulo>", com o botão **Ver o vídeo** no topo.
-  Criar ou refazer o vídeo: skill `video-de-ajuda`.
+- `video`: `{ arquivo, titulo, cobre, conferido }`, só quando existir. `arquivo` é o nome no Backblaze, impresso pelo
+  `publicar.py` da skill `video-de-ajuda` (ex.: `agenda-262fff03`). `titulo` é o tema do vídeo; aparece no fim do
+  artigo como "Vídeo: <titulo>", com o botão **Ver o vídeo** no topo. Criar ou refazer o vídeo: skill `video-de-ajuda`.
 
 ## Como escrever
 
@@ -71,19 +85,25 @@ Depois de mexer no artigo:
 
 Cada vídeo declara as seções que mostra (`video.cobre`) e a impressão do texto delas quando foi conferido
 (`video.conferido`, calculada por `impressaoDoVideo` em `src/lib/ajuda/videos.ts`). `tests/ajuda-videos.test.ts`
-falha quando o texto de uma seção coberta muda, e a mensagem traz a impressão nova. Decidir **antes de publicar**:
-- **A tela do vídeo mudou de um jeito que aparece na gravação** (botão, campo, passo, resultado novo ou diferente):
-  `refazer: '<o que mudou, em uma frase>'` e `conferido: '<impressão nova>'`. O vídeo continua no ar (decisão do
-  dono, 17/12/2026) e entra na lista "Vídeos da Ajuda para regravar" em /clientes.
-- **Não aparece na gravação** (texto reescrito, regra que o vídeo não mostra): só `conferido`, com o motivo no commit.
+falha quando o texto de uma seção coberta muda (a mensagem traz a impressão nova) e quando aparece seção nova sem a
+decisão do vídeo (`SECOES_CONHECIDAS`). Decidir **antes de publicar**, para cada caso:
+
+- **Funcionalidade alterada, e a mudança aparece na gravação** (botão, campo, passo, resultado novo ou diferente):
+  refazer o vídeo agora (skill `video-de-ajuda`), trocar `arquivo`, atualizar `conferido` e apagar o arquivo antigo do
+  bucket. Sem o "ok" do Djonei a tempo: `refazer: '<o que mudou, em uma frase>'` e `conferido: '<impressão nova>'`; o
+  vídeo antigo continua no ar e entra em "Vídeos da Ajuda para regravar" em /clientes.
+- **Alterada, mas não aparece na gravação** (texto reescrito, regra que o vídeo não mostra): só `conferido`, com o
+  motivo no commit.
 - Mudança que aparece no vídeo mas cai numa seção fora de `cobre` não dispara a trava: ao mexer numa tela que tem
-  vídeo, conferir também pelo título do vídeo e, se for o caso, marcar `refazer` à mão (ou ampliar `cobre`).
-- Vídeo novo subido: trocar `id`, tirar `refazer`, conferir `cobre` e atualizar `conferido`.
-- **Funcionalidade nova** (seção nova, ou recurso novo dentro de uma seção existente, como os avisos configuráveis):
-  decidir se merece vídeo. Sim → incluir em `src/conteudo/ajuda/videos-a-gravar.ts` (aparece em /clientes como
-  "Vídeos da Ajuda para gravar"). Seção nova faz `tests/ajuda-videos.test.ts` falhar até entrar em `SECOES_CONHECIDAS`;
-  recurso novo dentro de seção existente não dispara teste: a decisão é sua, na entrega.
-- Vídeo da lista "para gravar" subido: pôr `video` no artigo (com `cobre` e `conferido`) e tirar da lista.
+  vídeo, conferir também pelo título do vídeo e, se for o caso, refazer (ou ampliar `cobre`).
+- **Funcionalidade adicionada** (seção nova, ou recurso novo dentro de uma seção existente, como os avisos
+  configuráveis): decidir se merece vídeo. Sim → gravar agora (skill `video-de-ajuda`) e pôr `video` no artigo; sem o
+  "ok" a tempo, incluir em `src/conteudo/ajuda/videos-a-gravar.ts` ("para gravar" em /clientes). Seção nova também
+  entra em `SECOES_CONHECIDAS`. Recurso novo dentro de seção existente não dispara teste: a decisão é sua, na entrega.
+- **Funcionalidade removida:** se o vídeo mostra o que saiu, ele está errado. A tarefa do vídeo ainda existe → refazer
+  sem a parte removida. Não existe mais → tirar `video` do artigo e apagar o arquivo do bucket
+  (`python publicar.py apagar <arquivo>`). Tirar a seção de `SECOES_CONHECIDAS` e de `cobre`, e a linha de
+  `videos-a-gravar.ts` que apontar para ela.
 - Na entrega, listar ao Djonei os vídeos afetados e a decisão de cada um.
 
 ## Tela nova no painel
@@ -95,5 +115,5 @@ falha quando o texto de uma seção coberta muda, e a mensagem traz a impressão
 ## No fim
 
 - `npm test` (busca e trava), `npx tsc --noEmit`, `npx eslint` nos arquivos alterados.
-- Na entrega, listar para o Djonei os artigos e seções criados ou alterados, para ele revisar o texto, e os vídeos
-  afetados com a decisão (refazer ou não).
+- Na entrega, listar para o Djonei os artigos e seções criados, alterados ou retirados, para ele revisar o texto, e
+  os vídeos afetados com a decisão (criado, refeito, retirado, só reconferido ou deixado na lista de /clientes).

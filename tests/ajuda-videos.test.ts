@@ -67,3 +67,9 @@ test('vídeos a gravar apontam para seções que existem', () => {
     for (const id of v.secoes) assert.ok(artigo.secoes.some((s) => s.id === id), `seção "${id}" não existe em ${v.artigo}`)
   }
 })
+
+test('vídeos da Ajuda apontam para um arquivo do bucket (<nome>-<impressão>)', () => {
+  for (const a of ARTIGOS.filter((x) => x.video)) {
+    assert.match(a.video!.arquivo, /^[a-z0-9-]+-[0-9a-f]{8}$/, `${a.slug}: use o valor impresso pelo publicar.py`)
+  }
+})

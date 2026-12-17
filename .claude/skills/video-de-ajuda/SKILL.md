@@ -1,6 +1,6 @@
 ---
 name: video-de-ajuda
-description: Cria ou refaz os vídeos curtos da Central de Ajuda do painel do meunegocio.vip (vertical 9:16, narração da Thalita, capturas do painel com toques marcados), posta no YouTube como não listado e liga o vídeo ao artigo. Use em /video-de-ajuda, "faz o vídeo da tela X", "refaz o vídeo da Agenda", "a tela mudou, atualiza o vídeo" ou quando um artigo da ajuda ganhar um passo a passo que pede vídeo.
+description: Cria, refaz ou retira os vídeos curtos da Central de Ajuda do painel do meunegocio.vip (vertical 9:16, narração da Thalita, capturas do painel com toques marcados), publica no Backblaze B2 (bucket meunegocio-ajuda) e liga o vídeo ao artigo. Use em /video-de-ajuda, "faz o vídeo da tela X", "refaz o vídeo da Agenda", "a tela mudou, atualiza o vídeo" ou quando um artigo da ajuda ganhar um passo a passo que pede vídeo.
 ---
 
 # Vídeo de ajuda
@@ -8,9 +8,10 @@ description: Cria ou refaz os vídeos curtos da Central de Ajuda do painel do me
 Cada artigo da Central de Ajuda (`src/conteudo/ajuda/<tela>.ts`) pode ter um vídeo curto que mostra **uma** tarefa
 da tela, passo a passo. O artigo mostra o botão **Ver o vídeo** no topo e "Vídeo: <título>" no fim (campo `video:`).
 
-**O que fazer** está em /clientes, nas listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`)
-e "para regravar" (artigos com `video.refazer`). Quem decide se um vídeo entra nessas listas é a skill
-`ajuda-do-painel` (seção "Vídeos"); esta skill grava, posta e tira o vídeo da lista.
+**Quem decide** o que gravar, refazer ou retirar é a skill `ajuda-do-painel` (seção "Vídeos"), na mesma publicação
+da mudança no painel; esta skill só produz, publica e liga ao artigo. O que ficou pendente está em /clientes, nas
+listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) e "para regravar" (artigos com
+`video.refazer`).
 
 ## Regras fixas (decididas pelo Djonei em 15/12/2026)
 
@@ -23,16 +24,23 @@ e "para regravar" (artigos com `video.refazer`). Quem decide se um vídeo entra 
 - **Texto:** a fala e a legenda saem do artigo da tela, sem inventar. Nomes de botões e opções exatamente como na tela.
   A legenda é a versão curta da fala (até ~4 linhas na tela).
 - **Dados pessoais:** borrar antes de postar o e-mail do dono na lista da Equipe e **qualquer telefone** de cliente,
-  mesmo os de demonstração. O YouTube já removeu um vídeo ("A ficha do cliente") por mostrar telefone.
-- **Onde fica:** YouTube, canal "Meu Negócio VIP" (@meunegociovip), como **não listado**. O título no YouTube é o
-  mesmo `titulo` do roteiro e do campo `video:` do artigo.
-- **Postar é publicar:** mostrar o vídeo ao Djonei e postar só depois do "ok" dele.
+  mesmo os de demonstração. O YouTube já removeu um vídeo ("A ficha do cliente") por mostrar telefone; vale também no Backblaze.
+- **Onde fica (desde 17/12/2026):** Backblaze B2 da conta do Djonei, bucket público `meunegocio-ajuda`
+  (`https://f005.backblazeb2.com/file/meunegocio-ajuda/`). A página do artigo toca o vídeo no player do navegador
+  (`urlDoVideo` / `urlDaCapa` em `src/lib/ajuda/videos.ts`). Os vídeos antigos seguem no YouTube (@meunegociovip,
+  não listados), fora do site; apagar lá só quando o Djonei pedir.
+- **Chave:** `C:\Users\DSch05\backblaze-meunegocio.txt` (`keyID` / `applicationKey`), chave
+  `meunegocio-ajuda-videos`, só deste bucket, leitura e escrita. Usar só pelo `publicar.py`; nunca exibir, copiar
+  ou commitar.
+- **Publicar é publicar:** mostrar o vídeo ao Djonei e ligar ao artigo só depois do "ok" dele.
 
 ## Onde fica cada coisa
 
 - Scripts (neste repositório): `.claude/skills/video-de-ajuda/scripts/`
   - `roteiros.py`: um roteiro por tela (`ROTEIROS`), com as falas, legendas e quadros.
   - `video.py`: monta o vídeo (quadros + legendas + narração).
+  - `publicar.py`: envia o vídeo e a capa ao bucket (`python publicar.py <nome>`), apaga (`apagar <arquivo>`) e
+    lista (`listar`).
 - Capturas e vídeos prontos (fora do repositório, por tamanho e por terem dados de demonstração):
   `C:\Users\DSch05\Videos\meunegocio-ajuda\`
   - `capturas/<nome>/*.jpg`: as capturas de cada vídeo;
@@ -69,31 +77,44 @@ e "para regravar" (artigos com `video.refazer`). Quem decide se um vídeo entra 
    Sai `ajuda-<nome>.mp4` na pasta dos vídeos, com a duração.
 3. Assistir/ouvir: conferir pronúncia, tempo de cada quadro e se o círculo cai no lugar certo. Ajustar e montar de novo.
 
-## Passo 4 — Postar e ligar ao artigo
+## Passo 4 — Publicar e ligar ao artigo
 
-1. Mandar o vídeo ao Djonei (`SendUserFile`) e esperar o "ok".
-2. Postar no YouTube Studio pelo Chrome do Djonei (canal @meunegociovip): título = `titulo` do roteiro,
-   visibilidade **Não listado**.
-3. Pegar o id do vídeo (o trecho depois de `youtu.be/` ou `v=`) e gravar no artigo, em `src/conteudo/ajuda/<tela>.ts`:
-   `video: { id, titulo, cobre, conferido }`
+1. Mandar o vídeo ao Djonei (`SendUserFile`) e esperar o "ok". Sem o "ok" a tempo: não ligar ao artigo; deixar na
+   lista de /clientes (ver skill `ajuda-do-painel`).
+2. De dentro da pasta `scripts`:
+   ```bash
+   python publicar.py <nome>
+   ```
+   Envia `ajuda-<nome>.mp4` e a capa (o quadro de 1,5 s, com o título) e imprime o `arquivo` (`<nome>-<impressão>`).
+   Vídeo novo sempre ganha nome novo, então o celular de quem já viu não fica com o antigo.
+3. Gravar no artigo, em `src/conteudo/ajuda/<tela>.ts`: `video: { arquivo, titulo, cobre, conferido }`
    - `cobre`: os ids das seções do artigo que o vídeo mostra;
    - `conferido`: a impressão do texto dessas seções (`impressaoDoVideo` em `src/lib/ajuda/videos.ts`; o
      `tests/ajuda-videos.test.ts` mostra o valor esperado quando falha);
    - vídeo regravado: tirar o `refazer`. Vídeo da lista "para gravar": tirar a linha de `videos-a-gravar.ts`.
-4. `npm test`, `npx tsc --noEmit` e publicar como de costume (CLAUDE.md).
+4. Conferir no servidor local que o vídeo toca no artigo (seção "Vídeo" no fim).
+5. `npm test`, `npx tsc --noEmit` e publicar como de costume (CLAUDE.md).
+6. Depois da publicação no ar, apagar o arquivo antigo do bucket: `python publicar.py apagar <arquivo antigo>`.
 
-## Vídeos existentes (15/12/2026)
+## Retirar um vídeo
 
-| Nome | Título | Artigo |
-|---|---|---|
-| agenda | Marcar um horário pelo painel | agenda.ts |
-| ausencias | Registrar uma ausência | ausencias.ts |
-| clientes | A ficha do cliente | clientes.ts |
-| servicos | Cadastrar um serviço | servicos.ts |
-| equipe | Horários de atendimento | equipe.ts |
-| relatorios | Relatórios | relatorios.ts |
-| meu-site | Regras de agendamento | meu-site.ts |
+Funcionalidade removida e a tarefa do vídeo não existe mais: tirar `video` do artigo, publicar o site e depois
+`python publicar.py apagar <arquivo>`.
+
+## Vídeos existentes (17/12/2026, no Backblaze)
+
+| Nome | Título | Artigo | Arquivo |
+|---|---|---|---|
+| agenda | Marcar um horário pelo painel | agenda.ts | agenda-262fff03 |
+| ausencias | Registrar uma ausência | ausencias.ts | ausencias-7f528bf5 |
+| clientes | A ficha do cliente | clientes.ts | clientes-a18e2a1a |
+| servicos | Cadastrar um serviço | servicos.ts | servicos-2b4d532e |
+| equipe | Horários de atendimento | equipe.ts | equipe-ef6760a1 |
+| relatorios | Relatórios | relatorios.ts | relatorios-3dacb43a |
+| meu-site | Regras de agendamento | meu-site.ts | meu-site-85efc234 |
+
+O valor certo é sempre o do artigo (`video.arquivo`); esta tabela é só para localizar.
 
 Regravar (vídeo com `refazer`): o vídeo antigo segue no ar até o novo subir (decisão do Djonei, 17/12/2026).
-Refazer só as capturas que mudaram, montar de novo, postar o novo, trocar o `id` no artigo e apagar o antigo no
-YouTube com o "ok" do Djonei.
+Refazer só as capturas que mudaram, montar de novo, publicar o novo, trocar o `arquivo` no artigo e, com a
+publicação no ar, apagar o antigo do bucket (`python publicar.py apagar <arquivo antigo>`).

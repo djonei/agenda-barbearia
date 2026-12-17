@@ -6,6 +6,7 @@ import { useTenantHref } from '@/components/business-context'
 import { TextoAjuda } from '@/components/admin/texto-ajuda'
 import { artigoPorSlug } from '@/conteudo/ajuda'
 import { podeVer } from '@/lib/ajuda/tipos'
+import { urlDaCapa, urlDoVideo } from '@/lib/ajuda/videos'
 import { usePerfilAjuda } from '../perfil'
 
 /** Um artigo da Ajuda: resumo, vídeo (quando houver), seções e perguntas frequentes */
@@ -108,13 +109,14 @@ export default function ArtigoAjudaPage() {
           <section id="video" className="scroll-mt-20 md:scroll-mt-6">
             <h2 className="text-lg font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Vídeo: {artigo.video.titulo}</h2>
             <div className="mx-auto w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden" style={{ border: '1px solid var(--color-border)' }}>
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${artigo.video.id}?rel=0`}
+              <video
+                src={urlDoVideo(artigo.video)}
+                poster={urlDaCapa(artigo.video)}
                 title={`Vídeo: ${artigo.video.titulo}`}
-                className="w-full h-full"
-                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-                loading="lazy"
+                className="w-full h-full bg-black"
+                controls
+                playsInline
+                preload="none"
               />
             </div>
           </section>

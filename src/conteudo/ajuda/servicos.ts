@@ -5,7 +5,7 @@ export const servicos: ArtigoAjuda = {
   titulo: 'Serviços',
   resumo: 'Cadastre os serviços com preço e duração e marque quem faz cada um. É o que o cliente escolhe no site.',
   tela: '/admin/servicos',
-  video: { id: 'RB8fDqniHrQ', titulo: 'Cadastrar um serviço', cobre: ['cadastrar'], conferido: 'd3e8f904' },
+  video: { arquivo: 'servicos-2b4d532e', titulo: 'Cadastrar um serviço', cobre: ['cadastrar'], conferido: 'd3e8f904' },
   palavras: ['serviço', 'preço', 'tabela de preços', 'valor do corte', 'procedimento', 'cardápio'],
   secoes: [
     {

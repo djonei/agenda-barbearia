@@ -1,4 +1,11 @@
-import type { ArtigoAjuda } from './tipos'
+import type { ArtigoAjuda, VideoAjuda } from './tipos'
+
+/** Bucket público do Backblaze com os vídeos da Ajuda (mesmo endereço do publicar.py da skill video-de-ajuda) */
+export const VIDEOS_URL = 'https://f005.backblazeb2.com/file/meunegocio-ajuda'
+
+/** Endereço do vídeo e da capa */
+export const urlDoVideo = (video: VideoAjuda) => `${VIDEOS_URL}/${video.arquivo}.mp4`
+export const urlDaCapa = (video: VideoAjuda) => `${VIDEOS_URL}/${video.arquivo}.jpg`
 
 /**
  * Impressão do texto que um vídeo da Ajuda mostra: título e texto das seções de `video.cobre`.

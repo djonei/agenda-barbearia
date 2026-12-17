@@ -36,7 +36,7 @@ export interface ArtigoAjuda {
   palavras: string[]
   secoes: SecaoAjuda[]
   perguntas: PerguntaAjuda[]
-  /** Vídeo no YouTube (não listado, vertical): código e tema, que aparece no título da seção do vídeo */
+  /** Vídeo curto (vertical), guardado no Backblaze: arquivo e tema, que aparece no título da seção do vídeo */
   video?: VideoAjuda
 }
 
@@ -45,7 +45,8 @@ export interface ArtigoAjuda {
  * seções de `cobre`: mudou o texto, a publicação para até alguém decidir se o vídeo precisa ser refeito.
  */
 export type VideoAjuda = {
-  id: string
+  /** Nome do arquivo no bucket, sem extensão (<nome>-<impressão>): .mp4 é o vídeo e .jpg a capa. Ver urlDoVideo */
+  arquivo: string
   titulo: string
   /** Seções do artigo que o vídeo mostra (ids de `secoes`) */
   cobre: string[]

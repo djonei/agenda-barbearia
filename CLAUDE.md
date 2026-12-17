@@ -18,16 +18,19 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   variáveis não usadas DAY_NAMES/services/schedules na agenda.
 
 ## Central de Ajuda (obrigatório)
-- Toda mudança que quem usa o painel percebe (tela, botão, texto, regra, permissão, quem vê o quê, ou configuração
-  do painel que muda o site do cliente) atualiza a ajuda **na mesma publicação**: usar a skill `ajuda-do-painel`
-  (`.claude/skills/ajuda-do-painel/SKILL.md`) antes de publicar. Mudança só interna não precisa.
+- Toda funcionalidade do painel **adicionada, alterada ou removida** que quem usa o painel percebe (tela, botão, texto,
+  regra, permissão, quem vê o quê, ou configuração do painel que muda o site do cliente) atualiza a ajuda **na mesma
+  publicação**, artigos e vídeos: usar a skill `ajuda-do-painel` (`.claude/skills/ajuda-do-painel/SKILL.md`), a porta
+  de entrada única, antes de publicar. Ela decide se algum vídeo precisa ser criado, refeito ou retirado; a skill
+  `video-de-ajuda` produz e publica. Mudança só interna não precisa.
 - Tela nova no painel ganha artigo e o "?" (`AtalhoAjuda`); `tests/ajuda-cobertura.test.ts` falha se faltar.
-- Vídeos da ajuda (9:16, voz Thalita, YouTube não listado): skill `video-de-ajuda` (`.claude/skills/video-de-ajuda/`).
-- Na entrega, listar ao Djonei os artigos e seções alterados para ele revisar.
-- Vídeos da ajuda: `video.cobre` (seções que o vídeo mostra) + `video.conferido`; `tests/ajuda-videos.test.ts` falha quando
-  o texto coberto muda. Decidir: refazer (`refazer: '<motivo>'`, aparece em /clientes; o vídeo segue no ar) ou não
-  (só `conferido`, motivo no commit). Funcionalidade nova que merece vídeo: `src/conteudo/ajuda/videos-a-gravar.ts`
-  (seção nova exige a decisão: `SECOES_CONHECIDAS`). Na entrega, listar os vídeos afetados e a decisão.
+- Vídeos (9:16, voz Thalita) ficam no Backblaze B2, bucket público `meunegocio-ajuda` (desde 17/12/2026; antes, YouTube).
+  Chave só desse bucket em `C:\Users\DSch05\backblaze-meunegocio.txt`: mesmas regras da chave da OpenAI. Publicar e
+  apagar: `.claude/skills/video-de-ajuda/scripts/publicar.py`. Artigo: `video.arquivo` (`<nome>-<impressão>`).
+- Trava: `video.cobre` + `video.conferido`; `tests/ajuda-videos.test.ts` falha quando o texto coberto muda ou aparece
+  seção nova sem a decisão (`SECOES_CONHECIDAS`). Vídeo sem o "ok" do Djonei a tempo fica nas listas de /clientes
+  (`refazer: '<motivo>'` ou `src/conteudo/ajuda/videos-a-gravar.ts`).
+- Na entrega, listar ao Djonei os artigos e seções alterados e os vídeos afetados com a decisão de cada um.
 
 ## Assistente da ajuda (obrigatório)
 - O assistente (painel → Ajuda → **Perguntar**) explica e também **faz** as configurações pela conversa, com cartão
