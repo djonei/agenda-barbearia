@@ -141,11 +141,11 @@ export function AvisosPush({ businessId }: { businessId: string }) {
   if (estado === 'ativo') {
     return (
       <>
-        <div className="ml-1 text-xs flex items-start gap-2" style={{ color: 'var(--color-gray)' }}>
+        <div className="ml-auto text-xs flex items-start gap-2 text-right" style={{ color: 'var(--color-gray)' }}>
           <span className="mt-0.5"><SinoIcone /></span>
           <div>
             <p>Avisos ligados neste aparelho.</p>
-            <p className="flex gap-3 mt-0.5">
+            <p className="flex justify-end gap-3 mt-0.5">
               <button onClick={() => setConfigurando((c) => !c)} className="underline">Configurar</button>
               <button onClick={desativar} disabled={ocupado} className="underline">Desligar</button>
             </p>
@@ -164,7 +164,7 @@ export function AvisosPush({ businessId }: { businessId: string }) {
     return (
       <button
         onClick={() => setDispensado(false)}
-        className="ml-1 text-xs flex items-center gap-2"
+        className="ml-auto text-xs flex items-center gap-2"
         style={{ color: 'var(--color-gray)' }}
       >
         <SinoIcone /> Receber avisos no celular
