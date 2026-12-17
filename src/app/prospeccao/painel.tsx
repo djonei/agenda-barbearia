@@ -52,18 +52,17 @@ import { VirarCliente } from './virar-cliente'
 import { FichaDaDemo, type Ficha } from './ficha-da-demo'
 import { ImagensDaDemo, type TipoImagem } from './imagens-da-demo'
 
-type Filtro = Grupo | 'todos'
+type Filtro = Grupo | 'abriram' | 'todos'
 type Sub = 'cliente' | 'perdido' | 'excluidos' | 'sem_whatsapp' | 'ver_depois'
 
-/** Filtros que ficam no endereço da página (?filtro=encerrados&sub=perdido&ramo=barbearia&abriram=1), para o F5 não perdê-los. */
+/** Filtros que ficam no endereço da página (?filtro=encerrados&sub=perdido&ramo=barbearia), para o F5 não perdê-los. */
 export interface FiltrosDaUrl {
   filtro?: string
   sub?: string
   ramo?: string
-  abriram?: string
 }
 
-const FILTROS: Filtro[] = ['suavez', 'robo', 'preparo', 'encerrados', 'todos']
+const FILTROS: Filtro[] = ['preparo', 'suavez', 'robo', 'abriram', 'encerrados', 'todos']
 const ehFiltro = (v?: string): v is Filtro => !!v && (FILTROS as string[]).includes(v)
 const ehSub = (v?: string): v is Sub => v === 'cliente' || v === 'perdido' || v === 'excluidos' || v === 'sem_whatsapp' || v === 'ver_depois'
 
@@ -77,8 +76,49 @@ interface Evento {
 
 const ORDEM = Object.fromEntries(FASES.map((f, i) => [f.id, i])) as Record<Fase, number>
 
-const COLUNAS: Coluna[] = ['todos', 'suavez', 'sem_whatsapp', 'ver_depois', 'robo', 'preparo', 'encerrados', 'cliente', 'perdido', 'excluidos']
+const COLUNAS: Coluna[] = ['todos', 'preparo', 'suavez', 'sem_whatsapp', 'ver_depois', 'robo', 'abriram', 'encerrados', 'cliente', 'perdido', 'excluidos']
 const DA_SUA_VEZ: Coluna[] = ['suavez', 'sem_whatsapp', 'ver_depois']
+
+/** Colunas do kanban que podem ser escondidas (caixas na linha da busca); a escolha fica guardada no navegador. */
+const OPCIONAIS: { id: Coluna; label: string }[] = [
+  { id: 'sem_whatsapp', label: 'Sem WhatsApp' },
+  { id: 'ver_depois', label: 'Ver depois' },
+  { id: 'encerrados', label: 'Encerrados' },
+  { id: 'perdido', label: 'Perdido' },
+  { id: 'excluidos', label: 'Excluídos' },
+]
+const CHAVE_OCULTAS = 'prospeccao:colunas-ocultas'
+const avisosOcultas = new Set<() => void>()
+function lerOcultas() {
+  try {
+    return localStorage.getItem(CHAVE_OCULTAS) ?? ''
+  } catch {
+    return ''
+  }
+}
+function useColunasOcultas() {
+  const bruto = useSyncExternalStore(
+    (avisar) => {
+      avisosOcultas.add(avisar)
+      window.addEventListener('storage', avisar)
+      return () => {
+        avisosOcultas.delete(avisar)
+        window.removeEventListener('storage', avisar)
+      }
+    },
+    lerOcultas,
+    () => ''
+  )
+  const ocultas = useMemo(() => bruto.split(',').filter(Boolean) as Coluna[], [bruto])
+  const mostrar = (c: Coluna, sim: boolean) => {
+    const novo = sim ? ocultas.filter((x) => x !== c) : [...ocultas, c]
+    try {
+      localStorage.setItem(CHAVE_OCULTAS, novo.join(','))
+    } catch {}
+    avisosOcultas.forEach((a) => a())
+  }
+  return [ocultas, mostrar] as const
+}
 
 /** Computador (lg do Tailwind) mostra o kanban; celular, a lista. Só um dos dois é desenhado. */
 const COMPUTADOR = '(min-width: 1024px)'
@@ -119,8 +159,6 @@ export default function Painel({
   const [grupo, setGrupo] = useState<Filtro>(ehFiltro(url.filtro) ? url.filtro : 'suavez')
   // Dentro de Encerrados: Cliente, Perdido ou Excluídos; dentro de Sua vez: Sem WhatsApp
   const [sub, setSub] = useState<Sub | ''>(ehSub(url.sub) ? url.sub : '')
-  // Abriram a demo: vale para qualquer grupo
-  const [abriram, setAbriram] = useState(url.abriram === '1')
 
   // Guarda os filtros no endereço (sem recarregar a página)
   useEffect(() => {
@@ -128,9 +166,8 @@ export default function Painel({
     q.set('filtro', grupo)
     if (sub) q.set('sub', sub)
     if (ramo) q.set('ramo', ramo)
-    if (abriram) q.set('abriram', '1')
     window.history.replaceState(null, '', `${window.location.pathname}?${q}`)
-  }, [grupo, sub, ramo, abriram])
+  }, [grupo, sub, ramo])
 
   // Ao voltar para a aba, lê a lista de novo (a skill revisar-prospect e o robô mudam o banco por fora)
   const ultimaLeitura = useRef(0)
@@ -170,10 +207,10 @@ export default function Painel({
   const nSemWhatsApp = useMemo(() => ativos.filter((p) => grupoDoProspect(p) === 'suavez' && naListaSemWhatsApp(p)).length, [ativos])
   const nVerDepois = useMemo(() => ativos.filter((p) => grupoDoProspect(p) === 'suavez' && naListaVerDepois(p)).length, [ativos])
   const visitasDe = (p: Prospect) => (p.demo_slug ? visitas[p.demo_slug] ?? null : null)
-  const nAbriram = ativos.filter((p) => visitasDe(p)).length
+  const nAbriram = ativos.filter((p) => naColuna(p, 'abriram', !!visitasDe(p))).length
   const fechado = ativos.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
 
-  // Busca, ramo e Abriram a demo valem para todas as colunas; cada coluna tem a sua ordem
+  // Busca e ramo valem para todas as colunas; cada coluna tem a sua ordem
   const porColuna = useMemo(() => {
     const q = busca.trim().toLowerCase()
     // Telefone: compara só os dígitos ("47 99999", "(47) 99999-0001" e "4799999" acham o mesmo)
@@ -185,11 +222,11 @@ export default function Painel({
         !(qDigitos.length >= 3 && telefone(p.phone)?.digitos.includes(qDigitos))
       )
         return false
-      if (ramo && p.category !== ramo) return false
-      return !abriram || !!visitasDe(p)
+      return !ramo || p.category === ramo
     })
     const ordem = (c: Coluna) => (a: Prospect, b: Prospect) => {
-      if (abriram) return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
+      // Abriram a demo: o acesso mais recente primeiro
+      if (c === 'abriram') return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
       if (DA_SUA_VEZ.includes(c) && urgencia(a) !== urgencia(b)) return urgencia(a) - urgencia(b)
       const na = a.next_action_at ?? '9999', nb = b.next_action_at ?? '9999'
       if (na !== nb) return na < nb ? -1 : 1
@@ -197,14 +234,16 @@ export default function Painel({
       return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
     }
     return Object.fromEntries(
-      COLUNAS.map((c) => [c, filtrados.filter((p) => naColuna(p, c)).sort(ordem(c))])
+      COLUNAS.map((c) => [c, filtrados.filter((p) => naColuna(p, c, !!visitasDe(p))).sort(ordem(c))])
     ) as Record<Coluna, Prospect[]>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, busca, ramo, abriram, visitas])
+  }, [lista, busca, ramo, visitas])
   // Celular: a lista do grupo escolhido (ou do subfiltro dele)
   const visiveis = porColuna[grupo === 'todos' ? 'todos' : sub || grupo]
   const computador = useComputador()
   const [todosAberto, setTodosAberto] = useState(false)
+  const [ocultas, mostrarColuna] = useColunasOcultas()
+  const [visitasAberto, setVisitasAberto] = useState(false)
 
   /** Lê de novo um negócio do banco (depois de Gerar demo, que muda fase, demo e robô de uma vez). */
   async function recarregar(id: string) {
@@ -238,14 +277,15 @@ export default function Painel({
     return salvar(p.id, m)
   }
 
-  // Fichas em preparo some da navegação quando a rotina acabar a fila
-  const itens: { id: Filtro; label: string; dica: string; n: number }[] = [
-    { id: 'suavez', label: 'Sua vez', dica: 'Esperando uma ação sua', n: porGrupo.suavez },
-    { id: 'robo', label: 'Com o robô', dica: 'O robô está conversando', n: porGrupo.robo },
-    { id: 'preparo', label: 'Fichas em preparo', dica: 'A rotina monta 50 por dia, às 14h', n: porGrupo.preparo },
-    { id: 'encerrados', label: 'Encerrados', dica: 'Cliente, perdido e excluídos', n: porGrupo.encerrados },
-    { id: 'todos', label: 'Todos', dica: 'Todos os negócios, menos os excluídos', n: ativos.length },
-  ].filter((i) => i.id !== 'preparo' || i.n > 0 || grupo === 'preparo') as { id: Filtro; label: string; dica: string; n: number }[]
+  // Celular: os grupos na ordem do fluxo, como as colunas do computador; Fichas em preparo some quando a rotina acabar a fila
+  const itens: { id: Filtro; label: string; n: number }[] = [
+    { id: 'preparo', label: 'Fichas em preparo', n: porGrupo.preparo },
+    { id: 'suavez', label: 'Sua vez', n: porGrupo.suavez },
+    { id: 'robo', label: 'Com o robô', n: porGrupo.robo },
+    { id: 'abriram', label: 'Abriram a demo', n: nAbriram },
+    { id: 'encerrados', label: 'Encerrados', n: porGrupo.encerrados },
+    { id: 'todos', label: 'Todos', n: ativos.length },
+  ].filter((i) => i.id !== 'preparo' || i.n > 0 || grupo === 'preparo') as { id: Filtro; label: string; n: number }[]
   const subs: { id: Sub; label: string; n: number }[] =
     grupo === 'suavez'
       ? ([
@@ -279,10 +319,26 @@ export default function Painel({
           <option key={k} value={k}>{v}</option>
         ))}
       </select>
-      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
-        <input type="checkbox" checked={abriram} onChange={(e) => setAbriram(e.target.checked)} className="h-4 w-4 accent-stone-900" />
-        Abriram a demo <span className="tabular-nums text-stone-400">{nAbriram}</span>
-      </label>
+      <button
+        type="button"
+        onClick={() => setVisitasAberto(true)}
+        className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-medium"
+      >
+        Visitas ao meunegocio.vip
+      </button>
+      {/* Computador: mostrar ou esconder colunas do kanban */}
+      {computador &&
+        OPCIONAIS.map((c) => (
+          <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+            <input
+              type="checkbox"
+              checked={!ocultas.includes(c.id)}
+              onChange={(e) => mostrarColuna(c.id, e.target.checked)}
+              className="h-4 w-4 accent-stone-900"
+            />
+            {c.label}
+          </label>
+        ))}
     </div>
   )
 
@@ -307,17 +363,18 @@ export default function Painel({
   // Computador: kanban com uma coluna por grupo e subgrupo (Todos recolhida à esquerda); sem arrastar
   const colunasDoQuadro = (
     [
+      { id: 'preparo', label: 'Fichas em preparo', dica: 'A rotina monta 50 por dia, às 14h' },
       { id: 'suavez', label: 'Sua vez', dica: 'Esperando uma ação sua' },
       { id: 'sem_whatsapp', label: 'Sem WhatsApp' },
       { id: 'ver_depois', label: 'Ver depois' },
       { id: 'robo', label: 'Com o robô', dica: 'O robô está conversando' },
-      { id: 'preparo', label: 'Fichas em preparo', dica: 'A rotina monta 50 por dia, às 14h' },
+      { id: 'abriram', label: 'Abriram a demo' },
       { id: 'encerrados', label: 'Encerrados', dica: 'Cliente e perdido' },
       { id: 'cliente', label: 'Cliente' },
       { id: 'perdido', label: 'Perdido' },
       { id: 'excluidos', label: 'Excluídos' },
     ] as { id: Coluna; label: string; dica?: string }[]
-  ).filter((c) => c.id !== 'preparo' || porGrupo.preparo > 0)
+  ).filter((c) => (c.id !== 'preparo' || porGrupo.preparo > 0) && !ocultas.includes(c.id))
 
   const cartoes = (ps: Prospect[]) =>
     ps.map((p) => (
@@ -422,7 +479,6 @@ export default function Painel({
           <p className="mt-6 text-center text-xs text-stone-400">
             {visiveis.length} de {grupo === 'encerrados' && sub === 'excluidos' ? excluidos : ativos.length} negócios
           </p>
-          <ResumoPlataforma visitas={plataforma} />
         </div>
       )}
 
@@ -442,11 +498,10 @@ export default function Painel({
             </button>
           )}
           {colunasDoQuadro.map((c) => colunaDoQuadro(c))}
-          <div className="w-[500px] shrink-0 overflow-y-auto">
-            <ResumoPlataforma visitas={plataforma} />
-          </div>
         </div>
       )}
+
+      {visitasAberto && <ResumoPlataforma visitas={plataforma} fechar={() => setVisitasAberto(false)} />}
     </main>
   )
 }
@@ -1087,38 +1142,52 @@ function rotuloOrigem(o: string) {
   return o.startsWith('ref:') ? `Selo no site de ${o.slice(4)}` : o
 }
 
-/** Visitas às páginas da plataforma nos últimos 30 dias. */
-function ResumoPlataforma({ visitas }: { visitas: VisitaPlataforma[] }) {
+/** Visitas às páginas da plataforma nos últimos 30 dias (modal do botão na linha da busca). */
+function ResumoPlataforma({ visitas, fechar }: { visitas: VisitaPlataforma[]; fechar: () => void }) {
   const [agora] = useState(() => Date.now())
   const semana = visitas.filter((v) => Date.parse(v.created_at) > agora - 7 * 86_400_000)
   const pessoas = (l: VisitaPlataforma[]) => new Set(l.map((v) => v.visitor)).size
   const origens = contar(visitas.map((v) => (v.origin ? rotuloOrigem(v.origin) : null)), 'Direto (link, favorito ou digitado)')
   const paginas = contar(visitas.map((v) => ROTULO_PAGINA[v.path] ?? v.path), '')
 
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && fechar()
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [fechar])
+
   return (
-    <details className="mt-8 rounded-2xl border border-stone-200 bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-semibold">Visitas ao meunegocio.vip</summary>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-stone-50 p-3">
-          <p className="text-xs text-stone-500">Últimos 7 dias</p>
-          <p className="text-lg font-semibold tabular-nums">{semana.length} <span className="text-xs font-normal text-stone-500">visitas · {pessoas(semana)} pessoas</span></p>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="visitas-plataforma">
+      <div className="absolute inset-0 bg-black/50" onClick={fechar} />
+      <div className="relative w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-5 text-sm shadow-xl">
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="visitas-plataforma" className="text-lg font-semibold leading-snug">Visitas ao meunegocio.vip</h2>
+          <button type="button" onClick={fechar} className="rounded-full px-3 py-1 text-sm font-semibold text-stone-500">
+            Fechar
+          </button>
         </div>
-        <div className="rounded-xl bg-stone-50 p-3">
-          <p className="text-xs text-stone-500">Últimos 30 dias</p>
-          <p className="text-lg font-semibold tabular-nums">{visitas.length} <span className="text-xs font-normal text-stone-500">visitas · {pessoas(visitas)} pessoas</span></p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs text-stone-500">Últimos 7 dias</p>
+            <p className="text-lg font-semibold tabular-nums">{semana.length} <span className="text-xs font-normal text-stone-500">visitas · {pessoas(semana)} pessoas</span></p>
+          </div>
+          <div className="rounded-xl bg-stone-50 p-3">
+            <p className="text-xs text-stone-500">Últimos 30 dias</p>
+            <p className="text-lg font-semibold tabular-nums">{visitas.length} <span className="text-xs font-normal text-stone-500">visitas · {pessoas(visitas)} pessoas</span></p>
+          </div>
         </div>
+        {visitas.length > 0 && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Lista titulo="De onde vieram" itens={origens} />
+            <Lista titulo="Páginas" itens={paginas} />
+          </div>
+        )}
+        <p className="mt-4 text-xs text-stone-500">
+          Este aparelho não entra na contagem, nem os acessos feitos com você logado. Abra esta página uma vez em cada celular ou
+          computador que você usa.
+        </p>
       </div>
-      {visitas.length > 0 && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Lista titulo="De onde vieram" itens={origens} />
-          <Lista titulo="Páginas" itens={paginas} />
-        </div>
-      )}
-      <p className="mt-4 text-xs text-stone-500">
-        Este aparelho não entra na contagem, nem os acessos feitos com você logado. Abra esta página uma vez em cada celular ou
-        computador que você usa.
-      </p>
-    </details>
+    </div>
   )
 }
 

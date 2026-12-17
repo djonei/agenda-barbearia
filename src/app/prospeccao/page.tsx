@@ -18,7 +18,7 @@ function diasAtras(dias: number) {
 }
 
 export default async function ProspeccaoPage({ searchParams }: { searchParams: Promise<FiltrosDaUrl> }) {
-  const { filtro, sub, ramo, abriram } = await searchParams
+  const { filtro, sub, ramo } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -46,6 +46,6 @@ export default async function ProspeccaoPage({ searchParams }: { searchParams: P
       inicial={prospects}
       visitas={visitas}
       plataforma={(plataforma ?? []) as VisitaPlataforma[]}
-      url={{ filtro, sub, ramo, abriram }}
+      url={{ filtro, sub, ramo }}
     />
 }

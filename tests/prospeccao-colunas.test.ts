@@ -19,8 +19,8 @@ const pronto = {
   phone: '(47) 99999-0001',
 } as unknown as Prospect
 const p = (m: Partial<Prospect>) => ({ ...pronto, ...m }) as Prospect
-const COLUNAS: Coluna[] = ['todos', 'suavez', 'sem_whatsapp', 'ver_depois', 'robo', 'preparo', 'encerrados', 'cliente', 'perdido', 'excluidos']
-const colunas = (x: Prospect) => COLUNAS.filter((c) => naColuna(x, c))
+const COLUNAS: Coluna[] = ['todos', 'suavez', 'sem_whatsapp', 'ver_depois', 'robo', 'preparo', 'abriram', 'encerrados', 'cliente', 'perdido', 'excluidos']
+const colunas = (x: Prospect, abriu = false) => COLUNAS.filter((c) => naColuna(x, c, abriu))
 
 test('pronto para demo: Sua vez e Todos', () => assert.deepEqual(colunas(p({})), ['todos', 'suavez']))
 
@@ -42,3 +42,9 @@ test('cliente e perdido: Encerrados e a coluna da fase', () => {
 
 test('excluído: só em Excluídos', () =>
   assert.deepEqual(colunas(p({ excluido_em: '2026-12-16T11:00:00Z', status: 'perdido' })), ['excluidos']))
+
+test('abriu a demo: Abriram a demo e a coluna de origem, só em andamento', () => {
+  assert.deepEqual(colunas(p({ status: 'demo_criada', demo_slug: 'x', robo_pausado: false }), true), ['todos', 'robo', 'abriram'])
+  assert.deepEqual(colunas(p({ status: 'cliente', demo_slug: 'x' }), true), ['todos', 'encerrados', 'cliente'])
+  assert.deepEqual(colunas(p({ status: 'demo_criada', demo_slug: 'x', excluido_em: '2026-12-16T11:00:00Z' }), true), ['excluidos'])
+})
