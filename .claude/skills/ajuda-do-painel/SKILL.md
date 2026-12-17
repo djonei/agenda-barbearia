@@ -78,6 +78,11 @@ falha quando o texto de uma seção coberta muda, e a mensagem traz a impressão
 - Mudança que aparece no vídeo mas cai numa seção fora de `cobre` não dispara a trava: ao mexer numa tela que tem
   vídeo, conferir também pelo título do vídeo e, se for o caso, marcar `refazer` à mão (ou ampliar `cobre`).
 - Vídeo novo subido: trocar `id`, tirar `refazer`, conferir `cobre` e atualizar `conferido`.
+- **Funcionalidade nova** (seção nova, ou recurso novo dentro de uma seção existente, como os avisos configuráveis):
+  decidir se merece vídeo. Sim → incluir em `src/conteudo/ajuda/videos-a-gravar.ts` (aparece em /clientes como
+  "Vídeos da Ajuda para gravar"). Seção nova faz `tests/ajuda-videos.test.ts` falhar até entrar em `SECOES_CONHECIDAS`;
+  recurso novo dentro de seção existente não dispara teste: a decisão é sua, na entrega.
+- Vídeo da lista "para gravar" subido: pôr `video` no artigo (com `cobre` e `conferido`) e tirar da lista.
 - Na entrega, listar ao Djonei os vídeos afetados e a decisão de cada um.
 
 ## Tela nova no painel

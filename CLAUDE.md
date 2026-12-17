@@ -25,7 +25,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Na entrega, listar ao Djonei os artigos e seções alterados para ele revisar.
 - Vídeos da ajuda: `video.cobre` (seções que o vídeo mostra) + `video.conferido`; `tests/ajuda-videos.test.ts` falha quando
   o texto coberto muda. Decidir: refazer (`refazer: '<motivo>'`, aparece em /clientes; o vídeo segue no ar) ou não
-  (só `conferido`, motivo no commit). Na entrega, listar os vídeos afetados e a decisão.
+  (só `conferido`, motivo no commit). Funcionalidade nova que merece vídeo: `src/conteudo/ajuda/videos-a-gravar.ts`
+  (seção nova exige a decisão: `SECOES_CONHECIDAS`). Na entrega, listar os vídeos afetados e a decisão.
 
 ## Assistente da ajuda (obrigatório)
 - O assistente (painel → Ajuda → **Perguntar**) explica e também **faz** as configurações pela conversa, com cartão

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ARTIGOS } from '../src/conteudo/ajuda'
 import { impressaoDoVideo } from '../src/lib/ajuda/videos'
+import { VIDEOS_A_GRAVAR } from '../src/conteudo/ajuda/videos-a-gravar'
 
 /**
  * Trava dos vídeos da Ajuda: mudou o texto de uma seção que o vídeo mostra, a publicação para até alguém decidir.
@@ -31,3 +32,38 @@ for (const artigo of ARTIGOS.filter((a) => a.video)) {
     )
   })
 }
+
+/**
+ * Seções que já passaram pela pergunta "isto precisa de vídeo?". Seção nova (ou artigo novo) faz o teste falhar:
+ * decidir se ganha vídeo (sim → incluir em src/conteudo/ajuda/videos-a-gravar.ts) e só então incluir aqui.
+ */
+const SECOES_CONHECIDAS: Record<string, string[]> = {
+  'agenda': ['como-ler', 'marcar', 'detalhes', 'remarcar', 'cancelar', 'falta', 'feriados', 'avisos', 'quem-ve'],
+  'clientes': ['lista', 'situacao', 'buscar', 'ficha', 'whatsapp', 'observacao'],
+  'relatorios': ['de-onde-vem', 'periodo', 'resumo', 'graficos', 'comissao', 'quem-ve'],
+  'ausencias': ['o-que-e', 'registrar', 'marcados', 'consultar', 'apagar', 'quem-pode'],
+  'historico': ['o-que-aparece', 'filtros', 'atalhos', 'quem-ve'],
+  'servicos': ['como-funciona', 'cadastrar', 'preco-diferente', 'intervalo', 'mudar-preco', 'tirar-do-site', 'profissional', 'quem-pode'],
+  'equipe': ['lista', 'adicionar', 'horarios', 'foto', 'servicos', 'acesso', 'recepcao', 'comissao', 'desativar', 'quem-pode'],
+  'meu-site': ['confirmar', 'regras', 'logo', 'icone', 'qr-code', 'capa', 'outras-telas'],
+}
+
+test('seção nova na Ajuda passou pela decisão do vídeo', () => {
+  const novas = ARTIGOS.flatMap((a) =>
+    a.secoes.filter((s) => !(SECOES_CONHECIDAS[a.slug] ?? []).includes(s.id)).map((s) => `${a.slug}#${s.id}`),
+  )
+  assert.deepEqual(
+    novas,
+    [],
+    `Seção nova na Ajuda: ${novas.join(', ')}. Precisa de vídeo? Sim → incluir em videos-a-gravar.ts. ` +
+      'Depois, incluir a seção em SECOES_CONHECIDAS (tests/ajuda-videos.test.ts).',
+  )
+})
+
+test('vídeos a gravar apontam para seções que existem', () => {
+  for (const v of VIDEOS_A_GRAVAR) {
+    const artigo = ARTIGOS.find((a) => a.slug === v.artigo)
+    assert.ok(artigo, `artigo "${v.artigo}" não existe`)
+    for (const id of v.secoes) assert.ok(artigo.secoes.some((s) => s.id === id), `seção "${id}" não existe em ${v.artigo}`)
+  }
+})

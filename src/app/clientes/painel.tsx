@@ -29,9 +29,11 @@ import RegistroDeVisitas from '@/components/registro-visitas'
 import { gerarIconeDoNegocio } from '@/lib/icone-app'
 import { MenuAdmin } from '@/components/admin-plataforma'
 import { ARTIGOS } from '@/conteudo/ajuda'
-import { videosARefazer } from '@/lib/ajuda/videos'
+import { VIDEOS_A_GRAVAR } from '@/conteudo/ajuda/videos-a-gravar'
+import { videosAGravar, videosARefazer } from '@/lib/ajuda/videos'
 
 const VIDEOS_A_REFAZER = videosARefazer(ARTIGOS)
+const VIDEOS_NOVOS = videosAGravar(ARTIGOS, VIDEOS_A_GRAVAR)
 
 type Filtro = 'ativos' | 'renovar' | 'demo' | 'inativos' | 'todos'
 
@@ -155,16 +157,32 @@ export default function Painel({ inicial }: { inicial: Cliente[] }) {
           />
         </section>
 
-        {VIDEOS_A_REFAZER.length > 0 && (
-          <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <p className="font-semibold mb-1">Vídeos da Ajuda para regravar ({VIDEOS_A_REFAZER.length})</p>
-            <ul className="list-disc pl-5 space-y-0.5">
-              {VIDEOS_A_REFAZER.map((v) => (
-                <li key={v.slug}>
-                  <b>{v.video}</b> ({v.artigo}): {v.motivo}
-                </li>
-              ))}
-            </ul>
+        {VIDEOS_A_REFAZER.length + VIDEOS_NOVOS.length > 0 && (
+          <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-2">
+            {VIDEOS_NOVOS.length > 0 && (
+              <div>
+                <p className="font-semibold mb-1">Vídeos da Ajuda para gravar ({VIDEOS_NOVOS.length})</p>
+                <ul className="list-disc pl-5 space-y-0.5">
+                  {VIDEOS_NOVOS.map((v) => (
+                    <li key={v.slug}>
+                      <b>{v.video}</b> ({v.artigo}): {v.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {VIDEOS_A_REFAZER.length > 0 && (
+              <div>
+                <p className="font-semibold mb-1">Vídeos da Ajuda para regravar ({VIDEOS_A_REFAZER.length})</p>
+                <ul className="list-disc pl-5 space-y-0.5">
+                  {VIDEOS_A_REFAZER.map((v) => (
+                    <li key={v.slug}>
+                      <b>{v.video}</b> ({v.artigo}): {v.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         )}
 
