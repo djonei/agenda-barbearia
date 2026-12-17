@@ -213,12 +213,13 @@ async function tratarMensagem(msg) {
     return
   }
   // Robô desligado na janela: a conversa passa para o Djonei, para não ser respondida ao religar
-  if (!ligado && !p.robo_pausado && p.status !== 'cliente' && p.status !== 'perdido') {
+  if (!ligado && !p.robo_pausado && p.status !== 'cliente' && (p.status !== 'perdido' || p.porta_aberta)) {
     await banco.atualizar(p.id, { robo_pausado: true })
     p.robo_pausado = true
     log(`${p.name}: escreveu com o robô desligado, passou para você.`)
   }
-  if (p.robo_pausado || p.status === 'cliente' || p.status === 'perdido') {
+  // Perdido com porta aberta ("não" educado): o robô lê a mensagem no ciclo e decide se responde
+  if (p.robo_pausado || p.status === 'cliente' || (p.status === 'perdido' && !p.porta_aberta)) {
     await avisarDjonei(`${p.business?.name ?? p.name} escreveu (conversa com você, robô não responde):\n"${texto.slice(0, 300)}"`)
     return
   }
@@ -289,7 +290,7 @@ async function responderPendentes() {
   for (const p of lista) {
     const u = ultimas.get(p.id)
     if (!u || u.direction !== 'in') continue
-    if (p.robo_pausado || p.status === 'cliente' || p.status === 'perdido' || !p.whatsapp_jid || !podeAgir(p)) continue
+    if (p.robo_pausado || p.status === 'cliente' || (p.status === 'perdido' && !p.porta_aberta) || !p.whatsapp_jid || !podeAgir(p)) continue
     if (Date.now() - Date.parse(u.created_at) < config.esperaRespostaMs) continue
     if (tratadaAte.get(p.id) === u.created_at) continue // já decidiu não dizer nada
     try {
@@ -336,6 +337,8 @@ async function responder(p) {
     contacted_at: new Date().toISOString(),
   }
   if (d.fase === 'perdido') campos.lost_reason = d.motivo_perda ?? 'Sem interesse'
+  else if (p.status === 'perdido') campos.lost_reason = null // voltou a conversar depois de um "não" educado
+  campos.porta_aberta = d.porta_aberta
   if (d.passar_para_djonei) campos.robo_pausado = true
   await banco.atualizar(p.id, campos)
   log(`${p.name}: ${d.mensagens.length} mensagem(ns) enviada(s), fase ${d.fase}${d.passar_para_djonei ? ', passou para você' : ''}.`)

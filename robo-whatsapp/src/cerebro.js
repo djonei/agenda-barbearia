@@ -67,13 +67,18 @@ const ESQUEMA = {
         'Só quando quem respondeu não é o responsável e passou o WhatsApp de quem é. O robô troca o contato do negócio e escreve para o responsável. Senão, null.',
     },
     motivo_perda: { type: ['string', 'null'], enum: [...MOTIVOS_PERDA, null], description: 'Só quando a fase for perdido.' },
+    porta_aberta: {
+      type: 'boolean',
+      description:
+        'Só quando a fase for perdido: true se foi um "não" educado (seção Recusa logo de cara), para o robô ler e responder se a pessoa voltar a escrever; false em pedido para parar, irritação ou motivo definitivo. Nas outras fases, false.',
+    },
     resposta_automatica: {
       type: 'boolean',
       description:
         'true quando as mensagens novas do cliente são a resposta automática do WhatsApp do negócio (saudação, ausência, link de agendamento), não uma pessoa. Aí: mensagens vazio, fase atual, passar_para_djonei false e, na nota, o que a resposta mostrou (ex.: qual aplicativo de agendamento usam).',
     },
   },
-  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'novo_contato', 'motivo_perda', 'resposta_automatica'],
+  required: ['mensagens', 'fase', 'proxima_acao_em', 'nota', 'passar_para_djonei', 'aviso_para_djonei', 'fora_das_regras', 'novo_contato', 'motivo_perda', 'porta_aberta', 'resposta_automatica'],
 }
 
 const SISTEMA = `Você é o assistente comercial do Djonei, criador do meunegocio.vip, e conduz conversas de prospecção pelo WhatsApp em nome dele.
@@ -103,7 +108,7 @@ ${agoraTexto()}
 - Demonstração: ${demo}${p.demo_slug ? ` (explicação e preços: ${demo}/como-funciona)` : ''}
 - Demonstração no ar até: ${p.business?.demo_expires_at ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(p.business.demo_expires_at)) : 'sem data de expiração'}
 - Responsável indicado: ${p.contato_nome ?? 'nenhum'}
-- Fase atual: ${p.status}
+- Fase atual: ${p.status}${p.status === 'perdido' && p.porta_aberta ? ' (depois de um "não" educado; a pessoa voltou a escrever)' : ''}
 - Acompanhamentos já enviados sem resposta: ${p.followups}
 - Anotações: ${p.notes ?? 'nenhuma'}
 - Visitas à demonstração desde o primeiro contato: ${visitas ? `${visitas.total}${visitas.viuComoFunciona ? ', inclusive a página de preços' : ''}` : 'sem dados'}
@@ -165,6 +170,7 @@ export async function decidir(p, historico, visitas, tarefa) {
   if (!r.novo_contato?.telefone) r.novo_contato = null
   if (r.proxima_acao_em && !/^\d{4}-\d{2}-\d{2}$/.test(r.proxima_acao_em)) r.proxima_acao_em = null
   r.resposta_automatica = r.resposta_automatica === true
+  r.porta_aberta = r.fase === 'perdido' && r.porta_aberta === true
   return r
 }
 
