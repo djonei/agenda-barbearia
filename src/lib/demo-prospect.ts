@@ -107,6 +107,29 @@ export async function completarDominios(supabase: Supa, businessId: string) {
   if (livres.length) await supabase.rpc('admin_salvar_dominios', { p_business: businessId, p_dominios: livres })
 }
 
+/** Falha de rede no navegador (aba em segundo plano no celular, sinal caiu): o pedido nem chegou ao servidor. */
+export const falhaDeRede = (m: string) => /failed to fetch|networkerror|load failed|network request failed/i.test(m)
+
+/**
+ * Espera a página voltar a ficar visível e com internet. No celular, o Chrome corta a rede da aba quando se troca
+ * de app ou a tela apaga; o pedido feito nesse intervalo falha com "Failed to fetch".
+ */
+export function quandoVisivel(): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve()
+  const pronta = () => document.visibilityState === 'visible' && navigator.onLine !== false
+  if (pronta()) return Promise.resolve()
+  return new Promise((resolve) => {
+    const ver = () => {
+      if (!pronta()) return
+      document.removeEventListener('visibilitychange', ver)
+      window.removeEventListener('online', ver)
+      resolve()
+    }
+    document.addEventListener('visibilitychange', ver)
+    window.addEventListener('online', ver)
+  })
+}
+
 /**
  * A OpenAI limita as imagens por minuto da conta (gpt-image: 20 imagens de referência/min). Ao bater no limite,
  * espera o tempo que ela indica ("try again in 3s"; sem indicação, 20 s) e tenta de novo, até 3 vezes.
@@ -117,6 +140,11 @@ export async function comNovaTentativa<T>(tarefa: () => Promise<T>, esperar = (m
       return await tarefa()
     } catch (e) {
       const m = (e as Error).message
+      if (tentativa <= 3 && falhaDeRede(m)) {
+        await quandoVisivel()
+        await esperar(3000)
+        continue
+      }
       if (tentativa > 3 || !/rate limit/i.test(m)) throw e
       const s = Number(m.match(/try again in ([\d.]+)\s*s/i)?.[1])
       await esperar(Number.isFinite(s) ? Math.ceil(s * 1000) + 2000 : 20000)
@@ -128,7 +156,9 @@ let fila: Promise<unknown> = Promise.resolve()
 
 /** Gerar demo, Refazer logo e Refazer ícones rodam uma de cada vez (clicar em vários cartões não estoura o limite da OpenAI). */
 export function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
-  const vez = fila.then(tarefa, tarefa)
+  // Só começa com a página visível: um pedido feito com a aba em segundo plano no celular falha
+  const comecar = () => quandoVisivel().then(tarefa)
+  const vez = fila.then(comecar, comecar)
   fila = vez.catch(() => {})
   return vez
 }
@@ -158,9 +188,18 @@ export async function refazerIcones(supabase: Supa, businessId: string, instruco
  * para refazer depois.
  */
 export async function gerarDemo(supabase: Supa, prospectId: string) {
-  const { data, error } = await supabase.rpc('admin_criar_demo', { p_prospect: prospectId })
-  if (error) throw new Error(error.message)
-  const { business_id } = data as { business_id: string; slug: string }
+  const business_id = await comNovaTentativa(async () => {
+    // Numa nova tentativa, a demo pode já ter sido criada (a resposta é que se perdeu): segue com ela
+    const { data: pr } = await supabase.from('prospects').select('demo_slug').eq('id', prospectId).single()
+    if (pr?.demo_slug) {
+      const { data: b, error: erroB } = await supabase.from('businesses').select('id').eq('slug', pr.demo_slug).single()
+      if (erroB || !b) throw new Error(erroB?.message ?? 'demo_sem_negocio')
+      return b.id as string
+    }
+    const { data, error } = await supabase.rpc('admin_criar_demo', { p_prospect: prospectId })
+    if (error) throw new Error(error.message)
+    return (data as { business_id: string; slug: string }).business_id
+  })
   try {
     await refazerLogo(supabase, business_id)
   } catch (e) {

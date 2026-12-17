@@ -38,3 +38,11 @@ test('fila: uma de cada vez, e um erro não trava as seguintes', async () => {
   await b
   assert.deepEqual(ordem, ['a:inicio', 'a:fim', 'b:inicio', 'b:fim'])
 })
+
+test('falha de rede (aba em segundo plano): tenta de novo depois de 3 s', async () => {
+  let vezes = 0
+  const esperas: number[] = []
+  const r = await comNovaTentativa(async () => { if (++vezes < 2) throw new Error('TypeError: Failed to fetch'); return 'ok' }, async (ms) => { esperas.push(ms) })
+  assert.equal(r, 'ok')
+  assert.deepEqual(esperas, [3000])
+})
