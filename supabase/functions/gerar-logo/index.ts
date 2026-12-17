@@ -167,7 +167,9 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     auth: { persistSession: false },
   })
-  if (req.headers.get('Authorization') !== `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`) {
+  // A fila manda a chave de serviço (não é um JWT de usuário): grava com o cliente de serviço
+  const peloServidor = req.headers.get('Authorization') === `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+  if (!peloServidor) {
     const { data: admin } = await usuario.rpc('sou_admin_da_plataforma')
     if (admin !== true) return resposta({ erro: 'acesso_negado' }, 403)
   }
@@ -206,14 +208,17 @@ Deno.serve(async (req) => {
         if (error) throw new Error(`gravacao: ${error.message}`)
         opcoes.push(servico.storage.from('logos').getPublicUrl(caminho).data.publicUrl)
       }
-      const { error: erroSalvar } = await usuario.rpc('admin_salvar_logos', { p_business: business_id, p_opcoes: opcoes })
+      const { error: erroSalvar } = await (peloServidor ? servico : usuario).rpc('admin_salvar_logos', { p_business: business_id, p_opcoes: opcoes })
       if (erroSalvar) throw new Error(`salvar: ${erroSalvar.message}`)
 
       // Ícones a partir da logo nova, também no servidor (a gerar-icone marca o andamento e o fim)
       await marcar(servico, b.slug, { imagens_estado: 'icones', imagens_desde: new Date().toISOString() })
       const res = await fetch(`${URL_SUPABASE}/functions/v1/gerar-icone`, {
         method: 'POST',
-        headers: { Authorization: auth, apikey: Deno.env.get('SUPABASE_ANON_KEY')!, 'Content-Type': 'application/json' },
+        // Da fila: a mesma chave de serviço, como a fila chamou esta função
+        headers: peloServidor
+          ? { Authorization: auth, 'Content-Type': 'application/json' }
+          : { Authorization: auth, apikey: Deno.env.get('SUPABASE_ANON_KEY')!, 'Content-Type': 'application/json' },
         body: JSON.stringify({ business_id, fundo: true }),
       })
       if (!res.ok) {

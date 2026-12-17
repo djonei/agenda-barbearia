@@ -109,7 +109,9 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     auth: { persistSession: false },
   })
-  if (req.headers.get('Authorization') !== `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`) {
+  // A fila manda a chave de serviço (não é um JWT de usuário): grava com o cliente de serviço
+  const peloServidor = req.headers.get('Authorization') === `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+  if (!peloServidor) {
     const { data: admin } = await usuario.rpc('sou_admin_da_plataforma')
     if (admin !== true) return resposta({ erro: 'acesso_negado' }, 403)
   }
@@ -155,7 +157,7 @@ Deno.serve(async (req) => {
       opcoes.push(servico.storage.from('logos').getPublicUrl(caminho).data.publicUrl)
     }
     const escolhido = b.theme === 'light' ? opcoes[opcoes.length - 1] : opcoes[0]
-    const { error } = await usuario.rpc('admin_salvar_icones', { p_business: b.id, p_opcoes: opcoes, p_escolhido: escolhido })
+    const { error } = await (peloServidor ? servico : usuario).rpc('admin_salvar_icones', { p_business: b.id, p_opcoes: opcoes, p_escolhido: escolhido })
     if (error) throw new Error(`salvar: ${error.message}`)
     return { opcoes, escolhido }
   }
