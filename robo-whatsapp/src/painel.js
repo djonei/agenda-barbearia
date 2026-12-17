@@ -86,6 +86,9 @@ export function iniciarPainel(robo) {
         if (req.method === 'GET' && url.pathname === '/api/conversas') {
           return json(res, 200, await banco.resumoConversas())
         }
+        if (req.method === 'GET' && url.pathname === '/api/contadores') {
+          return json(res, 200, await banco.contadoresDoDia())
+        }
         if (req.method === 'GET' && url.pathname === '/api/conversa') {
           const id = url.searchParams.get('id')
           const [p, mensagens] = await Promise.all([banco.prospect(id), banco.conversa(id, 300)])

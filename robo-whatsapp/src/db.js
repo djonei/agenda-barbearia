@@ -155,6 +155,26 @@ export async function primeirasHoje() {
   return count ?? 0
 }
 
+/**
+ * Contadores do dia (Brasília) para a janela, só dos prospects do modo atual:
+ * novas = receberam a primeira mensagem hoje; total = tiveram mensagem hoje, enviada ou recebida
+ * (resposta automática do negócio não conta). As novas entram no total.
+ */
+export async function contadoresDoDia() {
+  const desde = inicioDeHoje()
+  const [lista, eventos, mensagens] = await Promise.all([
+    prospects(),
+    db.from('prospect_events').select('prospect_id').eq('to_status', 'mensagem_enviada').gte('created_at', desde),
+    db.from('prospect_messages').select('prospect_id').eq('automatica', false).gte('created_at', desde),
+  ])
+  falhou(eventos.error, 'contar novas conversas')
+  falhou(mensagens.error, 'contar conversas do dia')
+  const doModo = new Set(lista.map((p) => p.id))
+  const novas = new Set(eventos.data.map((e) => e.prospect_id).filter((id) => doModo.has(id)))
+  const total = new Set([...novas, ...mensagens.data.map((m) => m.prospect_id).filter((id) => doModo.has(id))])
+  return { novas: novas.size, total: total.size }
+}
+
 /** Visitas à demonstração desde o primeiro contato: sinal de interesse para o Claude. */
 export async function visitasDaDemo(p) {
   if (!p.business?.id) return null

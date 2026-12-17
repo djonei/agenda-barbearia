@@ -17,7 +17,10 @@
   .topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--linha); }
   .marca { font-weight: 700; letter-spacing: -.01em; }
   .marca span { color: var(--verde); }
-  .marca small { font-weight: 400; color: var(--cinza); margin-left: 8px; }
+  .esquerda { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .contador { padding: 4px 12px; border-radius: 999px; font-size: 13px; background: var(--papel2); color: var(--cinza); }
+  .contador strong { color: var(--tinta); }
+  .contador[hidden] { display: none; }
   .status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; font-size: 13px; background: var(--papel2); }
   .status i { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; }
   .status.ok i { background: var(--verde); }
@@ -95,7 +98,11 @@
 </head>
 <body>
   <header class="topo">
-    <div class="marca">meunegocio<span>.vip</span><small>Conversas de prospecção</small></div>
+    <div class="esquerda">
+      <div class="marca">meunegocio<span>.vip</span></div>
+      <span class="contador" hidden>Novas conversas do dia: <strong id="novas"></strong></span>
+      <span class="contador" hidden>Total de conversas: <strong id="total"></strong></span>
+    </div>
     <div class="direita">
       <button id="chave" class="chave" type="button" role="switch" aria-checked="true" hidden><span class="trilho"></span><span id="chave-texto"></span></button>
       <div id="status" class="status"><i></i><span>Conectando…</span></div>
@@ -173,6 +180,17 @@ async function carregarEstado() {
     const s = $('status')
     s.className = 'status'
     s.querySelector('span').textContent = 'Robô desligado'
+  }
+}
+
+async function carregarContadores() {
+  try {
+    const c = await api('/api/contadores')
+    $('novas').textContent = c.novas
+    $('total').textContent = c.total
+    for (const e of document.querySelectorAll('.contador')) e.hidden = false
+  } catch {
+    for (const e of document.querySelectorAll('.contador')) e.hidden = true
   }
 }
 
@@ -319,7 +337,7 @@ async function carregarConversa(rolar) {
 let pendente = null
 function atualizar() {
   clearTimeout(pendente)
-  pendente = setTimeout(() => { carregarLista(); carregarConversa(false); carregarEstado() }, 300)
+  pendente = setTimeout(() => { carregarLista(); carregarConversa(false); carregarEstado(); carregarContadores() }, 300)
 }
 
 $('busca').oninput = desenharLista
@@ -337,8 +355,8 @@ function ouvir() {
   fonte.onerror = () => { carregarEstado() }
 }
 
-carregarEstado(); carregarLista(); ouvir()
-setInterval(() => { carregarEstado(); carregarLista() }, 30000)
+carregarEstado(); carregarLista(); carregarContadores(); ouvir()
+setInterval(() => { carregarEstado(); carregarLista(); carregarContadores() }, 30000)
 </script>
 </body>
 </html>
