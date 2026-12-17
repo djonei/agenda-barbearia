@@ -546,7 +546,7 @@ export const ACOES: Acao[] = [
  * `grava`: o que essas telas gravam ("tabela:operação", "tabela" ou "rpc:nome"), para a trava de cobertura.
  */
 export const FORA_DO_ASSISTENTE: { oQue: string; motivo: string; grava?: string[] }[] = [
-  { oQue: 'logo, ícone do app e capa do site', motivo: 'é escolha visual ou envio de arquivo: precisa ver as opções na tela **Meu site**' },
+  { oQue: 'tema do site (claro ou escuro), logo, ícone do app e capa do site', motivo: 'é escolha visual ou envio de arquivo: precisa ver as opções na tela **Meu site**' },
   { oQue: 'foto do profissional', motivo: 'é envio de arquivo, em **Equipe**' },
   { oQue: 'excluir serviço, remover profissional ou remover acesso ao painel', motivo: 'não tem volta: faça pela tela, que pede confirmação. Para tirar do site sem perder o histórico, o assistente pode desativar o serviço ou pausar o profissional', grava: ['catalogo_servicos:delete', 'business_staff:delete', 'rpc:remove_professional', 'rpc:remover_acesso_painel'] },
   { oQue: 'cadastrar ou trocar o e-mail de acesso de um profissional', motivo: 'muda quem entra no painel: faça em **Equipe**, na página da pessoa', grava: ['business_staff:insert'] },

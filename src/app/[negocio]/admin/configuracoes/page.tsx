@@ -6,11 +6,12 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useBusiness } from '@/components/business-context'
-import { capasDaCategoria } from '@/lib/business'
+import { capasDaCategoria, PALETTES, temaTrocado } from '@/lib/business'
 import { getMembershipFor } from '@/lib/staff'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
 import { AtalhoHistorico } from '@/components/admin/atalho-historico'
 import BrandLogo from '@/components/brand-logo'
+import { LogoComContorno } from '@/components/logo-com-contorno'
 import { ICONE_MINIMO, ICONE_TIPOS, prepararIcone } from '@/lib/icone-app'
 import { converter, descrever, REGRAS, unidadeDoValor, type RegraNumerica } from '@/lib/regras-agendamento'
 import { SITE_URL } from '@/lib/plans'
@@ -50,6 +51,7 @@ export default function MeuSitePage() {
         <>
           <ModoAgendamento />
           <RegrasAgendamento />
+          <TemaDoSite />
           <LogoDoSite />
           <IconeDoApp />
           <QrCodeDoSite />
@@ -341,6 +343,90 @@ async function prepararLogo(file: File, maxL = 1000, maxA = 500): Promise<Blob> 
   })
 }
 
+/* ---------- Tema do site (claro ou escuro) ---------- */
+
+const TEMAS = [
+  { valor: 'dark', nome: 'Escuro', fonte: 'var(--font-bebas)' },
+  { valor: 'light', nome: 'Claro', fonte: 'var(--font-playfair), Georgia, serif' },
+] as const
+
+/**
+ * O tema muda o fundo, os textos e a fonte dos títulos do site. Na primeira troca, guarda para qual tema as cores
+ * foram escolhidas (tema_das_cores): o site ajusta a cor de destaque e a logo em imagem ganha contorno se sumir no fundo.
+ */
+function TemaDoSite() {
+  const [supabase] = useState(() => createClient())
+  const router = useRouter()
+  const business = useBusiness()
+  const [tema, setTema] = useState<'dark' | 'light'>(business.theme === 'light' ? 'light' : 'dark')
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function escolher(novo: 'dark' | 'light') {
+    if (novo === tema || salvando) return
+    const anterior = tema
+    setTema(novo)
+    setSalvando(true)
+    setErro(null)
+    const { error } = await supabase
+      .from('businesses')
+      .update({ theme: novo, tema_das_cores: business.tema_das_cores ?? business.theme })
+      .eq('id', business.id)
+    setSalvando(false)
+    if (error) {
+      setTema(anterior)
+      setErro('Não foi possível salvar. Tente de novo.')
+      return
+    }
+    router.refresh()
+  }
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-2xl mb-3 tracking-wide" style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}>
+        Tema
+      </h2>
+      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+        {TEMAS.map((t) => {
+          const ativo = tema === t.valor
+          const p = PALETTES[t.valor]
+          return (
+            <button
+              key={t.valor}
+              type="button"
+              onClick={() => escolher(t.valor)}
+              disabled={salvando}
+              aria-pressed={ativo}
+              aria-label={`Tema ${t.nome.toLowerCase()}`}
+              className="relative rounded-xl p-3 text-left"
+              style={{
+                backgroundColor: p.bg,
+                border: `2px solid ${ativo ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                cursor: salvando ? 'default' : 'pointer',
+              }}
+            >
+              <span className="flex items-center gap-2" aria-hidden>
+                <span className="text-2xl leading-none" style={{ fontFamily: t.fonte, color: p.text }}>Aa</span>
+                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: business.primary_color }} />
+              </span>
+              <span className="mt-2 block text-xs font-semibold" style={{ color: p.text }}>{t.nome}</span>
+              {ativo && (
+                <span
+                  className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold"
+                  style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
+                >
+                  ✓
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {erro && <p className="mt-2 text-xs" style={{ color: 'var(--color-error)' }}>{erro}</p>}
+    </section>
+  )
+}
+
 type OpcaoLogo = { chave: string; url: string | null; variante?: 1 | 2; propria?: boolean }
 
 function LogoDoSite() {
@@ -433,8 +519,7 @@ function LogoDoSite() {
               }}
             >
               {o.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={o.url} alt="" className="max-h-full max-w-full object-contain" />
+                <LogoComContorno src={o.url} tema={business.theme === 'light' ? 'light' : 'dark'} trocado={temaTrocado(business)} alt="" className="max-h-full max-w-full object-contain" />
               ) : (
                 <span className="pointer-events-none flex max-h-full max-w-full items-center justify-center overflow-hidden">
                   <BrandLogo business={business} variant={o.variante!} size="sm" align="center" />

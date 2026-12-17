@@ -1,4 +1,4 @@
-import { luminance, PALETTES, type Business } from '@/lib/business'
+import { corDeDestaque, legivelSobre, PALETTES, type Business } from '@/lib/business'
 
 /**
  * Tema dos painéis (admin do negócio, Prospecção e Clientes): segue o claro/escuro do aparelho,
@@ -21,26 +21,8 @@ function porTema(sel: Seletor, claro: Regras, escuro: Regras): string {
 
 const vars = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}:${v};`).join('')
 
-function contraste(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
-  return (x + 0.05) / (y + 0.05)
-}
-
-/** Escurece (ou clareia) a cor até ter contraste legível como texto sobre o fundo. */
-function legivelSobre(cor: string, fundo: string, alvo = 3.2): string {
-  const n = parseInt(cor.slice(1), 16)
-  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  const destino = luminance(fundo) > 0.5 ? 0 : 255
-  for (let i = 0; i <= 20; i++) {
-    const t = i * 0.05
-    const hex = '#' + rgb.map((c) => Math.round(c + (destino - c) * t).toString(16).padStart(2, '0')).join('')
-    if (contraste(hex, fundo) >= alvo) return hex
-  }
-  return destino ? '#ffffff' : '#000000'
-}
-
 /** CSS do painel do negócio: troca só as cores neutras; a cor da marca fica nos dois temas. */
-export function cssTemaAdmin(b: Pick<Business, 'theme' | 'accent_color'>): string {
+export function cssTemaAdmin(b: Pick<Business, 'theme' | 'accent_color' | 'tema_das_cores'>): string {
   const marca = b.theme === 'light' ? 'light' : 'dark'
   const bloco = (t: 'light' | 'dark'): Regras => (escopo) => {
     const p = PALETTES[t]
@@ -48,7 +30,7 @@ export function cssTemaAdmin(b: Pick<Business, 'theme' | 'accent_color'>): strin
     return `${escopo}{` + vars({
       ...neutras,
       // No tema oposto ao do negócio, o destaque é ajustado para continuar legível e a logo em imagem ganha um cartão na cor original.
-      '--color-accent': t === marca ? b.accent_color : legivelSobre(b.accent_color, p.bg),
+      '--color-accent': t === marca ? corDeDestaque(b) : legivelSobre(b.accent_color, p.bg),
       '--logo-fundo': t === marca ? 'transparent' : PALETTES[marca].bg,
       'color-scheme': t,
     }) + '}'

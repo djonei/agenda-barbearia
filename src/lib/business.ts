@@ -9,6 +9,8 @@ export interface Business {
   logo_url: string | null
   background_url: string | null
   theme: 'dark' | 'light'
+  /** Tema para o qual as cores foram escolhidas; preenchido quando o dono troca o tema em Meu site (nulo = o tema atual). */
+  tema_das_cores?: 'dark' | 'light' | null
   primary_color: string
   accent_color: string
   staff_label: string
@@ -95,6 +97,24 @@ export function luminance(hex: string): number {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 }
 
+function contraste(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
+
+/** Escurece (ou clareia) a cor até ter contraste legível como texto sobre o fundo; se já é legível, fica igual. */
+export function legivelSobre(cor: string, fundo: string, alvo = 3.2): string {
+  const n = parseInt(cor.slice(1), 16)
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  const destino = luminance(fundo) > 0.5 ? 0 : 255
+  for (let i = 0; i <= 20; i++) {
+    const t = i * 0.05
+    const hex = '#' + rgb.map((c) => Math.round(c + (destino - c) * t).toString(16).padStart(2, '0')).join('')
+    if (contraste(hex, fundo) >= alvo) return hex
+  }
+  return destino ? '#ffffff' : '#000000'
+}
+
 export const PALETTES = {
   dark: {
     bg: '#0a0a0a', surface: '#141414', 'surface-2': '#1e1e1e', 'surface-3': '#111111',
@@ -108,8 +128,20 @@ export const PALETTES = {
   },
 } as const
 
+/**
+ * Cor de destaque no tema atual. Depois que o dono troca o tema em Meu site, a cor escolhida para o outro fundo é
+ * ajustada para continuar legível (se já é legível, fica igual). Sem troca de tema, fica a cor original.
+ */
+/** O dono trocou o tema em Meu site: as cores e a logo foram escolhidas para o outro fundo. */
+export const temaTrocado = (b: Pick<Business, 'theme' | 'tema_das_cores'>) => !!b.tema_das_cores && b.tema_das_cores !== b.theme
+
+export function corDeDestaque(b: Pick<Business, 'theme' | 'accent_color' | 'tema_das_cores'>): string {
+  if (!temaTrocado(b)) return b.accent_color
+  return legivelSobre(b.accent_color, (PALETTES[b.theme] ?? PALETTES.dark).bg)
+}
+
 /** CSS com as variáveis de cor do negócio (aplicado no layout do negócio). */
-export function themeCss(b: Pick<Business, 'slug' | 'theme' | 'primary_color' | 'accent_color' | 'background_url' | 'category'>): string {
+export function themeCss(b: Pick<Business, 'slug' | 'theme' | 'primary_color' | 'accent_color' | 'tema_das_cores' | 'background_url' | 'category'>): string {
   const p = PALETTES[b.theme] ?? PALETTES.dark
   const onPrimary = luminance(b.primary_color) > 0.45 ? '#141414' : '#ffffff'
   const vars = Object.entries(p).map(([k, v]) => `--color-${k}:${v};`).join('')
@@ -119,6 +151,6 @@ export function themeCss(b: Pick<Business, 'slug' | 'theme' | 'primary_color' | 
     : `radial-gradient(900px 520px at 85% -10%, ${b.primary_color}33, transparent 62%), radial-gradient(800px 520px at -10% 110%, ${b.primary_color}1f, transparent 60%)`
   const size = 'auto, auto'
   const repeat = 'no-repeat'
-  return `:root{${vars}--color-primary:${b.primary_color};--color-accent:${b.accent_color};--color-on-primary:${onPrimary};--font-heading:${b.theme === 'light' ? 'var(--font-playfair)' : 'var(--font-bebas)'};}
+  return `:root{${vars}--color-primary:${b.primary_color};--color-accent:${corDeDestaque(b)};--color-on-primary:${onPrimary};--font-heading:${b.theme === 'light' ? 'var(--font-playfair)' : 'var(--font-bebas)'};}
 body{background-color:var(--color-bg);background-image:${image};background-size:${size};background-repeat:${repeat};background-attachment:scroll;}`
 }

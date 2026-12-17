@@ -44,7 +44,7 @@ const SECOES_CONHECIDAS: Record<string, string[]> = {
   'historico': ['o-que-aparece', 'filtros', 'atalhos', 'quem-ve'],
   'servicos': ['como-funciona', 'cadastrar', 'preco-diferente', 'intervalo', 'mudar-preco', 'tirar-do-site', 'profissional', 'quem-pode'],
   'equipe': ['lista', 'adicionar', 'horarios', 'foto', 'servicos', 'acesso', 'recepcao', 'comissao', 'desativar', 'quem-pode'],
-  'meu-site': ['confirmar', 'regras', 'logo', 'icone', 'qr-code', 'capa', 'outras-telas'],
+  'meu-site': ['confirmar', 'regras', 'tema', 'logo', 'icone', 'qr-code', 'capa', 'outras-telas'],
 }
 
 test('seção nova na Ajuda passou pela decisão do vídeo', () => {

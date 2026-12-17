@@ -5,8 +5,9 @@ import QRCode from 'qrcode'
 import BuscaDominio from '@/components/busca-dominio'
 import { createClient } from '@/lib/supabase/server'
 import { getBusiness } from '@/lib/business-server'
-import { tenantPath } from '@/lib/business'
+import { temaTrocado, tenantPath } from '@/lib/business'
 import BrandLogo from '@/components/brand-logo'
+import { LogoComContorno } from '@/components/logo-com-contorno'
 import { QuemFazCartao } from '@/components/marketing'
 import {
   PLANOS, SITE_URL, brl, planoPara, whatsappLink,
@@ -157,8 +158,13 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
                     {b.logo_url === src && <span style={{ color: 'var(--color-primary)' }}> · no site agora</span>}
                   </p>
                   <div className="flex-1 flex items-center justify-center min-h-[180px]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={`Logo opção ${i + 1} da ${b.name}`} className="max-h-[220px] w-auto max-w-full object-contain" />
+                    <LogoComContorno
+                      src={src}
+                      tema={b.theme === 'light' ? 'light' : 'dark'}
+                      trocado={temaTrocado(b)}
+                      alt={`Logo opção ${i + 1} da ${b.name}`}
+                      className="max-h-[220px] w-auto max-w-full object-contain"
+                    />
                   </div>
                 </div>
               ))

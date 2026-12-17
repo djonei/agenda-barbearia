@@ -3,11 +3,11 @@ import type { ArtigoAjuda } from '@/lib/ajuda/tipos'
 export const meuSite: ArtigoAjuda = {
   slug: 'meu-site',
   titulo: 'Meu site',
-  resumo: 'Como o cliente confirma o horário, as regras para marcar e cancelar pelo site, e a logo, o ícone do app, o QR code e a capa da sua página.',
+  resumo: 'Como o cliente confirma o horário, as regras para marcar e cancelar pelo site, e o tema, a logo, o ícone do app, o QR code e a capa da sua página.',
   tela: '/admin/configuracoes',
   videos: [{ arquivo: 'meu-site-85efc234', titulo: 'Regras de agendamento', cobre: ['regras'], conferido: '3d82d5d8' }],
   perfis: ['dono'],
-  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial', 'qrcode', 'qr', 'código qr'],
+  palavras: ['site', 'página', 'configurações', 'agendamento online', 'link de agendamento', 'regras', 'logo', 'logomarca', 'ícone', 'favicon', 'atalho', 'tela inicial', 'qrcode', 'qr', 'código qr', 'tema', 'cor de fundo', 'fundo', 'modo escuro', 'modo claro', 'fundo preto', 'fundo branco'],
   secoes: [
     {
       id: 'confirmar',
@@ -31,6 +31,17 @@ Valem para o que o cliente faz **pelo site**. Pelo painel, a equipe marca, remar
 Digite o número, escolha a unidade e toque em **Salvar**. Embaixo de cada campo aparece como a regra fica para o cliente.
 
 A mudança vale para os próximos agendamentos.`,
+    },
+    {
+      id: 'tema',
+      titulo: 'Tema',
+      texto: `
+Escolha **Escuro** ou **Claro**. O tema muda o fundo, os textos e a fonte dos títulos do seu site. A troca é salva na hora.
+
+- A cor de destaque do seu negócio é ajustada sozinha para continuar fácil de ler no fundo novo.
+- Se a logo em imagem foi feita para o outro fundo e ficaria apagada, o site desenha um contorno fino em volta dela. A logo criada pelo próprio site já muda junto com o tema.
+
+O painel não muda: ele segue o claro ou escuro do seu celular, ou o botão de sol e lua no topo do painel.`,
     },
     {
       id: 'logo',
@@ -98,6 +109,7 @@ Só o dono muda as configurações do site.`,
     { pergunta: 'Como abro a agenda para mais dias à frente?', resposta: 'Em Regras de agendamento, digite em Agenda aberta até quantos dias à frente o cliente pode marcar (de 1 a 365) e toque em Salvar.', secao: 'regras' },
     { pergunta: 'Posso limitar o agendamento a 21 dias?', resposta: 'Sim. Em Regras de agendamento, digite 21 em Agenda aberta até e toque em Salvar.', secao: 'regras' },
     { pergunta: 'Qual é o prazo para o cliente cancelar sozinho pelo site?', resposta: 'Até o prazo escolhido em Cliente cancela ou remarca até. Depois, só falando com vocês.', secao: 'regras' },
+    { pergunta: 'Como mudo o tema do site para fundo claro ou escuro?', resposta: 'Em Tema, toque em Claro ou em Escuro. A troca é salva na hora.', secao: 'tema' },
     { pergunta: 'Como troco a logo do meu negócio?', resposta: 'Em Logo, toque em Enviar logo e escolha a imagem. Prefira PNG com fundo transparente.', secao: 'logo' },
     { pergunta: 'Como troco o ícone que aparece no celular?', resposta: 'Em Ícone do app, toque no ícone que quiser ou em Enviar ícone.', secao: 'icone' },
     { pergunta: 'Troquei o ícone e o celular continua com o antigo. Por quê?', resposta: 'No iPhone, apague o atalho e salve o site de novo. No Android, a troca pode levar alguns dias.', secao: 'icone' },
