@@ -336,8 +336,8 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
           </div>
         </div>
 
-        <div className="rounded-2xl overflow-x-auto" style={{ border: '1px solid var(--color-border)' }}>
-          <table className="w-full text-sm min-w-[420px]" style={{ backgroundColor: 'var(--color-surface)' }}>
+        <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--color-border)' }}>
+          <table className="w-full text-sm" style={{ backgroundColor: 'var(--color-surface)' }}>
             <thead>
               <tr style={{ color: 'var(--color-gray)' }}>
                 <th className="text-left font-medium px-5 py-3">Plano</th>
