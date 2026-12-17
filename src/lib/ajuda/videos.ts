@@ -24,3 +24,16 @@ export function videosARefazer(artigos: ArtigoAjuda[]) {
     .filter((a) => a.video?.refazer)
     .map((a) => ({ artigo: a.titulo, slug: a.slug, video: a.video!.titulo, motivo: a.video!.refazer! }))
 }
+
+/** Vídeos que ainda não existem, com o nome do artigo, para a lista da plataforma */
+export function videosAGravar(
+  artigos: ArtigoAjuda[],
+  lista: { artigo: string; secoes: string[]; titulo: string; motivo: string }[],
+) {
+  return lista.map((v) => ({
+    artigo: artigos.find((a) => a.slug === v.artigo)?.titulo ?? v.artigo,
+    slug: `${v.artigo}#${v.secoes[0]}`,
+    video: v.titulo,
+    motivo: v.motivo,
+  }))
+}
