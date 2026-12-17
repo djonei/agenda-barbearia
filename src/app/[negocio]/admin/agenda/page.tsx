@@ -217,7 +217,7 @@ export default function AgendaPage() {
 
   return (
     <div className="px-4 py-4" ref={paginaRef}>
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 mb-4">
         <h1
           className="text-3xl tracking-wide"
           style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
@@ -225,8 +225,8 @@ export default function AgendaPage() {
           Agenda
         </h1>
         <AtalhoAjuda tela="/admin/agenda" />
+        {!visitante && <AvisosPush businessId={business.id} />}
       </div>
-      {!visitante && <AvisosPush businessId={business.id} />}
       {!loading && papel.acesso === 'gerenciar_equipe' && (
         <AvisoFeriado
           businessId={business.id}
