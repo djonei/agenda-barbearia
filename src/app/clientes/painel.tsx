@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { PLANOS, brl, renovacao } from '@/lib/plans'
+import { PLANOS, brl } from '@/lib/plans'
 import { hojeSP, somarDias } from '@/lib/prospeccao'
 import {
   AVISO_RENOVACAO,
@@ -288,7 +288,7 @@ function CartaoCliente({
               <span className="text-stone-500">Renovação:</span> <strong>{dataCurta(somarDias(fim, 1))}</strong>{' '}
               <span className="text-stone-500">({prazo(hoje, somarDias(fim, 1))})</span>
               <span className="block text-xs text-stone-500 mt-0.5">
-                Pago até {dataCurta(fim)} · renovação de {brl(renovacao(plano.preco))}
+                Pago até {dataCurta(fim)} · renovação de {brl(plano.preco)}
               </span>
             </p>
           ) : (

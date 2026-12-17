@@ -1,4 +1,4 @@
-import { PLANOS, brl, renovacao, type Plano } from '@/lib/plans'
+import { PLANOS, brl, type Plano } from '@/lib/plans'
 import { somarDias, telefone } from '@/lib/prospeccao'
 
 /** Dados da tela de gestão de clientes (RPC admin_clientes). */
@@ -90,11 +90,8 @@ export function situacao(c: Cliente, hoje: string): Situacao {
 
 export const planoDoCliente = (c: Cliente): Plano => PLANOS.find((p) => p.limite === c.staff_limit) ?? PLANOS.find((p) => c.staff_limit <= p.limite) ?? PLANOS[PLANOS.length - 1]
 
-/** Valor sugerido para o próximo pagamento: preço cheio no primeiro ano, desconto na renovação. */
-export const valorSugerido = (c: Cliente) => {
-  const plano = planoDoCliente(c)
-  return c.pagamentos.length === 0 ? plano.preco : renovacao(plano.preco)
-}
+/** Valor sugerido para o próximo pagamento: o preço anual do plano (o mesmo todo ano). */
+export const valorSugerido = (c: Cliente) => planoDoCliente(c).preco
 
 /** Período de 12 meses: termina um dia antes da mesma data no ano seguinte. */
 export function fimDoPeriodo(inicio: string) {

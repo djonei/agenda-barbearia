@@ -9,7 +9,7 @@ import { tenantPath } from '@/lib/business'
 import BrandLogo from '@/components/brand-logo'
 import { QuemFazCartao } from '@/components/marketing'
 import {
-  PLANOS, RENEWAL_RATE, SITE_URL, brl, planoPara, renovacao, whatsappLink,
+  PLANOS, SITE_URL, brl, planoPara, whatsappLink,
 } from '@/lib/plans'
 
 export async function generateMetadata({ params }: { params: Promise<{ negocio: string }> }): Promise<Metadata> {
@@ -113,7 +113,6 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
   const qrSvg = await QRCode.toString(siteUrl, { type: 'svg', margin: 1, color: { dark: '#111111', light: '#ffffff' } })
   const dominios = b.domain_suggestions ?? []
   const opcoes = b.logo_options ?? []
-  const renov = Math.round(RENEWAL_RATE * 100)
   const home = tenantPath(b.slug)
   const contato = whatsappLink(`Olá! Vi a demonstração do site da ${b.name} no meunegocio.vip e quero saber mais.`)
   const label = b.staff_label_plural.toLowerCase()
@@ -324,16 +323,11 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
       <Section kicker="Investimento" title="Um pagamento por ano, sem mensalidade">
         <div className="rounded-2xl p-6 md:p-8 mb-4" style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] mb-3 opacity-80">Indicado para a {b.name}</p>
-          <div className="grid md:grid-cols-3 gap-6 md:items-end">
+          <div className="grid md:grid-cols-2 gap-6 md:items-end">
             <div>
               <p className="text-sm opacity-90 mb-1">Plano {indicado.equipe.toLowerCase()}</p>
               <p className="text-5xl font-semibold tabular-nums" style={{ fontFamily: 'var(--font-heading)' }}>{brl(indicado.preco)}</p>
-              <p className="text-sm opacity-90">no primeiro ano</p>
-            </div>
-            <div>
-              <p className="text-sm opacity-90 mb-1">Renovação anual</p>
-              <p className="text-3xl font-semibold tabular-nums" style={{ fontFamily: 'var(--font-heading)' }}>{brl(renovacao(indicado.preco))}</p>
-              <p className="text-sm opacity-90">{renov}% do primeiro ano</p>
+              <p className="text-sm opacity-90">por ano</p>
             </div>
             <p className="text-sm opacity-90">
               Calculado para {equipe} {equipe === 1 ? b.staff_label.toLowerCase() : label}, como está nesta demonstração. Se a sua
@@ -347,8 +341,7 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
             <thead>
               <tr style={{ color: 'var(--color-gray)' }}>
                 <th className="text-left font-medium px-5 py-3">Plano</th>
-                <th className="text-right font-medium px-5 py-3">1º ano</th>
-                <th className="text-right font-medium px-5 py-3">Renovação anual</th>
+                <th className="text-right font-medium px-5 py-3">Por ano</th>
               </tr>
             </thead>
             <tbody>
@@ -356,15 +349,13 @@ export default async function ComoFuncionaPage({ params }: { params: Promise<{ n
                 <tr key={p.equipe} style={{ borderTop: '1px solid var(--color-border)', color: 'var(--color-text)', fontWeight: p === indicado ? 600 : 400 }}>
                   <td className="px-5 py-3">{p.equipe}{p === indicado && <span style={{ color: 'var(--color-primary)' }}> · indicado</span>}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{brl(p.preco)}</td>
-                  <td className="px-5 py-3 text-right tabular-nums">{brl(renovacao(p.preco))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="text-xs mt-3" style={{ color: 'var(--color-gray)' }}>
-          A assinatura é anual. A partir do segundo ano, a renovação custa {renov}% do valor pago no primeiro ano. O endereço
-          com o nome do seu negócio já está incluído.
+          A assinatura é anual, sempre com o mesmo valor. O endereço com o nome do seu negócio já está incluído.
         </p>
 
         <div className="rounded-2xl p-6 mt-6" style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import RegistroDeVisitas from '@/components/registro-visitas'
 import { C, QuemFazCartao, SectionTitle, Wordmark } from '@/components/marketing'
-import { CONTATO_WHATSAPP, PLANOS, RENEWAL_RATE, SITE_URL, brl, renovacao } from '@/lib/plans'
+import { CONTATO_WHATSAPP, PLANOS, SITE_URL, brl } from '@/lib/plans'
 
 const MENSAGEM_CONTATO = 'Olá! Vi o meunegocio.vip e quero saber como fica a agenda online no meu negócio.'
 
@@ -117,7 +117,7 @@ const PERGUNTAS = [
   },
   {
     p: 'Como funciona o pagamento?',
-    r: `É um pagamento por ano, de acordo com o tamanho da sua equipe. A partir do segundo ano, a renovação anual custa ${Math.round(RENEWAL_RATE * 100)}% do valor do primeiro. Sem mensalidade e sem taxa por agendamento.`,
+    r: 'É um pagamento por ano, de acordo com o tamanho da sua equipe, sempre com o mesmo valor. Sem mensalidade e sem taxa por agendamento.',
   },
   {
     p: 'E se a minha equipe crescer?',
@@ -276,22 +276,17 @@ export default function Home() {
       <section id="planos" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24 scroll-mt-4">
         <SectionTitle kicker="Planos" title="Um pagamento por ano. Sem mensalidade." />
         <p className="text-sm md:text-base mt-4 max-w-xl" style={{ color: C.muted }}>
-          Todos os planos têm tudo. O que muda é quantas pessoas da sua equipe recebem agendamento. A renovação é
-          anual e custa {Math.round(RENEWAL_RATE * 100)}% do valor do primeiro ano.
+          Todos os planos têm tudo. O que muda é quantas pessoas da sua equipe recebem agendamento.
         </p>
         <div className="grid sm:grid-cols-3 gap-4 mt-10">
           {PLANOS.map((p) => (
             <div key={p.equipe} className="rounded-2xl p-6 flex flex-col" style={{ backgroundColor: '#fff', border: `1px solid ${C.line}` }}>
               <p className="text-sm font-semibold mb-5">{p.equipe}</p>
-              <p className="mb-1">
+              <p className="mb-6">
                 <span className="text-4xl font-semibold tabular-nums" style={{ fontFamily: 'var(--font-playfair), Georgia, serif' }}>
                   {brl(p.preco)}
                 </span>
                 <span className="text-sm ml-1" style={{ color: C.muted }}>/ano</span>
-              </p>
-              <p className="text-xs" style={{ color: C.muted }}>no 1º ano</p>
-              <p className="text-xs mt-3 mb-6 pt-3" style={{ color: C.muted, borderTop: `1px solid ${C.line}` }}>
-                Renovação: <strong style={{ color: C.ink }}>{brl(renovacao(p.preco))}/ano</strong>
               </p>
               {whatsappHref && (
                 <a

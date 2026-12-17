@@ -5,14 +5,11 @@ export const SITE_URL = 'https://www.meunegocio.vip'
 /** WhatsApp comercial (só dígitos, com DDI). */
 export const CONTATO_WHATSAPP = '5547999979000'
 
-/** A renovação anual custa este percentual do valor do primeiro ano. */
-export const RENEWAL_RATE = 0.85
-
 export interface Plano {
   equipe: string
   /** Máximo de profissionais ativos. */
   limite: number
-  /** Valor do primeiro ano, em reais. */
+  /** Valor anual, em reais (o mesmo todo ano). */
   preco: number
 }
 
@@ -21,8 +18,6 @@ export const PLANOS: Plano[] = [
   { equipe: '3 a 5 profissionais', limite: 5, preco: 447 },
   { equipe: '6 a 10 profissionais', limite: 10, preco: 597 },
 ]
-
-export const renovacao = (preco: number) => Math.round(preco * RENEWAL_RATE * 100) / 100
 
 /** Plano que cobre a equipe informada. */
 export const planoPara = (profissionais: number) => PLANOS.find((p) => profissionais <= p.limite) ?? PLANOS[PLANOS.length - 1]
