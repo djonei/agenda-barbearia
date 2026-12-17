@@ -16,6 +16,9 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   no fim; sucesso = "RESULTADO: N de N"). Teste novo no banco: `falhas := array_append(falhas, '...')`, nunca `falhas || '...'`.
   Dívida de lint antiga (ignorar): set-state-in-effect na agenda (~linha 140), ausencias, servicos, equipe, booking-flow;
   variáveis não usadas DAY_NAMES/services/schedules na agenda.
+- **Não abrir página no navegador para conferir o front** (nem o integrado nem o Chrome) depois de implementar: gasta
+  tokens e o Djonei confere ele mesmo. Se for estritamente necessário, pedir antes; abrir para conferir só quando ele pedir.
+  (Vale para conferência de tela; capturas dos vídeos de ajuda e a leitura do Instagram na skill revisar-prospect seguem como estão.)
 
 ## Central de Ajuda (obrigatório)
 - Toda funcionalidade do painel **adicionada, alterada ou removida** que quem usa o painel percebe (tela, botão, texto,

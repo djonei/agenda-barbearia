@@ -267,8 +267,8 @@ export function grupoDoProspect(p: Prospect): Grupo | null {
 /**
  * Colunas do kanban (computador) e listas do celular (grupo + subfiltro). Sua vez sem os de Sem WhatsApp e Ver depois;
  * Encerrados = Cliente + Perdido; Excluídos só aparecem na coluna deles; Todos = todos, menos os excluídos.
- */
  * Abriram a demo = quem abriu a demo (`abriu`, das visitas) e ainda está em andamento; o cartão fica também na coluna de origem.
+ */
 export type Coluna =
   | 'todos'
   | 'suavez'
@@ -286,8 +286,8 @@ export function naColuna(p: Prospect, c: Coluna, abriu = false): boolean {
   if (c === 'excluidos') return !!p.excluido_em
   if (p.excluido_em) return false
   if (c === 'todos') return true
-  if (c === 'cliente' || c === 'perdido') return p.status === c
   if (c === 'abriram') return abriu && !ENCERRADAS.includes(p.status)
+  if (c === 'cliente' || c === 'perdido') return p.status === c
   const g = grupoDoProspect(p)
   if (c === 'sem_whatsapp') return g === 'suavez' && naListaSemWhatsApp(p)
   if (c === 'ver_depois') return naListaVerDepois(p)
@@ -295,8 +295,8 @@ export function naColuna(p: Prospect, c: Coluna, abriu = false): boolean {
   return g === c
 }
 
-export function urgencia(p: Prospect) {
 /** Ordem dentro de Sua vez: conversa com você, fases sem o robô, demo para revisar, demo para gerar. */
+export function urgencia(p: Prospect) {
   const e = etapaDemo(p)
   return e === 'com_voce' ? 0 : e === 'revisao' ? 2 : e === 'pronto' ? 3 : 1
 }
