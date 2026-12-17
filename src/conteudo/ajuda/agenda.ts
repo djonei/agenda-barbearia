@@ -7,7 +7,7 @@ export const agenda: ArtigoAjuda = {
   tela: '/admin/agenda',
   videos: [
     { arquivo: 'agenda-4aff7334', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '110f04be' },
-    { arquivo: 'avisos-331e455e', titulo: 'Avisos no celular', cobre: ['avisos'], conferido: 'fbf33feb' },
+    { arquivo: 'avisos-0e197248', titulo: 'Avisos no celular', cobre: ['avisos'], conferido: 'fbf33feb' },
   ],
   palavras: ['agenda', 'calendário', 'horários do dia', 'compromissos'],
   secoes: [

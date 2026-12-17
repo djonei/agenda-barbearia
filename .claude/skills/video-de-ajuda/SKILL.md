@@ -64,8 +64,8 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
 
 1. Usar o navegador integrado (`mcp__Claude_Browser__*`) com o painel da `barbearia-modelo` (a vitrine, com dados de
    demonstração), no tamanho de celular (`resize_window` preset `mobile`), logado com a **conta de vídeos**
-   `djoneis+videos@gmail.com` (dona só da vitrine, nome "Djonei" em `business_staff.nome`, sem profissional ligado;
-   criada em 17/12/2026). O login fica guardado no navegador integrado; nunca usar a conta pessoal do Djonei, que é
+   `djoneis+videos@gmail.com` (dona só da vitrine, criada em 17/12/2026, ligada ao profissional
+   Thiago: aparece como "Thiago" e vê as telas de um dono que atende, como "Só os meus agendamentos" nos avisos). O login fica guardado no navegador integrado; nunca usar a conta pessoal do Djonei, que é
    administradora da plataforma. Sem login (painel de demonstração) não aparecem os avisos e nada é salvo.
    Login caiu: pedir ao Djonei para entrar de novo nessa conta no navegador integrado (eu não digito senha).
 2. As capturas saem com 585 px de largura (DPR 1,5); o vídeo usa **585×1040**. Cortar/ajustar para esse tamanho.
@@ -116,7 +116,7 @@ Funcionalidade removida e a tarefa do vídeo não existe mais: tirar o item de `
 | Nome | Título | Artigo | Arquivo |
 |---|---|---|---|
 | agenda | Marcar um horário pelo painel | agenda.ts | agenda-4aff7334 |
-| avisos | Avisos no celular | agenda.ts | avisos-331e455e |
+| avisos | Avisos no celular | agenda.ts | avisos-0e197248 |
 | ausencias | Registrar uma ausência | ausencias.ts | ausencias-7f528bf5 |
 | clientes | A ficha do cliente | clientes.ts | clientes-a18e2a1a |
 | servicos | Cadastrar um serviço | servicos.ts | servicos-2b4d532e |
