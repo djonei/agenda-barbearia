@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
-import { gerarDemo, naFila, refazerIcones, refazerLogo } from '@/lib/demo-prospect'
+import { naFila, refazerIcones, refazerLogo } from '@/lib/demo-prospect'
 import {
   ENCERRADAS,
   ETAPAS,
@@ -13,6 +13,9 @@ import {
   SELO_GERANDO_IMAGENS,
   imagensEmAndamento,
   falhaDasImagens,
+  demoNaFila,
+  naColuna,
+  type Coluna,
   semWhatsApp,
   naListaSemWhatsApp,
   naListaVerDepois,
@@ -73,6 +76,23 @@ interface Evento {
 }
 
 const ORDEM = Object.fromEntries(FASES.map((f, i) => [f.id, i])) as Record<Fase, number>
+
+const COLUNAS: Coluna[] = ['todos', 'suavez', 'sem_whatsapp', 'ver_depois', 'robo', 'preparo', 'encerrados', 'cliente', 'perdido', 'excluidos']
+const DA_SUA_VEZ: Coluna[] = ['suavez', 'sem_whatsapp', 'ver_depois']
+
+/** Computador (lg do Tailwind) mostra o kanban; celular, a lista. Só um dos dois é desenhado. */
+const COMPUTADOR = '(min-width: 1024px)'
+function useComputador() {
+  return useSyncExternalStore(
+    (avisar) => {
+      const m = window.matchMedia(COMPUTADOR)
+      m.addEventListener('change', avisar)
+      return () => m.removeEventListener('change', avisar)
+    },
+    () => window.matchMedia(COMPUTADOR).matches,
+    () => false
+  )
+}
 
 export default function Painel({
   inicial,
@@ -153,42 +173,38 @@ export default function Painel({
   const nAbriram = ativos.filter((p) => visitasDe(p)).length
   const fechado = ativos.filter((p) => p.status === 'cliente').reduce((s, p) => s + (planoDoProspect(p)?.preco ?? 0), 0)
 
-  const visiveis = useMemo(() => {
+  // Busca, ramo e Abriram a demo valem para todas as colunas; cada coluna tem a sua ordem
+  const porColuna = useMemo(() => {
     const q = busca.trim().toLowerCase()
     // Telefone: compara só os dígitos ("47 99999", "(47) 99999-0001" e "4799999" acham o mesmo)
     const qDigitos = q.replace(/\D/g, '')
-    return lista
-      .filter((p) => {
-        if (
-          q &&
-          !`${p.name} ${p.business?.name ?? ''}`.toLowerCase().includes(q) &&
-          !(qDigitos.length >= 3 && telefone(p.phone)?.digitos.includes(qDigitos))
-        )
-          return false
-        if (ramo && p.category !== ramo) return false
-        if (abriram && !visitasDe(p)) return false
-        if (grupo === 'encerrados' && sub === 'excluidos') return !!p.excluido_em
-        if (p.excluido_em) return false
-        if (grupo === 'todos') return true
-        if (grupoDoProspect(p) !== grupo) return false
-        // Sua vez: sem WhatsApp e Ver depois ficam só nos subfiltros deles
-        if (grupo === 'suavez') {
-          if (sub === 'sem_whatsapp') return naListaSemWhatsApp(p)
-          if (sub === 'ver_depois') return naListaVerDepois(p)
-          return !naListaSemWhatsApp(p) && !naListaVerDepois(p)
-        }
-        return grupo !== 'encerrados' || !sub || p.status === sub
-      })
-      .sort((a, b) => {
-        if (abriram) return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
-        if (grupo === 'suavez' && urgencia(a) !== urgencia(b)) return urgencia(a) - urgencia(b)
-        const na = a.next_action_at ?? '9999', nb = b.next_action_at ?? '9999'
-        if (na !== nb) return na < nb ? -1 : 1
-        if (a.status !== b.status) return ORDEM[b.status] - ORDEM[a.status]
-        return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
-      })
+    const filtrados = lista.filter((p) => {
+      if (
+        q &&
+        !`${p.name} ${p.business?.name ?? ''}`.toLowerCase().includes(q) &&
+        !(qDigitos.length >= 3 && telefone(p.phone)?.digitos.includes(qDigitos))
+      )
+        return false
+      if (ramo && p.category !== ramo) return false
+      return !abriram || !!visitasDe(p)
+    })
+    const ordem = (c: Coluna) => (a: Prospect, b: Prospect) => {
+      if (abriram) return (visitasDe(b)?.ultima ?? '').localeCompare(visitasDe(a)?.ultima ?? '')
+      if (DA_SUA_VEZ.includes(c) && urgencia(a) !== urgencia(b)) return urgencia(a) - urgencia(b)
+      const na = a.next_action_at ?? '9999', nb = b.next_action_at ?? '9999'
+      if (na !== nb) return na < nb ? -1 : 1
+      if (a.status !== b.status) return ORDEM[b.status] - ORDEM[a.status]
+      return (b.reviews ?? 0) * (b.rating ?? 0) - (a.reviews ?? 0) * (a.rating ?? 0)
+    }
+    return Object.fromEntries(
+      COLUNAS.map((c) => [c, filtrados.filter((p) => naColuna(p, c)).sort(ordem(c))])
+    ) as Record<Coluna, Prospect[]>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lista, busca, ramo, grupo, sub, abriram, visitas])
+  }, [lista, busca, ramo, abriram, visitas])
+  // Celular: a lista do grupo escolhido (ou do subfiltro dele)
+  const visiveis = porColuna[grupo === 'todos' ? 'todos' : sub || grupo]
+  const computador = useComputador()
+  const [todosAberto, setTodosAberto] = useState(false)
 
   /** Lê de novo um negócio do banco (depois de Gerar demo, que muda fase, demo e robô de uma vez). */
   async function recarregar(id: string) {
@@ -288,11 +304,76 @@ export default function Painel({
     </div>
   )
 
+  // Computador: kanban com uma coluna por grupo e subgrupo (Todos recolhida à esquerda); sem arrastar
+  const colunasDoQuadro = (
+    [
+      { id: 'suavez', label: 'Sua vez', dica: 'Esperando uma ação sua' },
+      { id: 'sem_whatsapp', label: 'Sem WhatsApp' },
+      { id: 'ver_depois', label: 'Ver depois' },
+      { id: 'robo', label: 'Com o robô', dica: 'O robô está conversando' },
+      { id: 'preparo', label: 'Fichas em preparo', dica: 'A rotina monta 50 por dia, às 14h' },
+      { id: 'encerrados', label: 'Encerrados', dica: 'Cliente e perdido' },
+      { id: 'cliente', label: 'Cliente' },
+      { id: 'perdido', label: 'Perdido' },
+      { id: 'excluidos', label: 'Excluídos' },
+    ] as { id: Coluna; label: string; dica?: string }[]
+  ).filter((c) => c.id !== 'preparo' || porGrupo.preparo > 0)
+
+  const cartoes = (ps: Prospect[]) =>
+    ps.map((p) => (
+      <Cartao
+        key={p.id}
+        p={p}
+        hoje={hoje}
+        salvar={salvar}
+        mudarFase={mudarFase}
+        recarregar={recarregar}
+        onErro={setErro}
+        visitas={visitasDe(p)}
+      />
+    ))
+
+  const colunaDoQuadro = (c: { id: Coluna; label: string; dica?: string }, recolher?: () => void) => {
+    const ps = porColuna[c.id]
+    const titulo = (
+      <>
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-stone-900">{c.label}</span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${destaque(c.id as Filtro, ps.length) ? 'bg-orange-100 text-orange-800' : 'text-stone-500'}`}
+          >
+            {ps.length}
+          </span>
+        </span>
+        {c.dica && <span className="mt-0.5 block text-xs text-stone-500">{c.dica}</span>}
+      </>
+    )
+    return (
+      <section key={c.id} aria-label={c.label} className="flex h-full w-[500px] shrink-0 flex-col rounded-2xl bg-stone-200/40">
+        {recolher ? (
+          <button onClick={recolher} aria-expanded="true" className="block w-full px-4 pt-3 pb-2 text-left">
+            {titulo}
+          </button>
+        ) : (
+          <div className="px-4 pt-3 pb-2">{titulo}</div>
+        )}
+        {ps.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-stone-500">Nenhum negócio neste filtro.</p>
+        ) : (
+          <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pb-2">{cartoes(ps)}</ul>
+        )}
+      </section>
+    )
+  }
+
   return (
-    <main className="tema-plataforma min-h-dvh pb-16" style={{ backgroundColor: 'var(--pl-fundo, #f6f4f0)', color: 'var(--color-stone-900, #1c1917)' }}>
+    <main
+      className="tema-plataforma min-h-dvh pb-16 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden lg:pb-0"
+      style={{ backgroundColor: 'var(--pl-fundo, #f6f4f0)', color: 'var(--color-stone-900, #1c1917)' }}
+    >
       <RegistroDeVisitas slug={null} />
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[color-mix(in_srgb,var(--pl-fundo,#f6f4f0)_95%,transparent)] backdrop-blur">
-        <div className="mx-auto max-w-7xl px-4 pt-3">
+      <header className="sticky top-0 z-20 shrink-0 border-b border-stone-200 bg-[color-mix(in_srgb,var(--pl-fundo,#f6f4f0)_95%,transparent)] backdrop-blur">
+        <div className="mx-auto max-w-7xl px-4 pt-3 lg:max-w-none">
           <div className="flex items-end justify-between gap-3">
             <MenuAdmin atual="prospeccao" />
             <p className="pb-2.5 text-xs text-stone-500 text-right">
@@ -319,68 +400,53 @@ export default function Painel({
             {temSubs && <div className="mt-2">{subFiltros}</div>}
             <div className="mt-3">{campos}</div>
           </div>
+          {/* Computador: a busca e os filtros valem para todas as colunas */}
+          <div className="hidden lg:block pt-3 pb-3">{campos}</div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 pt-4 lg:grid lg:grid-cols-[236px_minmax(0,1fr)] lg:gap-6 lg:pt-6">
-        {/* Computador: barra lateral com os grupos */}
-        <aside className="hidden lg:block">
-          <nav className="sticky top-20 space-y-1" aria-label="Grupos da prospecção">
-            {itens.map((i) => {
-              const ativo = grupo === i.id
-              return (
-                <div key={i.id}>
-                  <button
-                    onClick={() => escolher(i.id)}
-                    aria-current={ativo ? 'true' : undefined}
-                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${ativo ? 'border-stone-200 bg-white shadow-sm' : 'border-transparent hover:bg-stone-200/50'} ${i.id === 'todos' ? 'mt-3' : ''}`}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className={`text-sm font-semibold ${ativo ? 'text-stone-900' : 'text-stone-700'}`}>{i.label}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${destaque(i.id, i.n) ? 'bg-orange-100 text-orange-800' : 'text-stone-500'}`}
-                      >
-                        {i.n}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-stone-500">{i.dica}</span>
-                  </button>
-                  {ativo && temSubs && <div className="mt-2 mb-1 pl-3">{subFiltros}</div>}
-                </div>
-              )
-            })}
-          </nav>
-        </aside>
+      {erro && (
+        <div className="mx-auto max-w-7xl px-4 pt-4 lg:max-w-none lg:shrink-0">
+          <p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{erro}</p>
+        </div>
+      )}
 
-        <div className="min-w-0">
-          <div className="hidden lg:block mb-4">{campos}</div>
-          {erro && (
-            <p role="alert" className="mb-3 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{erro}</p>
-          )}
+      {/* Celular: a lista do grupo escolhido */}
+      {!computador && (
+        <div className="mx-auto max-w-7xl px-4 pt-4 lg:hidden">
           {visiveis.length === 0 ? (
             <p className="py-16 text-center text-sm text-stone-500">Nenhum negócio neste filtro.</p>
           ) : (
-            <ul className="grid gap-3 xl:grid-cols-2 items-start">
-              {visiveis.map((p) => (
-                <Cartao
-                  key={p.id}
-                  p={p}
-                  hoje={hoje}
-                  salvar={salvar}
-                  mudarFase={mudarFase}
-                  recarregar={recarregar}
-                  onErro={setErro}
-                  visitas={visitasDe(p)}
-                />
-              ))}
-            </ul>
+            <ul className="grid gap-3 items-start">{cartoes(visiveis)}</ul>
           )}
           <p className="mt-6 text-center text-xs text-stone-400">
             {visiveis.length} de {grupo === 'encerrados' && sub === 'excluidos' ? excluidos : ativos.length} negócios
           </p>
           <ResumoPlataforma visitas={plataforma} />
         </div>
-      </div>
+      )}
+
+      {/* Computador: kanban; rola de lado quando as colunas não cabem, e cada coluna rola os próprios cartões */}
+      {computador && (
+        <div className="hidden min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-4 lg:flex" aria-label="Grupos da prospecção">
+          {todosAberto ? (
+            colunaDoQuadro({ id: 'todos', label: 'Todos', dica: 'Todos os negócios, menos os excluídos' }, () => setTodosAberto(false))
+          ) : (
+            <button
+              onClick={() => setTodosAberto(true)}
+              aria-expanded="false"
+              className="flex h-full w-11 shrink-0 flex-col items-center gap-2 rounded-2xl bg-stone-200/40 py-3"
+            >
+              <span className="text-xs font-semibold tabular-nums text-stone-500">{porColuna.todos.length}</span>
+              <span className="text-sm font-semibold text-stone-900 [writing-mode:vertical-rl] rotate-180">Todos</span>
+            </button>
+          )}
+          {colunasDoQuadro.map((c) => colunaDoQuadro(c))}
+          <div className="w-[500px] shrink-0 overflow-y-auto">
+            <ResumoPlataforma visitas={plataforma} />
+          </div>
+        </div>
+      )}
     </main>
   )
 }
@@ -423,14 +489,26 @@ function Cartao({
   const faltamImagens = semImagens(p)
   const imagensAndando = imagensEmAndamento(p)
   const falhaImagens = faltamImagens ? falhaDasImagens(p) : null
+  // Gerar demo pedido: na fila do servidor, ou a demo sendo criada agora; falha antes de a demo existir
+  const naFilaDeDemos = demoNaFila(p)
+  const criandoDemo = !p.business && imagensAndando
+  const falhaDemo = !p.business ? falhaDasImagens(p) : null
 
-  // Imagens sendo geradas no servidor (por esta aba ou outra): o cartão se atualiza sozinho até terminar
+  // Demo na fila ou imagens sendo geradas no servidor (por esta aba ou outra): o cartão se atualiza sozinho até terminar
   useEffect(() => {
-    if (!imagensAndando || gerando) return
+    if (!(imagensAndando || naFilaDeDemos) || gerando) return
     const t = setInterval(() => recarregar(p.id), 5000)
     return () => clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imagensAndando, gerando, p.id])
+  }, [imagensAndando, naFilaDeDemos, gerando, p.id])
+
+  // Detalhes em modal: fecha com Esc
+  useEffect(() => {
+    if (!aberto) return
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false) }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [aberto])
   const plano = planoDoProspect(p)
   const retorno = p.next_action_at && !ENCERRADAS.includes(p.status) ? quandoRetorno(p.next_action_at, hoje) : null
   const contato = haQuanto(p.contacted_at)
@@ -474,25 +552,21 @@ function Cartao({
     return m
   }
 
+  /** Gerar demo: só põe o cartão na fila do servidor (uma demo por vez); a página pode fechar ou recarregar. */
   async function criarDemo() {
     if (gerando) return
     onErro(null)
     setGerando('fila')
     try {
-      await naFila(() => { setGerando('demo'); return gerarDemo(supabase, p.id) })
+      const { error } = await supabase.rpc('admin_pedir_demo', { p_prospect: p.id })
+      if (error) throw new Error(error.message)
+      // Começa já, se a fila estiver livre (sem isso, a rotina de cada minuto começa)
+      supabase.functions.invoke('fila-demos').catch(() => {})
     } catch (e) {
-      const m = (e as Error).message
-      onErro(
-        m.startsWith('icone:')
-          ? `A demo foi criada, mas o ícone do app não. Use Ver imagens → Refazer ícones. ${mensagemDeErro(m.slice(6))}`
-          : m.startsWith('logo:')
-          ? `A demo foi criada, mas as logos não. Use Ver imagens → Refazer logo. ${mensagemDeErro(m.slice(5))}`
-          : `Não foi possível gerar a demo. ${mensagemDeErro(m)}`
-      )
+      onErro(`Não foi possível gerar a demo. ${mensagemDeErro((e as Error).message)}`)
     } finally {
       await recarregar(p.id)
       setGerando(null)
-      if (aberto) carregarEventos()
     }
   }
 
@@ -536,7 +610,7 @@ function Cartao({
                   etapa && ETAPAS[etapa],
                   semWa && seloSemWhatsApp(p),
                   faltamImagens && SELO_SEM_IMAGENS,
-                  imagensAndando && SELO_GERANDO_IMAGENS,
+                  imagensAndando && p.business && SELO_GERANDO_IMAGENS,
                 ]
                   .filter((x) => !!x)
                   .map((x) => (
@@ -549,6 +623,11 @@ function Cartao({
                     </span>
                   ))}
               </div>
+            )}
+            {falhaDemo && (
+              <p className="mt-1.5 text-xs font-semibold" style={{ color: '#be123c' }}>
+                Não foi possível gerar a demo. {mensagemDeErro(falhaDemo.replace(/^demo:/, ''))}
+              </p>
             )}
             {falhaImagens && (
               <p className="mt-1.5 text-xs font-semibold" style={{ color: '#be123c' }}>
@@ -624,11 +703,17 @@ function Cartao({
           {etapa === 'pronto' && !p.excluido_em && !semWa && (
             <button
               onClick={criarDemo}
-              disabled={!!gerando || esperandoConferencia(p)}
+              disabled={!!gerando || esperandoConferencia(p) || naFilaDeDemos || criandoDemo}
               title={esperandoConferencia(p) ? 'Só telefone fixo: o robô confere se ele tem WhatsApp antes de gerar a demo' : undefined}
               className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
             >
-              {esperandoConferencia(p) ? 'Conferindo WhatsApp' : gerando === 'fila' ? 'Na fila' : gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
+              {esperandoConferencia(p)
+                ? 'Conferindo WhatsApp'
+                : gerando === 'fila' || naFilaDeDemos
+                ? 'Na fila'
+                : criandoDemo
+                ? 'Gerando…'
+                : 'Gerar demo'}
             </button>
           )}
           {etapa === 'revisao' && !p.excluido_em && !semWa && (
@@ -680,7 +765,7 @@ function Cartao({
               Devolver ao robô
             </button>
           )}
-          {grupoDoProspect(p) === 'suavez' && !semWa && !gerando && (
+          {grupoDoProspect(p) === 'suavez' && !semWa && !gerando && !naFilaDeDemos && !criandoDemo && (
             <button
               onClick={() => atualizar({ ver_depois_em: p.ver_depois_em ? null : new Date().toISOString() })}
               className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
@@ -715,7 +800,7 @@ function Cartao({
             </button>
           )}
           <button onClick={alternar} className="ml-auto rounded-full px-2 py-1.5 text-xs font-semibold text-stone-500">
-            {aberto ? 'Fechar' : 'Detalhes'}
+            Detalhes
           </button>
         </div>
 
@@ -761,141 +846,152 @@ function Cartao({
       </div>
 
       {aberto && (
-        <div className="border-t border-stone-100 px-4 py-4 flex flex-col gap-4 text-sm">
-          {!ENCERRADAS.includes(p.status) && (
-            <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Próximo retorno</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="date"
-                  value={p.next_action_at ?? ''}
-                  onChange={(e) => atualizar({ next_action_at: e.target.value || null })}
-                  className="rounded-lg border border-stone-200 px-2 py-1.5"
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby={`detalhes-${p.id}`}>
+          <div className="absolute inset-0 bg-black/50" onClick={() => setAberto(false)} />
+          <div className="relative w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 id={`detalhes-${p.id}`} className="text-lg font-semibold leading-snug" title={p.name}>{nomeCurto(p)}</h2>
+              <button type="button" onClick={() => setAberto(false)} className="rounded-full px-3 py-1 text-sm font-semibold text-stone-500">
+                Fechar
+              </button>
+            </div>
+            <div className="mt-4 flex flex-col gap-4 text-sm">
+              {!ENCERRADAS.includes(p.status) && (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Próximo retorno</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="date"
+                      value={p.next_action_at ?? ''}
+                      onChange={(e) => atualizar({ next_action_at: e.target.value || null })}
+                      className="rounded-lg border border-stone-200 px-2 py-1.5"
+                    />
+                    {[
+                      ['+1 dia', 1],
+                      ['+3 dias', 3],
+                      ['+1 semana', 7],
+                    ].map(([l, n]) => (
+                      <button
+                        key={l}
+                        onClick={() => atualizar({ next_action_at: somarDias(hoje, n as number) })}
+                        className="rounded-full border border-stone-200 px-3 py-1 text-xs font-medium"
+                      >
+                        {l}
+                      </button>
+                    ))}
+                    {p.next_action_at && (
+                      <button onClick={() => atualizar({ next_action_at: null })} className="px-2 py-1 text-xs text-stone-500">
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {p.status === 'perdido' && (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Motivo da perda</p>
+                  <div className="flex flex-wrap gap-2">
+                    {MOTIVOS_PERDA.map((m) => (
+                      <button
+                        key={m}
+                        onClick={() => atualizar({ lost_reason: m })}
+                        className="rounded-full border px-3 py-1 text-xs font-medium"
+                        style={p.lost_reason === m ? { backgroundColor: '#9f1239', borderColor: '#9f1239', color: '#fff' } : { borderColor: 'var(--color-stone-200, #e7e5e4)' }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Plano</p>
+                <select
+                  value={p.plan_staff ?? ''}
+                  onChange={(e) => atualizar({ plan_staff: e.target.value ? Number(e.target.value) : null })}
+                  className="w-full rounded-lg border border-stone-200 px-2 py-2"
+                >
+                  <option value="">Não definido</option>
+                  {PLANOS.map((pl) => (
+                    <option key={pl.limite} value={pl.limite}>{pl.equipe} · {brl(pl.preco)}/ano</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  Anotações {salvouNotas && <span className="normal-case tracking-normal font-normal text-emerald-700">· salvo</span>}
+                </p>
+                <textarea
+                  value={notas}
+                  onChange={(e) => {
+                    setNotas(e.target.value)
+                    setSalvouNotas(false)
+                  }}
+                  onBlur={async () => {
+                    if (notas === (p.notes ?? '')) return
+                    if (await salvar(p.id, { notes: notas || null })) setSalvouNotas(true)
+                  }}
+                  rows={3}
+                  placeholder="Ex.: falei com a dona, pediu para chamar sexta à tarde"
+                  className="w-full rounded-lg border border-stone-200 px-3 py-2"
                 />
-                {[
-                  ['+1 dia', 1],
-                  ['+3 dias', 3],
-                  ['+1 semana', 7],
-                ].map(([l, n]) => (
-                  <button
-                    key={l}
-                    onClick={() => atualizar({ next_action_at: somarDias(hoje, n as number) })}
-                    className="rounded-full border border-stone-200 px-3 py-1 text-xs font-medium"
-                  >
-                    {l}
-                  </button>
-                ))}
-                {p.next_action_at && (
-                  <button onClick={() => atualizar({ next_action_at: null })} className="px-2 py-1 text-xs text-stone-500">
-                    Limpar
-                  </button>
+              </div>
+
+              <button
+                onClick={() => atualizar({ contacted_at: new Date().toISOString() })}
+                className="self-start rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
+              >
+                Registrar contato agora
+              </button>
+
+              <div className="text-xs text-stone-500 flex flex-col gap-1">
+                {p.phone && <span>Telefone: {p.phone}</span>}
+                {p.address && <span>{p.address}</span>}
+              </div>
+
+              {ficha && <FichaDaDemo ficha={ficha} />}
+
+              <div>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Histórico</p>
+                {eventos === null ? (
+                  <p className="text-xs text-stone-400">Carregando…</p>
+                ) : eventos.length === 0 ? (
+                  <p className="text-xs text-stone-400">Nenhuma movimentação ainda.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1.5">
+                    {eventos.map((e) => (
+                      <li key={e.id} className="flex gap-2 text-xs">
+                        <span className="w-24 shrink-0 tabular-nums text-stone-400">
+                          {new Date(e.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+                        </span>
+                        <span className="text-stone-700">
+                          {e.kind === 'contato'
+                            ? 'Contato registrado'
+                            : `${e.from_status ? FASE[e.from_status]?.label : '—'} → ${e.to_status ? FASE[e.to_status]?.label : '—'}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
+
+              {!p.excluido_em && (
+                <button
+                  onClick={() => {
+                    if (window.confirm('Tirar este negócio da prospecção? Você encontra ele depois em Excluídos.')) {
+                      atualizar({ excluido_em: new Date().toISOString() })
+                    }
+                  }}
+                  className="self-start rounded-full border border-rose-200 px-3.5 py-1.5 text-xs font-semibold text-rose-700"
+                >
+                  Excluir
+                </button>
+              )}
             </div>
-          )}
-
-          {p.status === 'perdido' && (
-            <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Motivo da perda</p>
-              <div className="flex flex-wrap gap-2">
-                {MOTIVOS_PERDA.map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => atualizar({ lost_reason: m })}
-                    className="rounded-full border px-3 py-1 text-xs font-medium"
-                    style={p.lost_reason === m ? { backgroundColor: '#9f1239', borderColor: '#9f1239', color: '#fff' } : { borderColor: 'var(--color-stone-200, #e7e5e4)' }}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Plano</p>
-            <select
-              value={p.plan_staff ?? ''}
-              onChange={(e) => atualizar({ plan_staff: e.target.value ? Number(e.target.value) : null })}
-              className="w-full rounded-lg border border-stone-200 px-2 py-2"
-            >
-              <option value="">Não definido</option>
-              {PLANOS.map((pl) => (
-                <option key={pl.limite} value={pl.limite}>{pl.equipe} · {brl(pl.preco)}/ano</option>
-              ))}
-            </select>
           </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Anotações {salvouNotas && <span className="normal-case tracking-normal font-normal text-emerald-700">· salvo</span>}
-            </p>
-            <textarea
-              value={notas}
-              onChange={(e) => {
-                setNotas(e.target.value)
-                setSalvouNotas(false)
-              }}
-              onBlur={async () => {
-                if (notas === (p.notes ?? '')) return
-                if (await salvar(p.id, { notes: notas || null })) setSalvouNotas(true)
-              }}
-              rows={3}
-              placeholder="Ex.: falei com a dona, pediu para chamar sexta à tarde"
-              className="w-full rounded-lg border border-stone-200 px-3 py-2"
-            />
-          </div>
-
-          <button
-            onClick={() => atualizar({ contacted_at: new Date().toISOString() })}
-            className="self-start rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
-          >
-            Registrar contato agora
-          </button>
-
-          <div className="text-xs text-stone-500 flex flex-col gap-1">
-            {p.phone && <span>Telefone: {p.phone}</span>}
-            {p.address && <span>{p.address}</span>}
-          </div>
-
-          {ficha && <FichaDaDemo ficha={ficha} />}
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">Histórico</p>
-            {eventos === null ? (
-              <p className="text-xs text-stone-400">Carregando…</p>
-            ) : eventos.length === 0 ? (
-              <p className="text-xs text-stone-400">Nenhuma movimentação ainda.</p>
-            ) : (
-              <ul className="flex flex-col gap-1.5">
-                {eventos.map((e) => (
-                  <li key={e.id} className="flex gap-2 text-xs">
-                    <span className="w-24 shrink-0 tabular-nums text-stone-400">
-                      {new Date(e.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
-                    </span>
-                    <span className="text-stone-700">
-                      {e.kind === 'contato'
-                        ? 'Contato registrado'
-                        : `${e.from_status ? FASE[e.from_status]?.label : '—'} → ${e.to_status ? FASE[e.to_status]?.label : '—'}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {!p.excluido_em && (
-            <button
-              onClick={() => {
-                if (window.confirm('Tirar este negócio da prospecção? Você encontra ele depois em Excluídos.')) {
-                  atualizar({ excluido_em: new Date().toISOString() })
-                }
-              }}
-              className="self-start rounded-full border border-rose-200 px-3.5 py-1.5 text-xs font-semibold text-rose-700"
-            >
-              Excluir
-            </button>
-          )}
         </div>
       )}
     </li>

@@ -1,7 +1,17 @@
 import { NextResponse } from 'next/server'
-import { consultarRegistroBr, motivoInvalido, normalizarNome, variacoes, type Consulta, type Situacao } from '@/lib/dominio'
+import {
+  candidatosDeDominio,
+  consultarRegistroBr,
+  motivoInvalido,
+  normalizarNome,
+  variacoes,
+  type Consulta,
+  type Situacao,
+} from '@/lib/dominio'
 
 // Consulta de domínio .com.br para a página Como funciona: GET /api/dominio?nome=...&ramo=...
+// Nomes de site de uma demo nova (Prospecção, no navegador ou na fila do servidor):
+// GET /api/dominio?marca=...&complemento=...&ramo=... → { livres: até 3 }.
 
 const LIMITE_POR_MINUTO = 8
 const acessos = new Map<string, number[]>()
@@ -35,6 +45,16 @@ export async function GET(request: Request) {
   }
 
   const params = new URL(request.url).searchParams
+  const marca = params.get('marca')
+  if (marca) {
+    const livres: string[] = []
+    for (const n of candidatosDeDominio(marca, params.get('complemento'), params.get('ramo') ?? '')) {
+      if (livres.length === 3) break
+      if ((await situacao(`${n}.com.br`)) === 'livre') livres.push(`${n}.com.br`)
+    }
+    return NextResponse.json({ livres }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
   const nome = normalizarNome(params.get('nome') ?? '')
   const invalido = motivoInvalido(nome)
   if (invalido) return NextResponse.json({ erro: invalido, nome }, { status: 400 })

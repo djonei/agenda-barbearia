@@ -141,6 +141,12 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   Desde 17/12/2026 tudo isso roda **no servidor** (as funções respondem 202 e terminam com `EdgeRuntime.waitUntil`, corte com
   imagescript): a página só acompanha `prospects.imagens_estado/_erro/_desde`. Trava: sem `logo_options` e `icone_url` a demo
   não vai para o robô (trigger `private.travar_demo_sem_imagens`, filtro no robô, selo "Sem imagens").
+  Fila no servidor: Gerar demo só chama `admin_pedir_demo` (estado 'fila'); a Edge Function `fila-demos` (sem JWT; chamada pela
+  página, pelo fim de gerar-logo/gerar-icone e pelo pg_cron `fila-demos` todo minuto) faz uma por vez: `fila_demo_proxima`
+  ('criando') → `admin_criar_demo` → nomes de site (`/api/dominio?marca=`) → gerar-logo → gerar-icone. Etapa parada >6 min vira
+  'interrompida'; falha ao criar = 'erro' com "demo:<motivo>". As `admin_*` da demo aceitam a service role.
+  Computador: kanban (colunas de 500 px: Todos recolhida, Sua vez, Sem WhatsApp, Ver depois, Com o robô, Fichas em preparo,
+  Encerrados, Cliente, Perdido, Excluídos; regra em `naColuna`); celular: a lista por grupo. Detalhes abrem em modal.
 - WhatsApp conferido (17/12/2026): o robô pergunta ao próprio WhatsApp (`onWhatsApp`, sem mandar nada) se o negócio tem
   conta: primeiro `demo_ficha->>'whatsapp'` (Instagram), depois `phone` (fixo também). Grava `prospects.whatsapp_conferido`
   (tem / nao_tem / sem_numero) e `whatsapp_numero`, para onde a 1ª mensagem vai; mudar telefone ou WhatsApp da ficha volta a nulo

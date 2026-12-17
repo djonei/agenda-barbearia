@@ -5,7 +5,8 @@
 // a função desenha a logo em uso (ou a 1ª opção) sobre a cor de fundo do site. instrucoes = pedido de mudança
 // digitado no modal "Ver imagens" da Prospecção (vale só para esta geração).
 // fundo = true (demos da Prospecção): responde na hora (202) e termina sozinha no servidor, mesmo se a aba fechar;
-// o andamento fica no cartão (prospects.imagens_estado → nulo no fim, 'erro' com imagens_erro "icone:..." na falha).
+// o andamento fica no cartão (prospects.imagens_estado → nulo no fim, 'erro' com imagens_erro "icone:..." na falha);
+// no fim, chama a fila de demos (fila-demos) para começar a próxima.
 // Grava as imagens em logos/<business_id>/icone-<data>-<n>.png e chama admin_salvar_icones, que guarda as
 // opções e escolhe a que combina com o tema do site (escuro → fundo escuro; claro → fundo na cor do negócio).
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -25,6 +26,9 @@ const CORS = {
 
 const resposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+/** Fim de uma geração: a fila de demos do Gerar demo começa a próxima (se houver). */
+const seguirFila = () => fetch(`${URL_SUPABASE}/functions/v1/fila-demos`, { method: 'POST' }).catch(() => {})
 
 function claro(hex: string) {
   const n = parseInt(hex.replace('#', ''), 16)
@@ -100,13 +104,15 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return resposta({ erro: 'metodo' }, 405)
 
-  // Quem chamou, com a sessão dele: só o administrador da plataforma passa
+  // Quem chamou, com a sessão dele: só o administrador da plataforma passa (ou a fila de demos, com a service role)
   const usuario = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     auth: { persistSession: false },
   })
-  const { data: admin } = await usuario.rpc('sou_admin_da_plataforma')
-  if (admin !== true) return resposta({ erro: 'acesso_negado' }, 403)
+  if (req.headers.get('Authorization') !== `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`) {
+    const { data: admin } = await usuario.rpc('sou_admin_da_plataforma')
+    if (admin !== true) return resposta({ erro: 'acesso_negado' }, 403)
+  }
 
   const chave = Deno.env.get('OPENAI_API_KEY')
   if (!chave) return resposta({ erro: 'sem_chave' }, 500)
@@ -160,6 +166,7 @@ Deno.serve(async (req) => {
       trabalho()
         .then(() => marcar({ imagens_estado: null, imagens_erro: null, imagens_desde: null }))
         .catch((e) => marcar({ imagens_estado: 'erro', imagens_erro: `icone:${String((e as Error).message ?? e).slice(0, 500)}` }))
+        .then(seguirFila)
     )
     return resposta({ iniciado: true }, 202)
   }

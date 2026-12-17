@@ -71,7 +71,8 @@ export interface Prospect {
   /** Quando foi marcado "Ver depois" (Sua vez → Ver depois); nulo = na fila principal. */
   ver_depois_em: string | null
   /** Imagens da demo sendo geradas no servidor: 'logo' → 'icones' → nulo (pronto) ou 'erro' (imagens_erro). */
-  imagens_estado: 'logo' | 'icones' | 'erro' | null
+  /** 'fila' (Gerar demo pedido, esperando a vez) → 'criando' → 'logo' → 'icones' → nulo; 'erro' com o motivo em imagens_erro. */
+  imagens_estado: 'fila' | 'criando' | 'logo' | 'icones' | 'erro' | null
   imagens_erro: string | null
   imagens_desde: string | null
   /** Robô não manda mensagem (demo aguardando revisão, ou pausado à mão). */
@@ -189,15 +190,20 @@ export const IMAGENS_PARADA_MS = 6 * 60_000
 
 export const SELO_GERANDO_IMAGENS = { label: 'Gerando imagens', cor: '#1d4ed8', fundo: '#dbeafe' }
 
-/** O servidor está gerando as imagens da demo agora (etapa começou há menos de 6 min). */
+const ETAPAS_DO_SERVIDOR = ['criando', 'logo', 'icones']
+
+/** O servidor está criando a demo ou gerando as imagens agora (etapa começou há menos de 6 min). */
 export const imagensEmAndamento = (p: Pick<Prospect, 'imagens_estado' | 'imagens_desde'>, agora = Date.now()) =>
-  (p.imagens_estado === 'logo' || p.imagens_estado === 'icones') &&
+  ETAPAS_DO_SERVIDOR.includes(p.imagens_estado ?? '') &&
   !!p.imagens_desde && agora - new Date(p.imagens_desde).getTime() < IMAGENS_PARADA_MS
 
-/** Motivo da última falha das imagens (erro gravado ou etapa parada), ou nulo. */
+/** Gerar demo pedido: esperando a vez na fila do servidor (fila-demos), que faz uma demo por vez. */
+export const demoNaFila = (p: Pick<Prospect, 'imagens_estado'>) => p.imagens_estado === 'fila'
+
+/** Motivo da última falha (erro gravado ou etapa parada), ou nulo. "demo:..." = a demo nem foi criada. */
 export function falhaDasImagens(p: Pick<Prospect, 'imagens_estado' | 'imagens_erro' | 'imagens_desde'>, agora = Date.now()) {
   if (p.imagens_estado === 'erro') return p.imagens_erro || 'erro'
-  if ((p.imagens_estado === 'logo' || p.imagens_estado === 'icones') && !imagensEmAndamento(p, agora)) return 'interrompida'
+  if (ETAPAS_DO_SERVIDOR.includes(p.imagens_estado ?? '') && !imagensEmAndamento(p, agora)) return 'interrompida'
   return null
 }
 
@@ -259,6 +265,24 @@ export function grupoDoProspect(p: Prospect): Grupo | null {
 }
 
 /** Ordem dentro de Sua vez: conversa com você, fases sem o robô, demo para revisar, demo para gerar. */
+/**
+ * Colunas do kanban (computador) e listas do celular (grupo + subfiltro). Sua vez sem os de Sem WhatsApp e Ver depois;
+ * Encerrados = Cliente + Perdido; Excluídos só aparecem na coluna deles; Todos = todos, menos os excluídos.
+ */
+export type Coluna = 'todos' | 'suavez' | 'sem_whatsapp' | 'ver_depois' | 'robo' | 'preparo' | 'encerrados' | 'cliente' | 'perdido' | 'excluidos'
+
+export function naColuna(p: Prospect, c: Coluna): boolean {
+  if (c === 'excluidos') return !!p.excluido_em
+  if (p.excluido_em) return false
+  if (c === 'todos') return true
+  if (c === 'cliente' || c === 'perdido') return p.status === c
+  const g = grupoDoProspect(p)
+  if (c === 'sem_whatsapp') return g === 'suavez' && naListaSemWhatsApp(p)
+  if (c === 'ver_depois') return naListaVerDepois(p)
+  if (c === 'suavez') return g === 'suavez' && !naListaSemWhatsApp(p) && !naListaVerDepois(p)
+  return g === c
+}
+
 export function urgencia(p: Prospect) {
   const e = etapaDemo(p)
   return e === 'com_voce' ? 0 : e === 'revisao' ? 2 : e === 'pronto' ? 3 : 1

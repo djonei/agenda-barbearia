@@ -1,11 +1,11 @@
 import type { createClient } from '@/lib/supabase/client'
-import { candidatosDeDominio, type Consulta } from '@/lib/dominio'
 
 /**
  * Demonstração criada pela Prospecção (só o administrador da plataforma).
  * As imagens são geradas e gravadas inteiras no servidor (gerar-logo → gerar-icone); a página só acompanha o
  * andamento no cartão (esperarImagens). Se a aba fechar no meio, o servidor termina sozinho.
- * Gerar demo: admin_criar_demo cria o negócio a partir da ficha (prospects.demo_ficha) → gerarLogos → ícone.
+ * Gerar demo: só pede (admin_pedir_demo põe o cartão na fila); a fila do servidor (Edge Function fila-demos) faz uma
+ * demo por vez — admin_criar_demo → nomes de site → logos → ícones —, mesmo com a página fechada ou recarregada.
  * Refazer logo (modal Ver imagens): nomes de site (se faltarem) → gerarLogos → ícones a partir da logo nova.
  * Refazer ícones (modal Ver imagens): só os ícones, a partir da logo em uso.
  * Os dois aceitam um pedido de mudança (instrucoes), que vai junto ao pedido para a IA e vale só para aquela vez.
@@ -58,8 +58,8 @@ export async function gerarLogos(supabase: Supa, businessId: string, instrucoes?
 }
 
 /**
- * Nomes de site da página Como funciona (domain_suggestions): consulta no Registro.br, pela mesma rota do campo
- * "Quer outro nome?", e grava os 3 primeiros livres. Só se a demo ainda não tiver. Falha não impede a demo.
+ * Nomes de site da página Como funciona (domain_suggestions): consulta no Registro.br pela rota /api/dominio (a mesma
+ * que a fila do servidor usa) e grava os 3 primeiros livres. Só se a demo ainda não tiver. Falha não impede a demo.
  */
 export async function completarDominios(supabase: Supa, businessId: string) {
   const { data: b } = await supabase
@@ -68,16 +68,12 @@ export async function completarDominios(supabase: Supa, businessId: string) {
     .eq('id', businessId)
     .single()
   if (!b || b.domain_suggestions?.length) return
-  const livres: string[] = []
-  for (const nome of candidatosDeDominio(b.brand_core || b.name, b.brand_descriptor, b.category)) {
-    if (livres.length === 3) break
-    const res = await fetch(`/api/dominio?nome=${encodeURIComponent(nome)}`)
-    if (res.status === 429) break
-    if (!res.ok) continue
-    const { principal } = (await res.json()) as { principal: Consulta }
-    if (principal.situacao === 'livre') livres.push(principal.dominio)
-  }
-  if (livres.length) await supabase.rpc('admin_salvar_dominios', { p_business: businessId, p_dominios: livres })
+  const q = new URLSearchParams({ marca: b.brand_core || b.name, ramo: b.category ?? '' })
+  if (b.brand_descriptor) q.set('complemento', b.brand_descriptor)
+  const res = await fetch(`/api/dominio?${q}`)
+  if (!res.ok) return
+  const { livres } = (await res.json()) as { livres?: string[] }
+  if (livres?.length) await supabase.rpc('admin_salvar_dominios', { p_business: businessId, p_dominios: livres })
 }
 
 /** Falha de rede no navegador (aba em segundo plano no celular, sinal caiu): o pedido nem chegou ao servidor. */
@@ -127,7 +123,7 @@ export async function comNovaTentativa<T>(tarefa: () => Promise<T>, esperar = (m
 
 let fila: Promise<unknown> = Promise.resolve()
 
-/** Gerar demo, Refazer logo e Refazer ícones rodam uma de cada vez (clicar em vários cartões não estoura o limite da OpenAI). */
+/** Refazer logo e Refazer ícones (modal Ver imagens) rodam uma de cada vez (vários cartões não estouram o limite da OpenAI). */
 export function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
   // Só começa com a página visível: um pedido feito com a aba em segundo plano no celular falha
   const comecar = () => quandoVisivel().then(tarefa)
@@ -158,31 +154,5 @@ export async function refazerIcones(supabase: Supa, businessId: string, instruco
     await esperarImagens(supabase, businessId)
   } catch (e) {
     throw new Error(`icone:${(e as Error).message.replace(/^icone:/, '')}`)
-  }
-}
-
-/**
- * Cria a demo a partir da ficha e gera logos e ícone. Se as logos ou o ícone falharem, a demo fica criada
- * (com a logo feita pelo site) e o erro volta com o prefixo "logo:" (ou "icone:", se só o ícone falhou)
- * para refazer depois.
- */
-export async function gerarDemo(supabase: Supa, prospectId: string) {
-  const business_id = await comNovaTentativa(async () => {
-    // Numa nova tentativa, a demo pode já ter sido criada (a resposta é que se perdeu): segue com ela
-    const { data: pr } = await supabase.from('prospects').select('demo_slug').eq('id', prospectId).single()
-    if (pr?.demo_slug) {
-      const { data: b, error: erroB } = await supabase.from('businesses').select('id').eq('slug', pr.demo_slug).single()
-      if (erroB || !b) throw new Error(erroB?.message ?? 'demo_sem_negocio')
-      return b.id as string
-    }
-    const { data, error } = await supabase.rpc('admin_criar_demo', { p_prospect: prospectId })
-    if (error) throw new Error(error.message)
-    return (data as { business_id: string; slug: string }).business_id
-  })
-  try {
-    await refazerLogo(supabase, business_id)
-  } catch (e) {
-    const m = (e as Error).message
-    throw new Error(m.startsWith('icone:') ? m : `logo:${m}`)
   }
 }

@@ -6,6 +6,7 @@
 // Responde na hora (202) e termina sozinha no servidor, mesmo se a aba do navegador fechar: gera as 2 logos, corta
 // as sobras, reduz para caber em 1000×500, grava em logos/<business_id>/, chama admin_salvar_logos (usa a 1ª) e
 // pede os ícones à gerar-icone (fundo = true). O andamento fica no cartão (prospects.imagens_estado/_erro/_desde).
+// Também é chamada pela fila de demos (fila-demos, com a service role); se falhar aqui, chama a próxima da fila.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts'
 
@@ -30,6 +31,9 @@ const RAMO: Record<string, string> = {
 
 const resposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+/** Fim de uma geração: a fila de demos do Gerar demo começa a próxima (se houver). */
+const seguirFila = () => fetch(`${URL_SUPABASE}/functions/v1/fila-demos`, { method: 'POST' }).catch(() => {})
 
 interface Negocio {
   name: string
@@ -158,13 +162,15 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return resposta({ erro: 'metodo' }, 405)
 
-  // Quem chamou, com a sessão dele: só o administrador da plataforma passa
+  // Quem chamou, com a sessão dele: só o administrador da plataforma passa (ou a fila de demos, com a service role)
   const usuario = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     auth: { persistSession: false },
   })
-  const { data: admin } = await usuario.rpc('sou_admin_da_plataforma')
-  if (admin !== true) return resposta({ erro: 'acesso_negado' }, 403)
+  if (req.headers.get('Authorization') !== `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`) {
+    const { data: admin } = await usuario.rpc('sou_admin_da_plataforma')
+    if (admin !== true) return resposta({ erro: 'acesso_negado' }, 403)
+  }
 
   const chave = Deno.env.get('OPENAI_API_KEY')
   if (!chave) return resposta({ erro: 'sem_chave' }, 500)
@@ -213,9 +219,11 @@ Deno.serve(async (req) => {
       if (!res.ok) {
         const corpo = await res.json().catch(() => ({}))
         await marcar(servico, b.slug, { imagens_estado: 'erro', imagens_erro: `icone:${corpo?.detalhe ?? corpo?.erro ?? res.status}` })
+        await seguirFila()
       }
     } catch (e) {
       await marcar(servico, b.slug, { imagens_estado: 'erro', imagens_erro: String((e as Error).message ?? e).slice(0, 500) })
+      await seguirFila()
     }
   }
   EdgeRuntime.waitUntil(trabalho())
