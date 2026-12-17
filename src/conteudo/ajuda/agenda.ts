@@ -18,7 +18,7 @@ Quando há mais de uma pessoa na equipe, aparecem botões com o nome de cada uma
 
 O que cada horário mostra na visão Dia:
 - **Disponível**: horário livre.
-- **Nome do cliente e serviço**: horário marcado. Se o atendimento passa de um horário (serviço longo ou vários serviços juntos), na visão **Dia** ele aparece num card só, mais alto, com o início e o fim (ex.: 09:30 até 10:30). Na visão **Semana**, os horários seguintes aparecem num tom mais claro.
+- **Nome do cliente e serviço**: horário marcado. Se o atendimento passa de um horário (serviço longo ou vários serviços juntos), na visão **Dia** ele aparece num card só, mais alto, com o horário de início e o de fim (ex.: 09:30 e 10:30) e os serviços abaixo do nome do cliente. Na visão **Semana**, os horários seguintes aparecem num tom mais claro.
 - **Ausente**: período bloqueado por folga, férias ou outro motivo.
 - **Horário dividido com um X vermelho**: o cliente cancelou ou faltou. O lado **Disponível** permite encaixar outra pessoa.
 - **Destaque amarelo**: o horário que está acontecendo agora.
