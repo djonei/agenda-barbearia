@@ -559,27 +559,41 @@ function DayView({
                     <button
                       key={time}
                       onClick={() => onAppointmentClick(apt)}
-                      className="w-full text-left rounded-lg px-3 flex items-center justify-between gap-2 overflow-hidden transition-colors"
+                      className={`w-full text-left rounded-lg px-3 flex items-center gap-2 overflow-hidden transition-colors ${linhas > 1 ? '' : 'justify-between'}`}
                       style={{
                         height: linhas * 44 + (linhas - 1) * 4,
                         backgroundColor: agora ? 'rgba(234,179,8,0.18)' : 'color-mix(in srgb, var(--color-primary) 20%, transparent)',
                         border: `1px solid ${agora ? 'rgba(234,179,8,0.7)' : 'var(--color-primary)'}`,
                       }}
                     >
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="flex flex-col leading-tight">
-                          <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
-                          {linhas > 1 && (
-                            <span className="text-[10px] font-mono" style={{ color: 'var(--color-gray)' }}>até {apt.end_time.substring(0, 5)}</span>
-                          )}
-                        </span>
-                        <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
-                          {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-gray)' }}>
-                        {nomeDosServicos(apt)}
-                      </span>
+                      {linhas > 1 ? (
+                        <>
+                          <span className="flex flex-col gap-0.5 shrink-0">
+                            <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
+                            <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{apt.end_time.substring(0, 5)}</span>
+                          </span>
+                          <span className="flex flex-col min-w-0">
+                            <span className="text-sm font-medium truncate" style={{ color: 'var(--color-text)' }}>
+                              {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
+                            </span>
+                            <span className="text-xs leading-tight" style={{ color: 'var(--color-gray)' }}>
+                              {nomeDosServicos(apt)}
+                            </span>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs font-mono font-bold" style={{ color: 'var(--color-text)' }}>{time}</span>
+                            <span className="text-sm font-medium" style={{ color: 'var(--color-text)' }}>
+                              {(apt.client?.name || apt.client_name || 'Cliente').split(' ')[0]}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-right leading-tight" style={{ color: 'var(--color-gray)' }}>
+                            {nomeDosServicos(apt)}
+                          </span>
+                        </>
+                      )}
                     </button>
                   )
                 }
