@@ -141,6 +141,11 @@ export function etapaDemo(
   return null
 }
 
+/** O robô conferiu o número e ele não tem WhatsApp: o cartão mostra o selo e o botão de ligar no lugar do WhatsApp. */
+export const semWhatsApp = (p: Pick<Prospect, 'whatsapp_jid'>) => p.whatsapp_jid === 'sem_whatsapp'
+
+export const SELO_SEM_WHATSAPP = { label: 'Sem WhatsApp', cor: '#be123c', fundo: '#ffe4e6' }
+
 /** O robô está tocando a conversa: manda a 1ª mensagem (só celular), os acompanhamentos e as respostas. Reunião fica com o Djonei. */
 export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug' | 'whatsapp_jid' | 'phone'>) {
   if (p.robo_pausado || !EM_ANDAMENTO.includes(p.status) || p.status === 'reuniao') return false

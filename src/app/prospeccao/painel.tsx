@@ -7,6 +7,8 @@ import { gerarDemo, naFila, refazerIcones, refazerLogo } from '@/lib/demo-prospe
 import {
   ENCERRADAS,
   ETAPAS,
+  SELO_SEM_WHATSAPP,
+  semWhatsApp,
   etapaDemo,
   FASE,
   FASES,
@@ -475,13 +477,20 @@ function Cartao({
               {p.rating != null && <> · ★ {p.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} ({p.reviews ?? 0})</>}
               {p.website_kind === 'so_rede_social' ? ' · só rede social' : p.website_kind === 'sem_site' ? ' · sem site' : ''}
             </p>
-            {etapa && (
-              <span
-                className="selo mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                style={{ '--selo-cor': ETAPAS[etapa].cor, '--selo-fundo': ETAPAS[etapa].fundo } as CSSProperties}
-              >
-                {ETAPAS[etapa].label}
-              </span>
+            {(etapa || semWhatsApp(p)) && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {[etapa && ETAPAS[etapa], semWhatsApp(p) && SELO_SEM_WHATSAPP]
+                  .filter((x) => !!x)
+                  .map((x) => (
+                    <span
+                      key={x.label}
+                      className="selo inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                      style={{ '--selo-cor': x.cor, '--selo-fundo': x.fundo } as CSSProperties}
+                    >
+                      {x.label}
+                    </span>
+                  ))}
+              </div>
             )}
           </div>
           <select
@@ -594,7 +603,7 @@ function Cartao({
           )}
           {tel && (
             <Telefone
-              tel={tel}
+              tel={semWhatsApp(p) ? { ...tel, celular: false } : tel}
               mensagem={mensagemInicial(p)}
               aoAbrirWhatsApp={() => (p.status === 'novo' || p.status === 'demo_criada') && setPerguntarEnvio(true)}
             />
