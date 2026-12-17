@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
-import { gerarDemo, refazerLogo } from '@/lib/demo-prospect'
+import { gerarDemo, naFila, refazerLogo } from '@/lib/demo-prospect'
 import {
   EM_ANDAMENTO,
   ENCERRADAS,
@@ -343,7 +343,7 @@ function Cartao({
 }) {
   const supabase = useMemo(() => createClient(), [])
   const [aberto, setAberto] = useState(false)
-  const [gerando, setGerando] = useState<'demo' | 'logo' | null>(null)
+  const [gerando, setGerando] = useState<'fila' | 'demo' | 'logo' | null>(null)
   const etapa = etapaDemo(p)
   const [eventos, setEventos] = useState<Evento[] | null>(null)
   const [notas, setNotas] = useState(p.notes ?? '')
@@ -390,13 +390,15 @@ function Cartao({
   async function criarDemo() {
     if (gerando) return
     onErro(null)
-    setGerando('demo')
+    setGerando('fila')
     try {
-      await gerarDemo(supabase, p.id)
+      await naFila(() => { setGerando('demo'); return gerarDemo(supabase, p.id) })
     } catch (e) {
       const m = (e as Error).message
       onErro(
-        m.startsWith('logo:')
+        m.startsWith('icone:')
+          ? `A demo foi criada, mas o ícone do app não. Use Refazer logo. ${mensagemDeErro(m.slice(6))}`
+          : m.startsWith('logo:')
           ? `A demo foi criada, mas as logos não. Use Refazer logo. ${mensagemDeErro(m.slice(5))}`
           : `Não foi possível gerar a demo. ${mensagemDeErro(m)}`
       )
@@ -410,11 +412,12 @@ function Cartao({
   async function novaLogo() {
     if (gerando || !p.business) return
     onErro(null)
-    setGerando('logo')
+    setGerando('fila')
+    const id = p.business.id
     try {
-      await refazerLogo(supabase, p.business.id)
+      await naFila(() => { setGerando('logo'); return refazerLogo(supabase, id) })
     } catch (e) {
-      onErro(`Não foi possível refazer a logo. ${mensagemDeErro((e as Error).message)}`)
+      onErro(`Não foi possível refazer a logo. ${mensagemDeErro((e as Error).message.replace(/^icone:/, ''))}`)
     } finally {
       setGerando(null)
     }
@@ -511,7 +514,7 @@ function Cartao({
               disabled={!!gerando}
               className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
             >
-              {gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
+              {gerando === 'fila' ? 'Na fila' : gerando === 'demo' ? 'Gerando…' : 'Gerar demo'}
             </button>
           )}
           {etapa === 'revisao' && !p.excluido_em && (
@@ -533,7 +536,7 @@ function Cartao({
                   disabled={!!gerando}
                   className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60"
                 >
-                  {gerando === 'logo' ? 'Gerando…' : 'Refazer logo'}
+                  {gerando === 'fila' ? 'Na fila' : gerando === 'logo' ? 'Gerando…' : 'Refazer logo'}
                 </button>
               )}
             </>

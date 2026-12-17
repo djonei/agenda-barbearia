@@ -103,16 +103,50 @@ export async function completarDominios(supabase: Supa, businessId: string) {
   if (livres.length) await supabase.rpc('admin_salvar_dominios', { p_business: businessId, p_dominios: livres })
 }
 
-/** Logos e ícone de uma demo já criada (Refazer logo); completa os nomes de site, se faltarem. */
+/**
+ * A OpenAI limita as imagens por minuto da conta (gpt-image: 20 imagens de referência/min). Ao bater no limite,
+ * espera o tempo que ela indica ("try again in 3s"; sem indicação, 20 s) e tenta de novo, até 3 vezes.
+ */
+export async function comNovaTentativa<T>(tarefa: () => Promise<T>, esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<T> {
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      return await tarefa()
+    } catch (e) {
+      const m = (e as Error).message
+      if (tentativa > 3 || !/rate limit/i.test(m)) throw e
+      const s = Number(m.match(/try again in ([\d.]+)\s*s/i)?.[1])
+      await esperar(Number.isFinite(s) ? Math.ceil(s * 1000) + 2000 : 20000)
+    }
+  }
+}
+
+let fila: Promise<unknown> = Promise.resolve()
+
+/** Gerar demo e Refazer logo rodam uma de cada vez (clicar em vários cartões não estoura o limite da OpenAI). */
+export function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
+  const vez = fila.then(tarefa, tarefa)
+  fila = vez.catch(() => {})
+  return vez
+}
+
+/**
+ * Logos e ícone de uma demo já criada (Refazer logo); completa os nomes de site, se faltarem.
+ * Falha só no ícone volta com o prefixo "icone:".
+ */
 export async function refazerLogo(supabase: Supa, businessId: string) {
   await completarDominios(supabase, businessId).catch(() => {})
-  await gerarLogos(supabase, businessId)
-  await gerarIconeDoNegocio(supabase, businessId)
+  await comNovaTentativa(() => gerarLogos(supabase, businessId))
+  try {
+    await comNovaTentativa(() => gerarIconeDoNegocio(supabase, businessId))
+  } catch (e) {
+    throw new Error(`icone:${(e as Error).message}`)
+  }
 }
 
 /**
  * Cria a demo a partir da ficha e gera logos e ícone. Se as logos ou o ícone falharem, a demo fica criada
- * (com a logo feita pelo site) e o erro volta com o prefixo "logo:" para refazer depois.
+ * (com a logo feita pelo site) e o erro volta com o prefixo "logo:" (ou "icone:", se só o ícone falhou)
+ * para refazer depois.
  */
 export async function gerarDemo(supabase: Supa, prospectId: string) {
   const { data, error } = await supabase.rpc('admin_criar_demo', { p_prospect: prospectId })
@@ -121,6 +155,7 @@ export async function gerarDemo(supabase: Supa, prospectId: string) {
   try {
     await refazerLogo(supabase, business_id)
   } catch (e) {
-    throw new Error(`logo:${(e as Error).message}`)
+    const m = (e as Error).message
+    throw new Error(m.startsWith('icone:') ? m : `logo:${m}`)
   }
 }
