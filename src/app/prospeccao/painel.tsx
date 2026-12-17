@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PLANOS, SITE_URL, brl } from '@/lib/plans'
-import { gerarDemo, naFila, refazerLogo } from '@/lib/demo-prospect'
+import { gerarDemo, naFila, refazerIcones, refazerLogo } from '@/lib/demo-prospect'
 import {
   ENCERRADAS,
   ETAPAS,
@@ -34,6 +34,7 @@ import {
 import RegistroDeVisitas from '@/components/registro-visitas'
 import { MenuAdmin } from '@/components/admin-plataforma'
 import { VirarCliente } from './virar-cliente'
+import { ImagensDaDemo, type TipoImagem } from './imagens-da-demo'
 
 type Filtro = Grupo | 'todos'
 type Sub = 'cliente' | 'perdido' | 'excluidos'
@@ -371,7 +372,10 @@ function Cartao({
 }) {
   const supabase = useMemo(() => createClient(), [])
   const [aberto, setAberto] = useState(false)
-  const [gerando, setGerando] = useState<'fila' | 'demo' | 'logo' | null>(null)
+  const [gerando, setGerando] = useState<'fila' | 'demo' | TipoImagem | null>(null)
+  // Modal "Ver imagens" e qual geração dele está na fila ou rodando (continua com o modal fechado)
+  const [vendoImagens, setVendoImagens] = useState(false)
+  const [emCurso, setEmCurso] = useState<TipoImagem | null>(null)
   const etapa = etapaDemo(p)
   const [eventos, setEventos] = useState<Evento[] | null>(null)
   const [notas, setNotas] = useState(p.notes ?? '')
@@ -425,9 +429,9 @@ function Cartao({
       const m = (e as Error).message
       onErro(
         m.startsWith('icone:')
-          ? `A demo foi criada, mas o ícone do app não. Use Refazer logo. ${mensagemDeErro(m.slice(6))}`
+          ? `A demo foi criada, mas o ícone do app não. Use Ver imagens → Refazer ícones. ${mensagemDeErro(m.slice(6))}`
           : m.startsWith('logo:')
-          ? `A demo foi criada, mas as logos não. Use Refazer logo. ${mensagemDeErro(m.slice(5))}`
+          ? `A demo foi criada, mas as logos não. Use Ver imagens → Refazer logo. ${mensagemDeErro(m.slice(5))}`
           : `Não foi possível gerar a demo. ${mensagemDeErro(m)}`
       )
     } finally {
@@ -437,17 +441,26 @@ function Cartao({
     }
   }
 
-  async function novaLogo() {
-    if (gerando || !p.business) return
-    onErro(null)
+  /** Refazer logo (logos e depois ícones) ou Refazer ícones, do modal Ver imagens; devolve o erro, se houver. */
+  async function refazerImagens(tipo: TipoImagem, instrucoes: string): Promise<string | null> {
+    if (gerando || !p.business) return null
     setGerando('fila')
+    setEmCurso(tipo)
     const id = p.business.id
     try {
-      await naFila(() => { setGerando('logo'); return refazerLogo(supabase, id) })
+      await naFila(() => {
+        setGerando(tipo)
+        return tipo === 'logo' ? refazerLogo(supabase, id, instrucoes) : refazerIcones(supabase, id, instrucoes)
+      })
+      return null
     } catch (e) {
-      onErro(`Não foi possível refazer a logo. ${mensagemDeErro((e as Error).message.replace(/^icone:/, ''))}`)
+      const m = (e as Error).message
+      return tipo === 'icone' || m.startsWith('icone:')
+        ? `Não foi possível refazer os ícones. ${mensagemDeErro(m.replace(/^icone:/, ''))}`
+        : `Não foi possível refazer a logo. ${mensagemDeErro(m)}`
     } finally {
       setGerando(null)
+      setEmCurso(null)
     }
   }
 
@@ -546,28 +559,25 @@ function Cartao({
             </button>
           )}
           {etapa === 'revisao' && !p.excluido_em && (
-            <>
-              <button
-                onClick={() => {
-                  if (window.confirm('O robô vai mandar a primeira mensagem para este negócio. Liberar?')) {
-                    atualizar({ robo_pausado: false })
-                  }
-                }}
-                disabled={!!gerando}
-                className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
-              >
-                Liberar para o robô
-              </button>
-              {p.business && (
-                <button
-                  onClick={novaLogo}
-                  disabled={!!gerando}
-                  className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60"
-                >
-                  {gerando === 'fila' ? 'Na fila' : gerando === 'logo' ? 'Gerando…' : 'Refazer logo'}
-                </button>
-              )}
-            </>
+            <button
+              onClick={() => {
+                if (window.confirm('O robô vai mandar a primeira mensagem para este negócio. Liberar?')) {
+                  atualizar({ robo_pausado: false })
+                }
+              }}
+              disabled={!!gerando}
+              className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              Liberar para o robô
+            </button>
+          )}
+          {p.business && (
+            <button
+              onClick={() => setVendoImagens(true)}
+              className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold"
+            >
+              {emCurso ? (gerando === 'fila' ? 'Na fila' : 'Gerando…') : 'Ver imagens'}
+            </button>
           )}
           {etapa === 'com_voce' && !p.excluido_em && (
             <button
@@ -613,6 +623,15 @@ function Cartao({
           </button>
         </div>
 
+        {vendoImagens && p.business && (
+          <ImagensDaDemo
+            businessId={p.business.id}
+            gerando={gerando}
+            emCurso={emCurso}
+            refazer={refazerImagens}
+            aoFechar={() => setVendoImagens(false)}
+          />
+        )}
         {virando && (
           <VirarCliente
             p={p}

@@ -1,6 +1,7 @@
-// Gera 3 ícones do app para um negócio a partir da logo (página /clientes → "Gerar ícone do app").
+// Gera 3 ícones do app para um negócio a partir da logo (página /clientes → "Gerar ícone do app" e Prospecção → "Ver imagens").
 // Só o administrador da plataforma usa. A chave da OpenAI fica no segredo OPENAI_API_KEY das Edge Functions.
-// Corpo: { business_id, referencia (PNG em base64, desenhado pela página), iniciais }.
+// Corpo: { business_id, referencia (PNG em base64, desenhado pela página), iniciais, instrucoes? }.
+// instrucoes = pedido de mudança digitado no modal "Ver imagens" da Prospecção (vale só para esta geração).
 // Grava as imagens em logos/<business_id>/icone-<data>-<n>.png e chama admin_salvar_icones, que guarda as
 // opções e escolhe a que combina com o tema do site (escuro → fundo escuro; claro → fundo na cor do negócio).
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -22,14 +23,20 @@ function claro(hex: string) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6
 }
 
-function pedido(nome: string, iniciais: string, fundo: string, simbolo: string) {
+function pedido(nome: string, iniciais: string, fundo: string, simbolo: string, instrucoes: string | null) {
+  // O pedido de mudança vem por último e vale mais que as escolhas acima; o fundo continua o pedido (escuro ou na cor).
+  const mudar = instrucoes
+    ? ` Requested changes (written in Portuguese), which take priority over the choices above: ${instrucoes}. ` +
+      `Keep the solid ${fundo} background.`
+    : ''
   return (
     `Turn this logo into a square mobile app icon for the business "${nome}". ` +
     'If the logo has a symbol, emblem or monogram, use it and keep it faithful to the logo. ' +
     `If the logo is only text, create a simple monogram with the initials "${iniciais}" in the same typography. ` +
     `Centered, filling about 70% of the icon. Solid ${fundo} background covering the whole square. ` +
     `Draw the symbol in ${simbolo}. Flat vector style, crisp edges, no other words, no mockup, no shadow, ` +
-    'no gradient, no rounded corners, no border around the square.'
+    'no gradient, no rounded corners, no border around the square.' +
+    mudar
   )
 }
 
@@ -66,7 +73,7 @@ Deno.serve(async (req) => {
   const chave = Deno.env.get('OPENAI_API_KEY')
   if (!chave) return resposta({ erro: 'sem_chave' }, 500)
 
-  const { business_id, referencia, iniciais } = await req.json().catch(() => ({}))
+  const { business_id, referencia, iniciais, instrucoes } = await req.json().catch(() => ({}))
   if (!business_id || !referencia) return resposta({ erro: 'dados' }, 400)
 
   const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -77,12 +84,13 @@ Deno.serve(async (req) => {
   const ref = Uint8Array.from(atob(String(referencia).replace(/^data:image\/\w+;base64,/, '')), (c) => c.charCodeAt(0))
   const nome = b.name as string
   const ini = String(iniciais || nome.slice(0, 1)).slice(0, 3)
+  const mudar = (typeof instrucoes === 'string' ? instrucoes.trim().slice(0, 600) : '') || null
 
   let imagens: Uint8Array[]
   try {
     const [escuras, colorida] = await Promise.all([
-      gerar(chave, ref, pedido(nome, ini, 'near-black (#0a0a0a)', `the brand color ${cor}, with off-white details`), 2),
-      gerar(chave, ref, pedido(nome, ini, `the brand color ${cor}`, claro(cor) ? 'near-black (#0a0a0a)' : 'white (#ffffff)'), 1),
+      gerar(chave, ref, pedido(nome, ini, 'near-black (#0a0a0a)', `the brand color ${cor}, with off-white details`, mudar), 2),
+      gerar(chave, ref, pedido(nome, ini, `the brand color ${cor}`, claro(cor) ? 'near-black (#0a0a0a)' : 'white (#ffffff)', mudar), 1),
     ])
     imagens = [...escuras, ...colorida]
   } catch (e) {

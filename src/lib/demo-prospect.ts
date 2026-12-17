@@ -5,7 +5,9 @@ import { candidatosDeDominio, type Consulta } from '@/lib/dominio'
 /**
  * Demonstração criada pela Prospecção (só o administrador da plataforma; roda no navegador).
  * Gerar demo: admin_criar_demo cria o negócio a partir da ficha (prospects.demo_ficha) → gerarLogos → ícone.
- * Refazer logo: nomes de site (se faltarem) → gerarLogos → ícone, para uma demo já criada.
+ * Refazer logo (modal Ver imagens): nomes de site (se faltarem) → gerarLogos → ícones a partir da logo nova.
+ * Refazer ícones (modal Ver imagens): só os ícones, a partir da logo em uso.
+ * Os dois aceitam um pedido de mudança (instrucoes), que vai junto ao pedido para a IA e vale só para aquela vez.
  */
 
 type Supa = ReturnType<typeof createClient>
@@ -63,8 +65,10 @@ async function erroDaFuncao(error: unknown): Promise<Error> {
 }
 
 /** Gera 2 logos (Edge Function gerar-logo), grava em logos/<negócio>/ e já usa a primeira. */
-export async function gerarLogos(supabase: Supa, businessId: string) {
-  const { data, error } = await supabase.functions.invoke('gerar-logo', { body: { business_id: businessId } })
+export async function gerarLogos(supabase: Supa, businessId: string, instrucoes?: string) {
+  const { data, error } = await supabase.functions.invoke('gerar-logo', {
+    body: { business_id: businessId, instrucoes: instrucoes?.trim() || undefined },
+  })
   if (error) throw await erroDaFuncao(error)
   const imagens = (data as { imagens: string[] }).imagens
   const carimbo = Date.now()
@@ -122,7 +126,7 @@ export async function comNovaTentativa<T>(tarefa: () => Promise<T>, esperar = (m
 
 let fila: Promise<unknown> = Promise.resolve()
 
-/** Gerar demo e Refazer logo rodam uma de cada vez (clicar em vários cartões não estoura o limite da OpenAI). */
+/** Gerar demo, Refazer logo e Refazer ícones rodam uma de cada vez (clicar em vários cartões não estoura o limite da OpenAI). */
 export function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
   const vez = fila.then(tarefa, tarefa)
   fila = vez.catch(() => {})
@@ -130,17 +134,22 @@ export function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Logos e ícone de uma demo já criada (Refazer logo); completa os nomes de site, se faltarem.
- * Falha só no ícone volta com o prefixo "icone:".
+ * Logos e ícones de uma demo já criada (Refazer logo); completa os nomes de site, se faltarem.
+ * O pedido de mudança vale só para as logos: os ícones novos seguem a logo nova. Falha só no ícone volta com o prefixo "icone:".
  */
-export async function refazerLogo(supabase: Supa, businessId: string) {
+export async function refazerLogo(supabase: Supa, businessId: string, instrucoes?: string) {
   await completarDominios(supabase, businessId).catch(() => {})
-  await comNovaTentativa(() => gerarLogos(supabase, businessId))
+  await comNovaTentativa(() => gerarLogos(supabase, businessId, instrucoes))
   try {
     await comNovaTentativa(() => gerarIconeDoNegocio(supabase, businessId))
   } catch (e) {
     throw new Error(`icone:${(e as Error).message}`)
   }
+}
+
+/** Só os ícones (Refazer ícones), a partir da logo em uso, com o pedido de mudança. */
+export async function refazerIcones(supabase: Supa, businessId: string, instrucoes?: string) {
+  await comNovaTentativa(() => gerarIconeDoNegocio(supabase, businessId, instrucoes))
 }
 
 /**

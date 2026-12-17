@@ -1,6 +1,7 @@
-// Gera 2 opções de logo para a demonstração de um prospect (Prospecção → "Gerar demo" e "Refazer logo").
+// Gera 2 opções de logo para a demonstração de um prospect (Prospecção → "Gerar demo" e modal "Ver imagens" → "Refazer logo").
 // Só o administrador da plataforma usa. A chave da OpenAI fica no segredo OPENAI_API_KEY das Edge Functions.
-// Corpo: { business_id }. Lê o negócio e a ficha do prospect (prospects.demo_ficha → logo.referencia e logo.simbolo,
+// Corpo: { business_id, instrucoes? }. instrucoes = pedido de mudança digitado no modal "Ver imagens" (vale só para
+// esta geração). Lê o negócio e a ficha do prospect (prospects.demo_ficha → logo.referencia e logo.simbolo,
 // descrição da logo real vista no Instagram) e devolve as 2 imagens em PNG com fundo transparente (base64).
 // A página corta as sobras, grava em logos/<business_id>/ e chama admin_salvar_logos.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -36,7 +37,13 @@ interface Negocio {
   city: string | null
 }
 
-function pedidos(b: Negocio, referencia: string | null, simbolo: string | null): [string, string] {
+/** Pedido de mudança digitado pelo administrador, com limite de tamanho. */
+function textoDoPedido(instrucoes: unknown): string | null {
+  const t = typeof instrucoes === 'string' ? instrucoes.trim().slice(0, 600) : ''
+  return t || null
+}
+
+function pedidos(b: Negocio, referencia: string | null, simbolo: string | null, instrucoes: string | null): [string, string] {
   const principal = b.brand_core || b.name
   const menor = b.brand_descriptor
   const texto = menor
@@ -60,7 +67,12 @@ function pedidos(b: Negocio, referencia: string | null, simbolo: string | null):
   const dois =
     `An open typographic logo, not a badge or circle: the name in refined lettering with a small ${simbolo || 'symbol of the trade'} ` +
     'and a thin decorative line, on nothing.'
-  return [base + um + regras, base + dois + regras]
+  // O pedido de mudança vem por último e vale mais que as escolhas de estilo acima; o fundo transparente continua.
+  const mudar = instrucoes
+    ? ` Requested changes (written in Portuguese), which take priority over the style choices above: ${instrucoes}. ` +
+      'Keep the transparent background.'
+    : ''
+  return [base + um + regras + mudar, base + dois + regras + mudar]
 }
 
 async function gerar(chave: string, prompt: string): Promise<string> {
@@ -97,7 +109,7 @@ Deno.serve(async (req) => {
   const chave = Deno.env.get('OPENAI_API_KEY')
   if (!chave) return resposta({ erro: 'sem_chave' }, 500)
 
-  const { business_id } = await req.json().catch(() => ({}))
+  const { business_id, instrucoes } = await req.json().catch(() => ({}))
   if (!business_id) return resposta({ erro: 'dados' }, 400)
 
   const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -112,7 +124,7 @@ Deno.serve(async (req) => {
   const logo = (p?.demo_ficha as { logo?: { referencia?: string; simbolo?: string } } | null)?.logo
 
   try {
-    const imagens = await Promise.all(pedidos(b as Negocio, logo?.referencia ?? null, logo?.simbolo ?? null).map((t) => gerar(chave, t)))
+    const imagens = await Promise.all(pedidos(b as Negocio, logo?.referencia ?? null, logo?.simbolo ?? null, textoDoPedido(instrucoes)).map((t) => gerar(chave, t)))
     return resposta({ imagens })
   } catch (e) {
     return resposta({ erro: 'geracao', detalhe: String((e as Error).message ?? e) }, 502)
