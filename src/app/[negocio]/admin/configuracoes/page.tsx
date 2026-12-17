@@ -40,7 +40,7 @@ export default function MeuSitePage() {
           Meu site
         </h1>
         <AtalhoAjuda tela="/admin/configuracoes" />
-        <AtalhoHistorico area="site" />
+        <AtalhoHistorico area={['site', 'regras']} />
       </div>
       {dono === null ? (
         <div className="flex items-center justify-center py-16">

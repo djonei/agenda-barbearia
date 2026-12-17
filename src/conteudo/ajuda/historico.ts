@@ -42,6 +42,8 @@ Uma ação que mexeu em várias coisas de uma vez (por exemplo, o horário da se
       texto: `
 Em **Meu site**, **Regras de agendamento**, **Serviços**, **Equipe** e **Ausências**, o **relógio** ao lado do título abre o histórico já filtrado por aquele assunto.
 
+O relógio do topo de **Meu site** mostra juntos **Meu site** e **Regras de agendamento**. A escolha de **Como o cliente confirma o horário** fica em **Regras de agendamento**.
+
 Na página de um profissional, em **Equipe**, o relógio mostra só o que diz respeito a ele: horários, serviços, comissão, ausências e acesso. Para ver tudo de novo, toque no **✕** ao lado do nome dele.`,
     },
     {

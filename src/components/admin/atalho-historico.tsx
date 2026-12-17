@@ -11,7 +11,7 @@ import type { AreaHistorico } from '@/lib/historico'
  * Relógio ao lado do título das telas de configuração: abre o Histórico já filtrado pela área
  * (e pelo profissional, na página dele em Equipe). Some para a recepção, que não vê o histórico.
  */
-export function AtalhoHistorico({ area, profissional }: { area?: AreaHistorico; profissional?: string }) {
+export function AtalhoHistorico({ area, profissional }: { area?: AreaHistorico | AreaHistorico[]; profissional?: string }) {
   const business = useBusiness()
   const tenantHref = useTenantHref()
   const [pode, setPode] = useState(false)
@@ -24,9 +24,9 @@ export function AtalhoHistorico({ area, profissional }: { area?: AreaHistorico; 
   }, [business.id])
   if (!pode) return null
   const busca = new URLSearchParams()
-  if (area) busca.set('area', area)
+  if (area) busca.set('area', [area].flat().join(','))
   if (profissional) busca.set('profissional', profissional)
-  const qs = busca.toString()
+  const qs = busca.toString().replace(/%2C/g, ',')
   return (
     <Link
       href={tenantHref(`/admin/historico${qs ? `?${qs}` : ''}`)}

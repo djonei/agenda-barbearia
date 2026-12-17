@@ -48,11 +48,12 @@ export default function HistoricoPage() {
   const business = useBusiness()
   const parametros = useSearchParams()
   const hoje = formatDate(nowInSaoPaulo())
-  const areaInicial = parametros.get('area')
+  // ?area=site,regras (atalho do topo de Meu site abre as duas)
+  const areasIniciais = (parametros.get('area') ?? '').split(',').filter(ehAreaHistorico)
   const [periodo, setPeriodo] = useState<Periodo>('30')
   const [de, setDe] = useState(() => somarDias(hoje, -29))
   const [ate, setAte] = useState(hoje)
-  const [area, setArea] = useState<AreaHistorico | 'todas'>(ehAreaHistorico(areaInicial) ? areaInicial : 'todas')
+  const [areas, setAreas] = useState<AreaHistorico[]>(areasIniciais) // vazio = todas
   const [quem, setQuem] = useState<string>('todos')
   const [profissional, setProfissional] = useState<string | null>(parametros.get('profissional'))
   const [nomeProfissional, setNomeProfissional] = useState<string | null>(null)
@@ -92,7 +93,7 @@ export default function HistoricoPage() {
       .then(({ data }) => setNomeProfissional((data as { name: string } | null)?.name ?? 'Profissional'))
   }, [profissional]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setLimite(POR_PAGINA) }, [inicio, fim, area, quem, profissional]) // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => { setLimite(POR_PAGINA) }, [inicio, fim, areas, quem, profissional]) // eslint-disable-line react-hooks/set-state-in-effect
 
   const doProfissional = profissional ? lista.filter((m) => m.barber_id === profissional) : lista
   const pessoas = useMemo(() => [...new Set(doProfissional.map((m) => m.quem_nome))].sort(), [doProfissional])
@@ -101,7 +102,7 @@ export default function HistoricoPage() {
     for (const m of doProfissional) if (quem === 'todos' || m.quem_nome === quem) n.set(m.area, (n.get(m.area) ?? 0) + 1)
     return n
   }, [doProfissional, quem])
-  const filtradas = doProfissional.filter((m) => (area === 'todas' || m.area === area) && (quem === 'todos' || m.quem_nome === quem))
+  const filtradas = doProfissional.filter((m) => (areas.length === 0 || areas.includes(m.area)) && (quem === 'todos' || m.quem_nome === quem))
   const grupos = agruparHistorico(filtradas)
 
   return (
@@ -134,11 +135,11 @@ export default function HistoricoPage() {
         )}
 
         <div className="flex gap-2 overflow-x-auto -mx-3 px-3 pb-0.5">
-          <button onClick={() => setArea('todas')} className="rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap" style={chipStyle(area === 'todas')}>
+          <button onClick={() => setAreas([])} className="rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap" style={chipStyle(areas.length === 0)}>
             Tudo
           </button>
-          {AREAS_HISTORICO.filter((a) => porArea.has(a.id) || area === a.id).map((a) => (
-            <button key={a.id} onClick={() => setArea(a.id)} className="rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap" style={chipStyle(area === a.id)}>
+          {AREAS_HISTORICO.filter((a) => porArea.has(a.id) || areas.includes(a.id)).map((a) => (
+            <button key={a.id} onClick={() => setAreas([a.id])} className="rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap" style={chipStyle(areas.includes(a.id))}>
               {a.nome}<span style={{ opacity: 0.75 }}> · {porArea.get(a.id) ?? 0}</span>
             </button>
           ))}
