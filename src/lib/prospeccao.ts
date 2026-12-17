@@ -76,12 +76,40 @@ export interface Prospect {
   ficha_pronta: string | null
   /** Pedido de ficha na fila da skill revisar-prospect; nulo = sem pedido. */
   ficha_pedida_em: string | null
-  /** Demonstração criada (nome limpo do negócio). */
-  business?: { id: string; name: string; status: string } | null
+  /** Nome de quem atende a conversa, quando já se sabe. */
+  contato_nome: string | null
+  /** Profissionais da ficha da demo (o dono marcado). */
+  profissionais: { nome: string; dono: boolean }[] | null
+  /** Demonstração criada (nome limpo do negócio); custom_domain = domínio próprio já funcionando. */
+  business?: { id: string; name: string; status: string; custom_domain: string | null } | null
+}
+
+/**
+ * Texto do botão "Copiar links" (para colar no WhatsApp): saudação com o nome (contato ou dona da ficha) e os
+ * três endereços completos, que o WhatsApp transforma em link sozinho. Com domínio próprio, só a raiz muda
+ * (o proxy leva a raiz do domínio ao site; os outros caminhos continuam com o slug). Sem demo, nulo.
+ */
+export function mensagemDeLinks(p: Pick<Prospect, 'demo_slug' | 'contato_nome' | 'profissionais' | 'business'>, site: string): string | null {
+  if (!p.demo_slug) return null
+  const dominio = p.business?.custom_domain ? `https://${p.business.custom_domain}` : null
+  const base = dominio ?? `${site}/${p.demo_slug}`
+  const caminho = dominio ? `${dominio}/${p.demo_slug}` : base
+  const nome = p.contato_nome?.trim() || p.profissionais?.find((x) => x.dono)?.nome?.trim()
+  return [
+    ...(nome ? [`${nome}:`, ''] : []),
+    'Página de trabalho e configuração:',
+    `${caminho}/admin/agenda`,
+    '',
+    'Site que o cliente agenda:',
+    base,
+    '',
+    'Como funciona e informações:',
+    `${caminho}/como-funciona`,
+  ].join('\n')
 }
 
 export const PROSPECT_COLUMNS =
-  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, whatsapp_jid, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, business:businesses(id, name, status)'
+  'id, name, category, rating, reviews, website_kind, phone, address, maps_url, google_place_id, status, demo_slug, notes, contacted_at, next_action_at, lost_reason, plan_staff, status_changed_at, excluido_em, robo_pausado, whatsapp_jid, ficha_pronta:demo_ficha->>conferida_em, ficha_pedida_em, contato_nome, profissionais:demo_ficha->profissionais, business:businesses(id, name, status, custom_domain)'
 
 /**
  * Etapa da demo: sem ficha (botão Pedir ficha) → ficha pedida → pronto para demo (botão Gerar demo) → aguardando

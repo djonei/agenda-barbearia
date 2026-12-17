@@ -19,6 +19,7 @@ import {
   linkMaps,
   nomeCurto,
   hojeSP,
+  mensagemDeLinks,
   mensagemInicial,
   planoDoProspect,
   quandoRetorno,
@@ -559,6 +560,7 @@ function Cartao({
           )}
           {demo && (
             <>
+              <CopiarLinks texto={mensagemDeLinks(p, SITE_URL)!} />
               <a href={`${demo}?interno=1`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
                 Demo
               </a>
@@ -753,6 +755,25 @@ function Cartao({
  * Número do negócio no cartão: tocar no número copia; o ícone ao lado abre o WhatsApp com a mensagem pronta
  * (celular) ou liga (fixo).
  */
+/** Copia a saudação e os links da demo (painel, site, como funciona) para colar no WhatsApp */
+function CopiarLinks({ texto }: { texto: string }) {
+  const [copiado, setCopiado] = useState(false)
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto)
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2000)
+    } catch {}
+  }
+
+  return (
+    <button onClick={copiar} className="rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-semibold">
+      {copiado ? 'Copiado' : 'Copiar links'}
+    </button>
+  )
+}
+
 function Telefone({
   tel,
   mensagem,
