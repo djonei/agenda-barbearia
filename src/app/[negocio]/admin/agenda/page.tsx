@@ -8,7 +8,7 @@ import { useBusiness } from '@/components/business-context'
 import { formatDate, nowInSaoPaulo, formatPrice } from '@/lib/slots'
 import { DAY_NAMES_SHORT, DAY_NAMES } from '@/lib/constants'
 import { COLUNAS_AGENDAMENTO } from '@/lib/types'
-import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot } from '@/lib/types'
+import type { Barber, Service, BarberSchedule, Appointment, BlockedSlot, ClienteResumo } from '@/lib/types'
 import { AusenciaModal, useMeuPapel } from '@/components/admin/ausencia'
 import { RemarcarModal } from '@/components/admin/remarcar'
 import { AvisosPush } from '@/components/admin/avisos-push'
@@ -16,7 +16,7 @@ import { useVisitante } from '@/components/admin/visitante'
 import { AvisoFeriado } from '@/components/admin/aviso-feriado'
 import { nomeDosServicos } from '@/lib/servicos'
 import { AtalhoAjuda } from '@/components/admin/atalho-ajuda'
-import { conflitoDoHorario, type FaixaOcupada } from '@/lib/conflito-horario'
+import { alertaDeExpediente, conflitoDoHorario, type FaixaOcupada } from '@/lib/conflito-horario'
 
 type ViewMode = 'day' | 'week'
 type BarberFilter = 'all' | string // 'all' or barber slug
@@ -339,6 +339,8 @@ export default function AgendaPage() {
           time={manualBooking.time}
           services={services}
           barbers={barbers}
+          schedules={schedules}
+          blockedSlots={blockedSlots}
           onClose={() => setManualBooking(null)}
           onSaved={() => {
             setManualBooking(null)
@@ -880,6 +882,8 @@ function ManualBookingModal({
   time,
   services,
   barbers,
+  schedules,
+  blockedSlots,
   onClose,
   onSaved,
   onBlock,
@@ -889,6 +893,8 @@ function ManualBookingModal({
   time: string
   services: Service[]
   barbers: Barber[]
+  schedules: BarberSchedule[]
+  blockedSlots: BlockedSlot[]
   onClose: () => void
   onSaved: () => void
   onBlock?: (barberId: string, date: string, time: string) => void
@@ -930,8 +936,31 @@ function ManualBookingModal({
     ? conflitoDoHorario(selectedTime, duracaoTotal, intervalo, faixas, extrasValidos.length > 0)
     : null
 
+  // Fora do expediente (almoço, hora extra, ausência): só alerta; a pessoa confirma em "Agendar mesmo assim"
+  const diaDaSemana = new Date(date + 'T12:00:00').getDay()
+  const expediente = schedules.find((s) => s.barber_id === barberId && s.day_of_week === diaDaSemana && s.active)
+  const ausencias = blockedSlots.filter((b) => b.barber_id === barberId && b.date === date)
+  const alerta = selectedTime && duracaoTotal > 0 && !aviso
+    ? alertaDeExpediente(selectedTime, duracaoTotal, expediente, ausencias, barber?.name ?? '', extrasValidos.length > 0)
+    : null
+  const [confirmado, setConfirmado] = useState<string | null>(null)
+  const liberado = !alerta || confirmado === alerta
+
+  // Clientes já atendidos: a partir de 3 letras (ou dígitos do telefone), sugere para preencher nome e telefone
+  const business = useBusiness()
+  const [clientes, setClientes] = useState<ClienteResumo[]>([])
+  const [escolhido, setEscolhido] = useState<string | null>(null)
+  useEffect(() => {
+    let ativo = true
+    supabase.rpc('clientes_do_negocio', { p_business: business.id }).then(({ data }) => {
+      if (ativo) setClientes((data || []) as ClienteResumo[])
+    })
+    return () => { ativo = false }
+  }, [supabase, business.id])
+  const sugestoes = sugerirClientes(clientes, clientName, escolhido)
+
   async function handleSave() {
-    if (!clientName.trim() || !serviceId) return
+    if (!clientName.trim() || !serviceId || !liberado) return
     setSaving(true)
     setError(null)
 
@@ -987,8 +1016,27 @@ function ManualBookingModal({
       </p>
 
       <div className="flex flex-col gap-3">
-        <InputField label="Nome do cliente" value={clientName} onChange={setClientName} required />
-        <InputField label="Telefone (opcional)" value={clientPhone} onChange={setClientPhone} />
+        <div>
+          <InputField label="Nome do cliente" value={clientName} onChange={(v) => { setClientName(v); setEscolhido(null) }} required />
+          {sugestoes.length > 0 && (
+            <ul className="mt-1 rounded-xl overflow-hidden" style={{ border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface-2)' }}>
+              {sugestoes.map((c) => (
+                <li key={c.fone}>
+                  <button
+                    type="button"
+                    onClick={() => { setClientName(c.nome); setClientPhone(c.telefone); setEscolhido(c.fone) }}
+                    className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left text-sm min-h-[44px]"
+                    style={{ borderTop: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                  >
+                    <span className="truncate">{c.nome}</span>
+                    <span className="shrink-0 text-xs tabular-nums" style={{ color: 'var(--color-gray)' }}>{c.telefone}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <InputField label="Telefone (opcional)" value={clientPhone} onChange={(v) => { setClientPhone(v); setEscolhido(null) }} />
         <div>
           <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-gray)' }}>Serviço</label>
           <select
@@ -1045,13 +1093,25 @@ function ManualBookingModal({
         </div>
       )}
 
+      {alerta && !error && (
+        <div className="mt-3">
+          <div role="alert" className="rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: 'var(--color-error-bg)', color: 'var(--color-error)' }}>
+            {alerta}
+          </div>
+          <label className="mt-2 flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--color-text)' }}>
+            <input type="checkbox" checked={confirmado === alerta} onChange={(e) => setConfirmado(e.target.checked ? alerta : null)} />
+            Agendar mesmo assim
+          </label>
+        </div>
+      )}
+
       <div className="flex gap-2 mt-5">
         <button onClick={onClose} className="flex-1 rounded-xl py-3 text-sm min-h-[48px]" style={{ border: '1px solid var(--color-border)', color: 'var(--color-gray)' }}>
           Cancelar
         </button>
         <button
           onClick={handleSave}
-          disabled={saving || !clientName.trim()}
+          disabled={saving || !clientName.trim() || !liberado}
           className="flex-1 rounded-xl py-3 text-sm font-semibold min-h-[48px] disabled:opacity-50"
           style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
         >
@@ -1334,6 +1394,19 @@ function InputField({ label, value, onChange, type = 'text', required }: {
 }
 
 /* ---------- Helpers ---------- */
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Até 5 clientes que batem com o que foi digitado (nome sem acento ou dígitos do telefone), a partir de 3 caracteres */
+function sugerirClientes(clientes: ClienteResumo[], texto: string, escolhido: string | null): ClienteResumo[] {
+  const busca = semAcento(texto.trim())
+  if (escolhido || busca.length < 3) return []
+  const digitos = busca.replace(/\D/g, '')
+  return clientes
+    .filter((c) => semAcento(c.nome).includes(busca) || (digitos.length >= 3 && c.fone.includes(digitos)))
+    .sort((a, b) => b.atendimentos - a.atendimentos)
+    .slice(0, 5)
+}
 
 function generateTimeSlots(schedule: BarberSchedule): string[] {
   const slots: string[] = []

@@ -5,7 +5,7 @@ export const agenda: ArtigoAjuda = {
   titulo: 'Agenda',
   resumo: 'Veja os horários do dia ou da semana, marque clientes, remarque, cancele e registre faltas.',
   tela: '/admin/agenda',
-  videos: [{ arquivo: 'agenda-262fff03', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '72267202' }],
+  videos: [{ arquivo: 'agenda-262fff03', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '110f04be', refazer: 'Marcar pelo painel ganhou a lista de clientes e o alerta de fora do horário (17/12/2026)' }],
   palavras: ['agenda', 'calendário', 'horários do dia', 'compromissos'],
   secoes: [
     {
@@ -34,11 +34,13 @@ Na visão Semana, cada profissional tem uma cor, e a legenda fica logo acima dos
 Para marcar um cliente que pediu horário por telefone, WhatsApp ou pessoalmente:
 
 1. Na visão **Dia**, toque num horário **Disponível** do profissional.
-2. Escreva o **nome do cliente**. O telefone é opcional.
+2. Escreva o **nome do cliente**. A partir de 3 letras (ou 3 números do telefone), aparecem os clientes que já foram atendidos: toque em um para preencher o nome e o telefone. Cliente novo: escreva o nome e, se tiver, o telefone.
 3. Escolha o **serviço**. Se o cliente vai fazer mais de um, toque nos outros em **Fazer junto** (até 4). O total de tempo e de valor aparece logo abaixo.
 4. Confira o **horário** e toque em **Salvar**.
 
 Se outra pessoa ocupou esse horário antes, aparece um aviso para escolher outro.
+
+Se o atendimento sai do horário de trabalho do profissional (passa do fim do expediente, pega o almoço ou uma ausência), aparece um alerta. Para marcar assim mesmo, como numa hora extra, marque **Agendar mesmo assim** e toque em **Salvar**. Pelo site, o cliente nunca consegue marcar fora do horário.
 
 > Sempre que puder, coloque o telefone. É por ele que o cliente aparece na tela **Clientes**, com histórico e botão de WhatsApp.
 
