@@ -5,7 +5,7 @@ export const agenda: ArtigoAjuda = {
   titulo: 'Agenda',
   resumo: 'Veja os horários do dia ou da semana, marque clientes, remarque, cancele e registre faltas.',
   tela: '/admin/agenda',
-  video: { arquivo: 'agenda-262fff03', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '72267202' },
+  videos: [{ arquivo: 'agenda-262fff03', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '72267202' }],
   palavras: ['agenda', 'calendário', 'horários do dia', 'compromissos'],
   secoes: [
     {

@@ -6,12 +6,12 @@ description: Cria, refaz ou retira os vídeos curtos da Central de Ajuda do pain
 # Vídeo de ajuda
 
 Cada artigo da Central de Ajuda (`src/conteudo/ajuda/<tela>.ts`) pode ter um vídeo curto que mostra **uma** tarefa
-da tela, passo a passo. O artigo mostra o botão **Ver o vídeo** no topo e "Vídeo: <título>" no fim (campo `video:`).
+da tela, passo a passo. O artigo mostra o botão **Ver o vídeo** no topo e "Vídeo: <título>" no fim (campo `videos`, um item por vídeo; uma tela pode ter vários).
 
 **Quem decide** o que gravar, refazer ou retirar é a skill `ajuda-do-painel` (seção "Vídeos"), na mesma publicação
 da mudança no painel; esta skill só produz, publica e liga ao artigo. O que ficou pendente está em /clientes, nas
 listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) e "para regravar" (artigos com
-`video.refazer`).
+`refazer` em `videos`).
 
 ## Regras fixas (decididas pelo Djonei em 15/12/2026)
 
@@ -87,7 +87,7 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
    ```
    Envia `ajuda-<nome>.mp4` e a capa (o quadro de 1,5 s, com o título) e imprime o `arquivo` (`<nome>-<impressão>`).
    Vídeo novo sempre ganha nome novo, então o celular de quem já viu não fica com o antigo.
-3. Gravar no artigo, em `src/conteudo/ajuda/<tela>.ts`: `video: { arquivo, titulo, cobre, conferido }`
+3. Gravar no artigo, em `src/conteudo/ajuda/<tela>.ts`, um item em `videos`: `{ arquivo, titulo, cobre, conferido }`
    - `cobre`: os ids das seções do artigo que o vídeo mostra;
    - `conferido`: a impressão do texto dessas seções (`impressaoDoVideo` em `src/lib/ajuda/videos.ts`; o
      `tests/ajuda-videos.test.ts` mostra o valor esperado quando falha);
@@ -98,7 +98,7 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
 
 ## Retirar um vídeo
 
-Funcionalidade removida e a tarefa do vídeo não existe mais: tirar `video` do artigo, publicar o site e depois
+Funcionalidade removida e a tarefa do vídeo não existe mais: tirar o item de `videos` no artigo, publicar o site e depois
 `python publicar.py apagar <arquivo>`.
 
 ## Vídeos existentes (17/12/2026, no Backblaze)
@@ -113,7 +113,7 @@ Funcionalidade removida e a tarefa do vídeo não existe mais: tirar `video` do 
 | relatorios | Relatórios | relatorios.ts | relatorios-3dacb43a |
 | meu-site | Regras de agendamento | meu-site.ts | meu-site-85efc234 |
 
-O valor certo é sempre o do artigo (`video.arquivo`); esta tabela é só para localizar.
+O valor certo é sempre o do artigo (`arquivo` em `videos`); esta tabela é só para localizar.
 
 Regravar (vídeo com `refazer`): o vídeo antigo segue no ar até o novo subir (decisão do Djonei, 17/12/2026).
 Refazer só as capturas que mudaram, montar de novo, publicar o novo, trocar o `arquivo` no artigo e, com a

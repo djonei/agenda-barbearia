@@ -11,8 +11,7 @@ import { VIDEOS_A_GRAVAR } from '../src/conteudo/ajuda/videos-a-gravar'
  * Ver .claude/skills/ajuda-do-painel/SKILL.md, seção "Vídeos".
  */
 
-for (const artigo of ARTIGOS.filter((a) => a.video)) {
-  const video = artigo.video!
+for (const artigo of ARTIGOS) for (const video of artigo.videos ?? []) {
 
   test(`vídeo "${video.titulo}" (${artigo.slug}): seções cobertas existem`, () => {
     assert.ok(video.cobre.length > 0, 'o vídeo precisa dizer quais seções mostra (cobre)')
@@ -22,7 +21,7 @@ for (const artigo of ARTIGOS.filter((a) => a.video)) {
   })
 
   test(`vídeo "${video.titulo}" (${artigo.slug}): texto conferido`, () => {
-    const atual = impressaoDoVideo(artigo)
+    const atual = impressaoDoVideo(artigo, video)
     assert.equal(
       video.conferido,
       atual,
@@ -69,7 +68,11 @@ test('vídeos a gravar apontam para seções que existem', () => {
 })
 
 test('vídeos da Ajuda apontam para um arquivo do bucket (<nome>-<impressão>)', () => {
-  for (const a of ARTIGOS.filter((x) => x.video)) {
-    assert.match(a.video!.arquivo, /^[a-z0-9-]+-[0-9a-f]{8}$/, `${a.slug}: use o valor impresso pelo publicar.py`)
+  for (const a of ARTIGOS) {
+    for (const v of a.videos ?? []) {
+      assert.match(v.arquivo, /^[a-z0-9-]+-[0-9a-f]{8}$/, `${a.slug}: use o valor impresso pelo publicar.py`)
+    }
+    const titulos = (a.videos ?? []).map((v) => v.titulo)
+    assert.equal(new Set(titulos).size, titulos.length, `${a.slug}: dois vídeos com o mesmo título`)
   }
 })

@@ -5,7 +5,7 @@ export const equipe: ArtigoAjuda = {
   titulo: 'Equipe',
   resumo: 'Quem atende no seu negócio: cadastro, foto, horários de atendimento, serviços, acesso ao painel e comissão.',
   tela: '/admin/equipe',
-  video: { arquivo: 'equipe-ef6760a1', titulo: 'Horários de atendimento', cobre: ['horarios'], conferido: 'be3643b7' },
+  videos: [{ arquivo: 'equipe-ef6760a1', titulo: 'Horários de atendimento', cobre: ['horarios'], conferido: 'be3643b7' }],
   palavras: ['equipe', 'funcionário', 'novo profissional', 'contratar', 'expediente', 'horário de atendimento', 'recepcionista', 'login'],
   secoes: [
     {

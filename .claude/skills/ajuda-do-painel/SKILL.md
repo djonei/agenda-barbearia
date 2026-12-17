@@ -55,7 +55,8 @@ trecho ficou errado.
 - `perguntas`: 4 a 8 perguntas frequentes escritas como o usuário perguntaria; cada uma aponta para a `secao` que responde.
   A resposta tem uma ou duas frases e diz onde tocar.
 - `palavras`: termos que o usuário pode digitar e que não aparecem no texto.
-- `video`: `{ arquivo, titulo, cobre, conferido }`, só quando existir. `arquivo` é o nome no Backblaze, impresso pelo
+- `videos`: lista de `{ arquivo, titulo, cobre, conferido }`, um por tarefa da tela, só quando existir. Aparecem no fim
+  do artigo, cada um para quem vê ao menos uma das seções de `cobre`. `arquivo` é o nome no Backblaze, impresso pelo
   `publicar.py` da skill `video-de-ajuda` (ex.: `agenda-262fff03`). `titulo` é o tema do vídeo; aparece no fim do
   artigo como "Vídeo: <titulo>", com o botão **Ver o vídeo** no topo. Criar ou refazer o vídeo: skill `video-de-ajuda`.
 
@@ -83,8 +84,8 @@ Depois de mexer no artigo:
 
 ## Vídeos
 
-Cada vídeo declara as seções que mostra (`video.cobre`) e a impressão do texto delas quando foi conferido
-(`video.conferido`, calculada por `impressaoDoVideo` em `src/lib/ajuda/videos.ts`). `tests/ajuda-videos.test.ts`
+Cada vídeo (item de `videos`) declara as seções que mostra (`cobre`) e a impressão do texto delas quando foi conferido
+(`conferido`, calculada por `impressaoDoVideo` em `src/lib/ajuda/videos.ts`). `tests/ajuda-videos.test.ts`
 falha quando o texto de uma seção coberta muda (a mensagem traz a impressão nova) e quando aparece seção nova sem a
 decisão do vídeo (`SECOES_CONHECIDAS`). Decidir **antes de publicar**, para cada caso:
 
@@ -97,11 +98,11 @@ decisão do vídeo (`SECOES_CONHECIDAS`). Decidir **antes de publicar**, para ca
 - Mudança que aparece no vídeo mas cai numa seção fora de `cobre` não dispara a trava: ao mexer numa tela que tem
   vídeo, conferir também pelo título do vídeo e, se for o caso, refazer (ou ampliar `cobre`).
 - **Funcionalidade adicionada** (seção nova, ou recurso novo dentro de uma seção existente, como os avisos
-  configuráveis): decidir se merece vídeo. Sim → gravar agora (skill `video-de-ajuda`) e pôr `video` no artigo; sem o
+  configuráveis): decidir se merece vídeo. Sim → gravar agora (skill `video-de-ajuda`) e incluir em `videos` no artigo (mesmo que a tela já tenha outro vídeo); sem o
   "ok" a tempo, incluir em `src/conteudo/ajuda/videos-a-gravar.ts` ("para gravar" em /clientes). Seção nova também
   entra em `SECOES_CONHECIDAS`. Recurso novo dentro de seção existente não dispara teste: a decisão é sua, na entrega.
 - **Funcionalidade removida:** se o vídeo mostra o que saiu, ele está errado. A tarefa do vídeo ainda existe → refazer
-  sem a parte removida. Não existe mais → tirar `video` do artigo e apagar o arquivo do bucket
+  sem a parte removida. Não existe mais → tirar o vídeo de `videos` no artigo e apagar o arquivo do bucket
   (`python publicar.py apagar <arquivo>`). Tirar a seção de `SECOES_CONHECIDAS` e de `cobre`, e a linha de
   `videos-a-gravar.ts` que apontar para ela.
 - Na entrega, listar ao Djonei os vídeos afetados e a decisão de cada um.

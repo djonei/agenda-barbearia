@@ -26,8 +26,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Tela nova no painel ganha artigo e o "?" (`AtalhoAjuda`); `tests/ajuda-cobertura.test.ts` falha se faltar.
 - Vídeos (9:16, voz Thalita) ficam no Backblaze B2, bucket público `meunegocio-ajuda` (desde 17/12/2026; antes, YouTube).
   Chave só desse bucket em `C:\Users\DSch05\backblaze-meunegocio.txt`: mesmas regras da chave da OpenAI. Publicar e
-  apagar: `.claude/skills/video-de-ajuda/scripts/publicar.py`. Artigo: `video.arquivo` (`<nome>-<impressão>`).
-- Trava: `video.cobre` + `video.conferido`; `tests/ajuda-videos.test.ts` falha quando o texto coberto muda ou aparece
+  apagar: `.claude/skills/video-de-ajuda/scripts/publicar.py`. Artigo: `videos` (vários por tela), cada um com `arquivo` (`<nome>-<impressão>`).
+- Trava: `cobre` + `conferido` de cada vídeo; `tests/ajuda-videos.test.ts` falha quando o texto coberto muda ou aparece
   seção nova sem a decisão (`SECOES_CONHECIDAS`). Vídeo sem o "ok" do Djonei a tempo fica nas listas de /clientes
   (`refazer: '<motivo>'` ou `src/conteudo/ajuda/videos-a-gravar.ts`).
 - Na entrega, listar ao Djonei os artigos e seções alterados e os vídeos afetados com a decisão de cada um.

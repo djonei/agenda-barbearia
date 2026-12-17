@@ -36,8 +36,8 @@ export interface ArtigoAjuda {
   palavras: string[]
   secoes: SecaoAjuda[]
   perguntas: PerguntaAjuda[]
-  /** Vídeo curto (vertical), guardado no Backblaze: arquivo e tema, que aparece no título da seção do vídeo */
-  video?: VideoAjuda
+  /** Vídeos curtos (verticais), guardados no Backblaze, um por tarefa da tela, na ordem em que aparecem no fim do artigo */
+  videos?: VideoAjuda[]
 }
 
 /**

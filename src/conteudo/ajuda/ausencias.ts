@@ -5,7 +5,7 @@ export const ausencias: ArtigoAjuda = {
   titulo: 'Ausências',
   resumo: 'Registre folgas, férias, consultas e feriados. Nesses períodos o site não oferece horários aos clientes.',
   tela: '/admin/ausencias',
-  video: { arquivo: 'ausencias-7f528bf5', titulo: 'Registrar uma ausência', cobre: ['registrar'], conferido: 'efa69583' },
+  videos: [{ arquivo: 'ausencias-7f528bf5', titulo: 'Registrar uma ausência', cobre: ['registrar'], conferido: 'efa69583' }],
   palavras: ['ausência', 'folga', 'férias', 'bloquear horário', 'dia de folga', 'fechar'],
   secoes: [
     {

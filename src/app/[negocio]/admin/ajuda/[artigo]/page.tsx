@@ -9,7 +9,7 @@ import { podeVer } from '@/lib/ajuda/tipos'
 import { urlDaCapa, urlDoVideo } from '@/lib/ajuda/videos'
 import { usePerfilAjuda } from '../perfil'
 
-/** Um artigo da Ajuda: resumo, vídeo (quando houver), seções e perguntas frequentes */
+/** Um artigo da Ajuda: resumo, vídeos (quando houver), seções e perguntas frequentes */
 export default function ArtigoAjudaPage() {
   const params = useParams<{ artigo: string }>()
   const tenantHref = useTenantHref()
@@ -19,6 +19,10 @@ export default function ArtigoAjudaPage() {
 
   const secoes = artigo.secoes.filter((s) => podeVer(s.perfis, perfil))
   const perguntas = artigo.perguntas.filter((p) => podeVer(p.perfis, perfil) && secoes.some((s) => s.id === p.secao))
+  // Vídeo aparece para quem vê ao menos uma das seções que ele mostra; o 1º leva a âncora #video
+  const videos = (artigo.videos ?? [])
+    .filter((v) => v.cobre.some((id) => secoes.some((s) => s.id === id)))
+    .map((v, i) => ({ ...v, ancora: i === 0 ? 'video' : `video-${i + 1}` }))
 
   return (
     <div className="px-4 py-4 max-w-3xl mx-auto pb-28">
@@ -32,7 +36,7 @@ export default function ArtigoAjudaPage() {
       </h1>
       <p className="text-sm mb-4" style={{ color: 'var(--color-gray)' }}>{artigo.resumo}</p>
 
-      {(artigo.tela || artigo.video) && (
+      {(artigo.tela || videos.length > 0) && (
         <div className="flex flex-wrap gap-2 mb-5">
           {artigo.tela && (
             <Link
@@ -44,7 +48,7 @@ export default function ArtigoAjudaPage() {
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M9 18l6-6-6-6" /></svg>
             </Link>
           )}
-          {artigo.video && (
+          {videos.length > 0 && (
             <a
               href="#video"
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
@@ -68,9 +72,9 @@ export default function ArtigoAjudaPage() {
             {perguntas.length > 0 && (
               <li><a href="#perguntas" className="text-sm" style={{ color: 'var(--color-accent)' }}>Perguntas frequentes</a></li>
             )}
-            {artigo.video && (
-              <li><a href="#video" className="text-sm" style={{ color: 'var(--color-accent)' }}>Vídeo: {artigo.video.titulo}</a></li>
-            )}
+            {videos.map((v) => (
+              <li key={v.ancora}><a href={`#${v.ancora}`} className="text-sm" style={{ color: 'var(--color-accent)' }}>Vídeo: {v.titulo}</a></li>
+            ))}
           </ul>
         </nav>
       )}
@@ -105,14 +109,14 @@ export default function ArtigoAjudaPage() {
           </section>
         )}
 
-        {artigo.video && (
-          <section id="video" className="scroll-mt-20 md:scroll-mt-6">
-            <h2 className="text-lg font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Vídeo: {artigo.video.titulo}</h2>
+        {videos.map((v) => (
+          <section key={v.ancora} id={v.ancora} className="scroll-mt-20 md:scroll-mt-6">
+            <h2 className="text-lg font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Vídeo: {v.titulo}</h2>
             <div className="mx-auto w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden" style={{ border: '1px solid var(--color-border)' }}>
               <video
-                src={urlDoVideo(artigo.video)}
-                poster={urlDaCapa(artigo.video)}
-                title={`Vídeo: ${artigo.video.titulo}`}
+                src={urlDoVideo(v)}
+                poster={urlDaCapa(v)}
+                title={`Vídeo: ${v.titulo}`}
                 className="w-full h-full bg-black"
                 controls
                 playsInline
@@ -120,7 +124,7 @@ export default function ArtigoAjudaPage() {
               />
             </div>
           </section>
-        )}
+        ))}
       </div>
     </div>
   )

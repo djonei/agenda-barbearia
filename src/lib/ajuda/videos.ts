@@ -11,8 +11,8 @@ export const urlDaCapa = (video: VideoAjuda) => `${VIDEOS_URL}/${video.arquivo}.
  * Impressão do texto que um vídeo da Ajuda mostra: título e texto das seções de `video.cobre`.
  * Mudou uma vírgula nessas seções, muda a impressão (FNV-1a de 32 bits, sem depender de crypto).
  */
-export function impressaoDoVideo(artigo: ArtigoAjuda): string {
-  const cobre = artigo.video?.cobre ?? []
+export function impressaoDoVideo(artigo: ArtigoAjuda, video: VideoAjuda): string {
+  const cobre = video.cobre
   const texto = cobre
     .map((id) => artigo.secoes.find((s) => s.id === id))
     .map((s) => (s ? `${s.titulo}\n${s.texto.trim()}` : ''))
@@ -28,8 +28,7 @@ export function impressaoDoVideo(artigo: ArtigoAjuda): string {
 /** Vídeos marcados para regravar, para a lista da plataforma */
 export function videosARefazer(artigos: ArtigoAjuda[]) {
   return artigos
-    .filter((a) => a.video?.refazer)
-    .map((a) => ({ artigo: a.titulo, slug: a.slug, video: a.video!.titulo, motivo: a.video!.refazer! }))
+    .flatMap((a) => (a.videos ?? []).filter((v) => v.refazer).map((v) => ({ artigo: a.titulo, slug: a.slug, video: v.titulo, motivo: v.refazer! })))
 }
 
 /** Vídeos que ainda não existem, com o nome do artigo, para a lista da plataforma */
