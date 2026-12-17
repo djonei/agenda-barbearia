@@ -5,7 +5,10 @@ export const agenda: ArtigoAjuda = {
   titulo: 'Agenda',
   resumo: 'Veja os horários do dia ou da semana, marque clientes, remarque, cancele e registre faltas.',
   tela: '/admin/agenda',
-  videos: [{ arquivo: 'agenda-262fff03', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '110f04be', refazer: 'Marcar pelo painel ganhou a lista de clientes e o alerta de fora do horário (17/12/2026)' }],
+  videos: [
+    { arquivo: 'agenda-4aff7334', titulo: 'Marcar um horário pelo painel', cobre: ['marcar'], conferido: '110f04be' },
+    { arquivo: 'avisos-331e455e', titulo: 'Avisos no celular', cobre: ['avisos'], conferido: 'fbf33feb' },
+  ],
   palavras: ['agenda', 'calendário', 'horários do dia', 'compromissos'],
   secoes: [
     {

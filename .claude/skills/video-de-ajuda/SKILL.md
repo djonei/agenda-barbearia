@@ -32,7 +32,13 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
 - **Chave:** `C:\Users\DSch05\backblaze-meunegocio.txt` (`keyID` / `applicationKey`), chave
   `meunegocio-ajuda-videos`, só deste bucket, leitura e escrita. Usar só pelo `publicar.py`; nunca exibir, copiar
   ou commitar.
-- **Publicar é publicar:** mostrar o vídeo ao Djonei e ligar ao artigo só depois do "ok" dele.
+- **Nada direto no banco (decisão do Djonei, 17/12/2026):** agendamento, ausência ou outra coisa criada para o vídeo
+  fica na `barbearia-modelo` (um a mais na vitrine não atrapalha); não apagar depois. Criar, cancelar ou desfazer
+  qualquer coisa é sempre pelo painel (o front), nunca por SQL: comando no banco abre janela de aprovação para o
+  Djonei e trava o processo. Consultar o banco para conferir também não é preciso; conferir pela tela.
+- **Sem pedir "ok" (decisão do Djonei, 17/12/2026):** roteiro, gravação, publicação e ligação ao artigo seguem
+  direto, sem esperar aprovação. O Djonei assiste depois de publicado e pede ajustes se precisar. Na entrega,
+  mandar o vídeo (`SendUserFile`) com as falas usadas.
 
 ## Onde fica cada coisa
 
@@ -52,7 +58,7 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
 
 1. Ler o artigo da tela e escolher a tarefa (normalmente a seção principal do passo a passo).
 2. Dividir em 3 a 5 passos. Para cada um: `fala` (narração), `legenda` (texto curto na tela) e os `quadros`.
-3. Mostrar ao Djonei as falas e legendas antes de capturar.
+3. Seguir direto para as capturas (as falas vão na entrega, junto com o vídeo).
 
 ## Passo 2 — Capturas
 
@@ -83,8 +89,7 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
 
 ## Passo 4 — Publicar e ligar ao artigo
 
-1. Mandar o vídeo ao Djonei (`SendUserFile`) e esperar o "ok". Sem o "ok" a tempo: não ligar ao artigo; deixar na
-   lista de /clientes (ver skill `ajuda-do-painel`).
+1. Assistir/conferir o vídeo montado (Passo 3) e seguir: não esperar o "ok" do Djonei.
 2. De dentro da pasta `scripts`:
    ```bash
    python publicar.py <nome>
@@ -98,6 +103,7 @@ listas "Vídeos da Ajuda para gravar" (`src/conteudo/ajuda/videos-a-gravar.ts`) 
    - vídeo regravado: tirar o `refazer`. Vídeo da lista "para gravar": tirar a linha de `videos-a-gravar.ts`.
 4. Conferir no servidor local que o vídeo toca no artigo (seção "Vídeo" no fim).
 5. `npm test`, `npx tsc --noEmit` e publicar como de costume (CLAUDE.md).
+   Na entrega, mandar o vídeo ao Djonei (`SendUserFile`) para ele validar depois; ajuste pedido = refazer.
 6. Depois da publicação no ar, apagar o arquivo antigo do bucket: `python publicar.py apagar <arquivo antigo>`.
 
 ## Retirar um vídeo
@@ -109,7 +115,8 @@ Funcionalidade removida e a tarefa do vídeo não existe mais: tirar o item de `
 
 | Nome | Título | Artigo | Arquivo |
 |---|---|---|---|
-| agenda | Marcar um horário pelo painel | agenda.ts | agenda-262fff03 |
+| agenda | Marcar um horário pelo painel | agenda.ts | agenda-4aff7334 |
+| avisos | Avisos no celular | agenda.ts | avisos-331e455e |
 | ausencias | Registrar uma ausência | ausencias.ts | ausencias-7f528bf5 |
 | clientes | A ficha do cliente | clientes.ts | clientes-a18e2a1a |
 | servicos | Cadastrar um serviço | servicos.ts | servicos-2b4d532e |

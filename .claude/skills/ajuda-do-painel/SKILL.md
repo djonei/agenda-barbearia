@@ -18,8 +18,9 @@ Para cada funcionalidade que a publicação **adiciona, altera ou remove**:
    Removida: tirar a seção, as perguntas que apontam para ela, as `palavras` e as frases de busca que ficaram sem sentido.
 2. **Vídeos** — decidir para cada vídeo afetado (seção "Vídeos"): criar, refazer, retirar ou só reconferir.
 3. **Produzir** os vídeos decididos **na mesma publicação**, com a skill `video-de-ajuda` (eu gravo e publico no
-   Backblaze; não depende do Djonei). Mostrar ao Djonei antes de ligar ao artigo. Se ele não der o "ok" a tempo,
-   publicar o resto e deixar o vídeo nas listas de /clientes ("para gravar" ou "para regravar") até ele ver.
+   Backblaze; não depende do Djonei) e já ligar ao artigo, sem pedir "ok": o Djonei valida depois de publicado e
+   pede ajustes se precisar. As listas de /clientes ("para gravar" ou "para regravar") ficam só para o vídeo que
+   não deu para gravar agora (ex.: login da conta de vídeos caiu).
 4. **Assistente** — se a mudança cria, altera ou remove uma configuração, seguir também a skill `acoes-do-assistente`.
 5. **Conferir e entregar** (seção "No fim").
 
@@ -91,15 +92,15 @@ decisão do vídeo (`SECOES_CONHECIDAS`). Decidir **antes de publicar**, para ca
 
 - **Funcionalidade alterada, e a mudança aparece na gravação** (botão, campo, passo, resultado novo ou diferente):
   refazer o vídeo agora (skill `video-de-ajuda`), trocar `arquivo`, atualizar `conferido` e apagar o arquivo antigo do
-  bucket. Sem o "ok" do Djonei a tempo: `refazer: '<o que mudou, em uma frase>'` e `conferido: '<impressão nova>'`; o
+  bucket. Não deu para gravar agora: `refazer: '<o que mudou, em uma frase>'` e `conferido: '<impressão nova>'`; o
   vídeo antigo continua no ar e entra em "Vídeos da Ajuda para regravar" em /clientes.
 - **Alterada, mas não aparece na gravação** (texto reescrito, regra que o vídeo não mostra): só `conferido`, com o
   motivo no commit.
 - Mudança que aparece no vídeo mas cai numa seção fora de `cobre` não dispara a trava: ao mexer numa tela que tem
   vídeo, conferir também pelo título do vídeo e, se for o caso, refazer (ou ampliar `cobre`).
 - **Funcionalidade adicionada** (seção nova, ou recurso novo dentro de uma seção existente, como os avisos
-  configuráveis): decidir se merece vídeo. Sim → gravar agora (skill `video-de-ajuda`) e incluir em `videos` no artigo (mesmo que a tela já tenha outro vídeo); sem o
-  "ok" a tempo, incluir em `src/conteudo/ajuda/videos-a-gravar.ts` ("para gravar" em /clientes). Seção nova também
+  configuráveis): decidir se merece vídeo. Sim → gravar agora (skill `video-de-ajuda`) e incluir em `videos` no artigo (mesmo que a tela já tenha outro vídeo); não
+  deu para gravar agora, incluir em `src/conteudo/ajuda/videos-a-gravar.ts` ("para gravar" em /clientes). Seção nova também
   entra em `SECOES_CONHECIDAS`. Recurso novo dentro de seção existente não dispara teste: a decisão é sua, na entrega.
 - **Funcionalidade removida:** se o vídeo mostra o que saiu, ele está errado. A tarefa do vídeo ainda existe → refazer
   sem a parte removida. Não existe mais → tirar o vídeo de `videos` no artigo e apagar o arquivo do bucket

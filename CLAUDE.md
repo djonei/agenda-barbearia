@@ -30,7 +30,8 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
 - Capturas dos vídeos: navegador integrado do app, logado com a conta de vídeos `djoneis+videos@gmail.com` (dona só da
   `barbearia-modelo`, aparece como "Djonei"); nunca com a conta pessoal do Djonei (administrador da plataforma).
 - Trava: `cobre` + `conferido` de cada vídeo; `tests/ajuda-videos.test.ts` falha quando o texto coberto muda ou aparece
-  seção nova sem a decisão (`SECOES_CONHECIDAS`). Vídeo sem o "ok" do Djonei a tempo fica nas listas de /clientes
+  seção nova sem a decisão (`SECOES_CONHECIDAS`). Vídeos são gravados, publicados e ligados ao artigo
+  sem pedir "ok" (o Djonei valida depois); o que não deu para gravar fica nas listas de /clientes
   (`refazer: '<motivo>'` ou `src/conteudo/ajuda/videos-a-gravar.ts`).
 - Na entrega, listar ao Djonei os artigos e seções alterados e os vídeos afetados com a decisão de cada um.
 
