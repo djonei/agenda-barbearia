@@ -232,7 +232,7 @@ function desenharLista() {
     const meio = el('div', 'meio')
     const l1 = el('div', 'linha1')
     l1.append(el('span', 'nome', c.nome), el('span', 'hora', quando(c.ultima.created_at)))
-    const quem = c.ultima.direction === 'in' ? '' : c.ultima.author === 'djonei' ? 'Você: ' : 'Robô: '
+    const quem = c.ultima.direction === 'in' ? '' : c.ultima.author === 'djonei' ? 'Você: ' : '🤖 '
     const selos = el('div', 'selos')
     selos.append(el('span', 'selo', FASES[c.fase] ?? c.fase))
     if (c.pausado) selos.append(el('span', 'selo voce', aguardandoVoce(c) ? 'responder' : 'com você'))
