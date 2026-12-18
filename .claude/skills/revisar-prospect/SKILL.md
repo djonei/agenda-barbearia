@@ -91,9 +91,10 @@ Usar o Claude in Chrome (carregar as ferramentas numa só chamada do ToolSearch)
 Sistemas de agendamento (lista não exaustiva): App Barber, CashBarber, Trinks, Booksy, Avec, Simples Agenda,
 Agendor, BeautyDate, Salão99, Gendo, Fresha, AgendaPro, Belasis, Calendly, link de agendamento próprio.
 
-- **Concorrente** (já usa sistema): `website_kind = 'concorrente'`, sem ficha, nota com a prova.
+- **Concorrente** (já usa sistema): `website_kind = 'concorrente'`, sem ficha, nota com a prova, e sai da prospecção
+  (vai para Encerrados → Excluídos; decisão do Djonei, 17/12/2026, para não ficar perdido só em Todos).
   ```sql
-  update public.prospects set website_kind = 'concorrente', ficha_pedida_em = null, demo_ficha = null,
+  update public.prospects set website_kind = 'concorrente', excluido_em = now(), ficha_pedida_em = null, demo_ficha = null,
     notes = concat_ws(E'\n', notes, 'Revisão <dd/mm>: usa <sistema> (<onde viu>).') where id = '<id>';
   ```
 - **Só ordem de chegada** ou **fechado**: sai da prospecção.

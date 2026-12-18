@@ -128,7 +128,7 @@ Venda: prospecção no Google → demo com a marca do prospect → robô de What
   de até 30: Google Places (endereço, horários, WhatsApp, 5 avaliações → frase, profissionais, especialidades) + leitura
   do Instagram no Chrome do dono (só ler, devagar): cores, descrição da logo real (`logo.referencia`) e link da bio.
   Quem já usa sistema de agendamento (App Barber, CashBarber, Trinks etc., no site do Google ou no link da bio) vira
-  `website_kind='concorrente'` e não ganha ficha; quem atende só por ordem de chegada sai da prospecção.
+  `website_kind='concorrente'`, não ganha ficha e é excluído (vai para Encerrados → Excluídos, com a prova na nota); quem atende só por ordem de chegada sai da prospecção.
   Ficha pronta = tem `conferida_em`. Tela (17/12/2026) organizada por "de quem é a vez" (`grupoDoProspect` em
   `src/lib/prospeccao.ts`; no computador, barra lateral): **Sua vez** (Pronto para demo → Gerar demo; Aguardando revisão →
   Liberar para o robô / Refazer logo; Com você; fase que o robô não toca; subfiltros Sem WhatsApp e **Ver depois**:

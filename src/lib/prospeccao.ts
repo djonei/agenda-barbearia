@@ -254,7 +254,8 @@ export const naFilaDoRobo = (p: Prospect) => comRobo(p) && !temConversa(p)
  * - robo: o robô está conversando;
  * - preparo: sem ficha ainda (a rotina diária da skill revisar-prospect monta as fichas);
  * - encerrados: cliente ou perdido.
- * Excluídos e concorrentes (sem ficha) não entram em grupo: aparecem só em Encerrados → Excluídos e em Todos.
+ * Excluídos não entram em grupo: aparecem só em Encerrados → Excluídos. Concorrentes (já usam sistema de agendamento)
+ * são excluídos pela revisão (skill revisar-prospect); um concorrente não excluído fica fora dos grupos e só aparece em Todos.
  */
 export type Grupo = 'suavez' | 'robo' | 'preparo' | 'encerrados'
 
