@@ -245,6 +245,9 @@ export function comRobo(p: Pick<Prospect, 'status' | 'robo_pausado' | 'demo_slug
   return conversa
 }
 
+/** Com o robô e a conversa ainda não começou: esperando a 1ª mensagem (contador "na fila" da coluna Com o robô). */
+export const naFilaDoRobo = (p: Prospect) => comRobo(p) && !temConversa(p)
+
 /**
  * Grupo da Prospecção (barra lateral): de quem é a vez.
  * - suavez: espera o Djonei (Gerar demo, Liberar para o robô, conversa com ele, fase que o robô não toca);

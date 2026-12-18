@@ -26,6 +26,7 @@ import {
   FASES,
   grupoDoProspect,
   comRobo,
+  naFilaDoRobo,
   urgencia,
   type Grupo,
   MOTIVOS_PERDA,
@@ -402,7 +403,17 @@ export default function Painel({
             {ps.length}
           </span>
         </span>
-        {c.dica && <span className="mt-0.5 block text-xs text-stone-500">{c.dica}</span>}
+        {c.dica && (
+          <span className="mt-0.5 block text-xs text-stone-500">
+            {c.dica}
+            {c.id === 'robo' && (
+              <span title="Com o robô e sem conversa iniciada: esperando a 1ª mensagem">
+                {' · '}
+                <span className="font-semibold tabular-nums text-stone-700">{ps.filter(naFilaDoRobo).length}</span> na fila
+              </span>
+            )}
+          </span>
+        )}
       </>
     )
     return (
